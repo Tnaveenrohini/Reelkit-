@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import html
 import json
+import os
 import re
 import secrets
 import time
@@ -14,6 +15,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from wr_limits import check_rate_limits, client_key
+from wr_ads import PROVIDERS, WAVERISE_NATIVE, native_embed
 from wr_store import STORE, StoreError
 
 TOOLS = {}
@@ -27,7 +29,7 @@ DEFAULTS = {
     "batch": {"max_links": 10, "concurrency": 1, "cooldown": 0, "requests_per_minute": 120},
     "announcement": {"enabled": False, "text": "", "start": 0, "end": 0, "pause_downloads": False},
     "alerts": {"enabled": True, "window_minutes": 15, "min_requests": 10, "failure_percent": 50},
-    "ads": {"enabled": True, "client": "", "slot": "", "pages": ["home", "reduce", "passport", "signature", "namedate", "topdf", "daily", "festival", "bgremove", "guides"],
+    "ads": {"enabled": True, "provider": "adsense", "native_code": "", "client": "", "slot": "", "pages": ["home", "reduce", "passport", "signature", "namedate", "topdf", "daily", "festival", "bgremove", "guides"],
             "placements": ["hub", "tool", "side", "guide", "guides"]},
 }
 ENDPOINTS = {"mp3": "mp3", "ringtone": "ringtone", "clip": "clip", "gif": "gif", "shrink": "shrink",
@@ -52,7 +54,13 @@ def configure(seo):
 def config():
     def load():
         saved = STORE.hall("management") if STORE.ok else {}
-        return {k: {**copy.deepcopy(v), **saved.get(k, {})} for k, v in DEFAULTS.items()}
+        cfg = {k: {**copy.deepcopy(v), **saved.get(k, {})} for k, v in DEFAULTS.items()}
+        if os.getenv("VERCEL_ENV") == "production" and "provider" not in saved.get("ads", {}):
+            ads = cfg["ads"]
+            ads.update(enabled=True, provider="adsterra", native_code=WAVERISE_NATIVE,
+                       pages=list(dict.fromkeys(["home", *ads["pages"]])),
+                       placements=list(dict.fromkeys(["hub", *ads["placements"]])))
+        return cfg
     try:
         return STORE.cached("management", load, ttl=5)
     except StoreError:
@@ -127,6 +135,15 @@ def validate(section, data):
             row[key] = integer(row[key], *limits, key)
     if section == "ads":
         row["enabled"] = flag(row["enabled"], "Enabled")
+        if not isinstance(row["provider"], str) or row["provider"] not in PROVIDERS:
+            raise HTTPException(400, "Choose AdSense or Adsterra Native Banner.")
+        supplied = row["native_code"]
+        if not isinstance(supplied, str):
+            raise HTTPException(400, "Paste the Native Banner code from Adsterra GET CODE.")
+        row["native_code"] = supplied.strip()
+        requires_native = row["enabled"] and row["provider"] == "adsterra"
+        if (row["native_code"] or requires_native) and not native_embed(row["native_code"]):
+            raise HTTPException(400, "Paste the Adsterra Native Banner script and its matching container from GET CODE.")
         if not isinstance(row["client"], str) or (row["client"] and not re.fullmatch(r"ca-pub-\d{10,20}", row["client"])):
             raise HTTPException(400, "Use an AdSense publisher ID such as ca-pub-1234567890123456.")
         if not isinstance(row["slot"], str) or (row["slot"] and not re.fullmatch(r"\d{6,14}", row["slot"])):

@@ -12,6 +12,7 @@ import app as backend
 import wr_admin as A
 import wr_manage as M
 import wr_seo
+from wr_ads import WAVERISE_NATIVE, native_embed
 from wr_store import STORE, _Memory
 
 
@@ -253,6 +254,44 @@ def test_independent_config_sections_and_empty_ad_choices_survive_restore():
     assert owner.post("/api/admin/manage/backups/restore", json={"backup": backup}).status_code == 200
     assert M.config()["ads"]["placements"] == []
     assert M.config()["tools"]["batch"] is False
+
+
+def test_native_banner_is_validated_and_served_only_to_configured_pages():
+    owner = login()
+    public = TestClient(backend.app)
+    frame = "/api/ads/native?page=home&placement=hub"
+    assert public.get(frame).status_code == 404
+    settings = {"enabled": True, "provider": "adsterra", "native_code": WAVERISE_NATIVE,
+                "client": "ca-pub-1234567890123456", "pages": ["home", "ringtones"], "placements": ["hub"]}
+    for code in (WAVERISE_NATIVE.replace("container-", "other-"), WAVERISE_NATIVE + "<script>alert(1)</script>",
+                 WAVERISE_NATIVE.replace("https:", "http:"), WAVERISE_NATIVE.replace("bellnewyork.org", "127.0.0.1")):
+        assert save(owner, "ads", {**settings, "native_code": code}).status_code == 400
+    assert save(owner, "ads", settings).status_code == 200
+    home = public.get("/").text
+    assert '"provider": "adsterra"' in home
+    assert "bellnewyork.org" not in home
+    assert '<script async src="https://pagead2.googlesyndication.com/' not in home
+    response = public.get(frame)
+    assert response.status_code == 200
+    assert native_embed(WAVERISE_NATIVE)[0] in response.text
+    csp = response.headers["content-security-policy"]
+    assert "sandbox allow-scripts" in csp and "allow-same-origin" not in csp
+    assert "frame-ancestors 'self'" in csp
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+    assert public.get("/api/ads/native?page=ringtones&placement=hub").status_code == 404
+    assert public.get("/api/ads/native?page=home&placement=side").status_code == 404
+    assert save(owner, "ads", {**settings, "enabled": False}).status_code == 200
+    assert public.get(frame).status_code == 404
+
+
+def test_native_launch_respects_saved_provider_choice(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    STORE.hset("management", "ads", {"enabled": False, "pages": [], "placements": []})
+    active = M.config()["ads"]
+    assert active["provider"] == "adsterra" and active["enabled"]
+    assert active["pages"] == ["home"] and active["placements"] == ["hub"]
+    STORE.hset("management", "ads", {"provider": "adsense", "enabled": False})
+    assert M.config()["ads"]["provider"] == "adsense" and not M.config()["ads"]["enabled"]
 
 
 def test_admin_assets_are_protected_and_present():

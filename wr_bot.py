@@ -390,8 +390,7 @@ async def client_error(request: Request):
     if not msg or NOISE.search(msg) or NOISE.search(src):
         return ok
     try:
-        A.rate_limit("err:" + hashlib.sha256(A.client_ip(request).encode()).hexdigest()[:16], 15, 3600)
-        A.rate_limit("err:all", 1500, 3600)
+        await run_in_threadpool(A.check_rate_limits, ("err:" + A.client_key(request), 15, 3600), ("err:all", 1500, 3600))
     except HTTPException:
         return ok
     page = urlparse(str(d.get("page") or "")).path[:120] or "?"

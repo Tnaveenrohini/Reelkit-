@@ -8,11 +8,12 @@ import re
 import secrets
 import time
 from datetime import datetime, timezone, timedelta
-from urllib.parse import parse_qs
 
+from anyio import CancelScope
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
+from wr_limits import check_rate_limits, client_key
 from wr_store import STORE, StoreError
 
 TOOLS = {}
@@ -31,6 +32,7 @@ DEFAULTS = {
 }
 ENDPOINTS = {"mp3": "mp3", "ringtone": "ringtone", "clip": "clip", "gif": "gif", "shrink": "shrink",
              "convert": "video", "frame": "frame", "status": "status", "sticker": "sticker"}
+CONVERSIONS = frozenset(ENDPOINTS) | {"crop", "enhance-preview"}
 RELEASE = "-- wr-release\nif redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0"
 RESTORE = """-- wr-restore
 local rows = cjson.decode(ARGV[1])
@@ -170,7 +172,10 @@ def inject(page):
 
 def platform(url):
     from urllib.parse import urlparse
-    host = (urlparse(str(url)).hostname or "").lower()
+    try:
+        host = (urlparse(str(url)).hostname or "").lower()
+    except ValueError:
+        return "other"
     return next((name for name, domains in [("instagram", ("instagram.com",)), ("facebook", ("facebook.com", "fb.watch")),
                 ("x", ("x.com", "twitter.com")), ("youtube", ("youtube.com", "youtu.be")), ("threads", ("threads.net", "threads.com"))]
                  if any(host == d or host.endswith("." + d) for d in domains)), "other")
@@ -318,6 +323,15 @@ def restore(backup):
     STORE._cache.clear()
 
 
+def reserve_slot(bucket, slots, ttl):
+    value = secrets.token_hex(12)
+    for slot in range(slots):
+        key = STORE.k(f"{bucket}:{slot}")
+        if STORE.cmd("SET", key, value, "NX", "EX", ttl):
+            return key, value
+    return None
+
+
 class PublicControls:
     def __init__(self, app): self.app = app
 
@@ -325,43 +339,63 @@ class PublicControls:
         if scope["type"] != "http": return await self.app(scope, receive, send)
         path = scope["path"].rstrip("/") or "/"
         leaf = path.removeprefix("/api/").lstrip("/")
-        operation = "info" if leaf == "info" else "download" if leaf in {"download", *ENDPOINTS} else None
-        query = parse_qs(scope.get("query_string", b"").decode(errors="replace"))
-        headers = dict(scope.get("headers", []))
-        url = (query.get("url") or [""])[0]
-        start, status, size, finished, body, lease = time.monotonic(), 500, 0, False, bytearray(), None
+        method = scope["method"]
+        operation = ("info" if leaf == "info" and method == "POST" else
+                     "download" if method == "GET" and (leaf == "download" or leaf in CONVERSIONS) else None)
+        url = ""
+        start, status, size, finished, body = time.monotonic(), 500, 0, False, bytearray()
+        leases = []
         request = Request(scope)
         try:
             page_key = next((k for k, row in TOOLS.items() if row["path"] == path), None)
             if page_key: ensure_tool(page_key)
             if operation:
+                url = request.query_params.get("url", "")
                 active = active_announcement()
                 if active and active["pause_downloads"]: raise HTTPException(503, active["text"])
                 if leaf in ENDPOINTS: ensure_tool(ENDPOINTS[leaf])
-                import wr_admin as A
-                ident = hashlib.sha256(A.client_ip(request).encode()).hexdigest()[:24]
-                await run_in_threadpool(A.rate_limit, "downloads:" + ident, config()["batch"]["requests_per_minute"], 60)
-                token = headers.get(b"x-waverise-batch", b"").decode()
+                ident = client_key(request)
+                per_minute = config()["batch"]["requests_per_minute"]
+                limits = [
+                    ("downloads:" + ident, per_minute, 60),
+                    ("downloads-burst:" + ident, min(per_minute, max(24, (per_minute + 5) // 6)), 10),
+                ]
+                if leaf in CONVERSIONS:
+                    limits += [("conversions:" + ident, 24, 60), ("conversions:all", 300, 60)]
+                else:
+                    limits.append((f"media:{operation}:all", 1200, 60))
+                await run_in_threadpool(check_rate_limits, *limits)
+                token = request.headers.get("x-waverise-batch", "")
                 if token:
                     ensure_tool("batch")
-                    job = STORE.get_json("batch:" + token) if STORE.ok else None
+                    job = await run_in_threadpool(STORE.get_json, "batch:" + token) if STORE.ok and re.fullmatch(r"[\w-]{32}", token, re.ASCII) else None
                     if not job or job["ip"] != ident: raise HTTPException(403, "The batch expired. Start a new batch.")
                     if operation == "download":
                         if url not in job["urls"]: raise HTTPException(403, "This link is not in the batch.")
-                        value = secrets.token_hex(12)
-                        for slot in range(config()["batch"]["concurrency"]):
-                            key = STORE.k("batch_slot:" + ident + ":" + str(slot))
-                            if STORE.cmd("SET", key, value, "NX", "EX", 3600): lease = (key, value); break
-                        if lease is None: raise HTTPException(429, "The batch processing limit was reached. Retry the post after the current download finishes.")
+                        lease = await run_in_threadpool(reserve_slot, "batch_slot:" + ident, config()["batch"]["concurrency"], 3600)
+                        if lease is None:
+                            raise HTTPException(429, "The batch processing limit was reached. Retry after the current download finishes.",
+                                                headers={"Retry-After": "5"})
+                        leases.append(lease)
+                if leaf in CONVERSIONS and STORE.ok:
+                    lease = await run_in_threadpool(reserve_slot, "conversion_slot:" + ident, 3, 360)
+                    if lease is None:
+                        raise HTTPException(429, "Too many videos are being processed. Retry when a video finishes.",
+                                            headers={"Retry-After": "5"})
+                    leases.append(lease)
         except HTTPException as exc:
             status = exc.status_code
-            response = JSONResponse({"detail": exc.detail}, status_code=status, headers={"Cache-Control": "no-store", "Retry-After": "60"}) if operation else HTMLResponse(
+            response = JSONResponse({"detail": exc.detail}, status_code=status, headers={"Cache-Control": "no-store", "Retry-After": "60", **(exc.headers or {})}) if operation else HTMLResponse(
                 '<!doctype html><title>Tool unavailable</title><h1>Temporarily unavailable</h1><p>' + html.escape(str(exc.detail)) + '</p><a href="/">Back to WaveRise</a>', status_code=status, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+            await release_slots(leases)
             await response(scope, receive, send)
-            if operation: await run_in_threadpool(record, platform(url), operation, status, 0, 0)
+            if operation and status != 429:
+                await run_in_threadpool(record, platform(url), operation, status, 0, 0)
             return
         except StoreError:
-            response = JSONResponse({"detail": "The batch service is temporarily unavailable."}, status_code=503)
+            await release_slots(leases)
+            response = JSONResponse({"detail": "Media processing is temporarily unavailable."}, status_code=503,
+                                    headers={"Cache-Control": "no-store", "Retry-After": "15"})
             return await response(scope, receive, send)
         async def read():
             message = await receive()
@@ -376,14 +410,21 @@ class PublicControls:
         try:
             await self.app(scope, read, write)
         finally:
-            if lease:
-                try: STORE.cmd("EVAL", RELEASE, 1, *lease)
-                except StoreError: pass
+            await release_slots(leases)
             if operation:
                 if not url and body:
                     try: url = json.loads(body).get("url", "")
                     except (ValueError, AttributeError): pass
                 await run_in_threadpool(record, platform(url), operation, status if finished else 499, time.monotonic() - start, size)
+
+
+async def release_slots(leases):
+    with CancelScope(shield=True):
+        for lease in leases:
+            try:
+                await run_in_threadpool(STORE.cmd, "EVAL", RELEASE, 1, *lease)
+            except StoreError:
+                pass
 
 
 def install(app, admin, backend):
@@ -404,9 +445,11 @@ def install(app, admin, backend):
         for url in urls:
             if not any(rx.match(url) for rx in (backend.IG_URL, backend.X_URL, backend.FB_URL)):
                 raise HTTPException(400, "Use public Instagram, Facebook or X post links.")
-        ident = hashlib.sha256(admin.client_ip(request).encode()).hexdigest()[:24]
-        admin.rate_limit("batch_submit:" + ident, 20, 60)
-        if cfg["cooldown"]: admin.rate_limit("batch_start:" + ident, 1, cfg["cooldown"])
+        ident = client_key(request)
+        limits = [("batch_submit:" + ident, 20, 60), ("batch_submit:all", 300, 60)]
+        if cfg["cooldown"]:
+            limits.append(("batch_start:" + ident, 1, cfg["cooldown"]))
+        await run_in_threadpool(check_rate_limits, *limits)
         token = secrets.token_urlsafe(24) if STORE.ok else ""
         if token: STORE.set_json("batch:" + token, {"ip": ident, "urls": urls}, ex=3600)
         return JSONResponse({"token": token, "limits": cfg}, headers={"Cache-Control": "no-store"})

@@ -135,6 +135,13 @@ Google decides when pages are indexed, usually days to weeks for a new site. Not
 - **Admin pages and API** send `noindex`, `no-store`, a strict Content-Security-Policy and `X-Frame-Options: DENY`.
 - **Audit log:** every sign-in, refusal and change, with time, account and IP. See Admin → Security Logs.
 
+### Public API abuse protection
+
+- Media requests share the per-minute limit from **Batch settings** and have a 10-second burst limit. Conversion endpoints also have their own per-network and site-wide budgets. With storage available, each network can run up to three conversions at a time. Short-lived slots are released when processing ends.
+- Chat has burst, per-network and site-wide limits. `HELP_DAILY_LIMIT` controls its shared daily budget. Contact, community sign-in and email signup have their own limits.
+- A rate-limited response includes `Retry-After`. Oversized JSON requests are rejected before parsing. Public pages, robots.txt and sitemaps remain available to crawlers.
+- Upstash shares counters across server instances. If it becomes unavailable, rate limits fall back to bounded per-process counters. Vercel ingress supplies the client address used by the limiter. Other hosts use the ASGI server's client address. [Vercel request headers](https://vercel.com/docs/headers/request-headers)
+
 ---
 
 ## 8. Production testing checklist

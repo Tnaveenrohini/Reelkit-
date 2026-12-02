@@ -24,7 +24,6 @@ def isolated(monkeypatch):
     monkeypatch.setenv("ADMIN_EMAILS", "owner@example.com")
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
-    A._mem_rl.clear()
 
 
 def login(email="owner@example.com", role=None):

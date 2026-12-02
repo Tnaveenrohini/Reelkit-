@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 import wr_admin as A
+import wr_rewards as Rewards
 import wr_seo
 from wr_store import STORE, StoreError
 
@@ -270,7 +271,7 @@ def remove_item(it, request: Request = None):
     cmds = [["DEL", k(f"item:{iid}")], ["DEL", k(f"likes:{iid}")], ["DEL", k(f"reports:{iid}")],
             ["ZREM", k(f"z:{it['kind']}:new"), iid], ["ZREM", k(f"z:{it['kind']}:pop"), iid],
             ["ZREM", k(f"z:{it['kind']}:{it['category']}:new"), iid], ["ZREM", k(f"z:{it['kind']}:{it['category']}:pop"), iid],
-            ["ZREM", k(f"uitems:{it['user_id']}"), iid], ["ZREM", k("z:reported"), iid],
+            ["ZREM", k(f"uitems:{it['user_id']}"), iid], ["ZREM", k("z:reported"), iid], ["ZREM", Rewards.key("review"), iid],
             ["HDEL", k("cnt"), f"l:{iid}", f"d:{iid}"]] + [["SREM", k(f"ulikes:{u}"), iid] for u in likers]
     STORE.batch(cmds)
     blob_del([it.get("url"), it.get("thumb_url")], request)
@@ -563,10 +564,16 @@ async def c_upload(request: Request, kind: str = Form(...), title: str = Form(..
     it = {"id": iid, "kind": kind, "title": title, "category": category, "tags": tg, "url": url, "thumb_url": turl, "mime": mime,
           "size": len(data), "duration": round(duration, 1) if kind == "ringtone" and duration else None,
           "width": width or None, "height": height or None, "user_id": me["id"], "status": "live", "created_at": now_iso()}
-    STORE.batch([["SET", k(f"item:{iid}"), json.dumps(it, ensure_ascii=False)],
-                 ["ZADD", k(f"z:{kind}:new"), ts, iid], ["ZADD", k(f"z:{kind}:pop"), ts, iid], ["ZADD", k(f"uitems:{me['id']}"), ts, iid],
-                 ["ZADD", k(f"z:{kind}:{category}:new"), ts, iid], ["ZADD", k(f"z:{kind}:{category}:pop"), ts, iid]])
-    return {"id": iid}
+    fingerprint, submission = Rewards.upload_submission(me["id"], iid, data, ts)
+    if fingerprint:
+        it["reward_fingerprint"] = fingerprint
+    commands = [["SET", k(f"item:{iid}"), json.dumps(it, ensure_ascii=False)],
+                ["ZADD", k(f"z:{kind}:new"), ts, iid], ["ZADD", k(f"z:{kind}:pop"), ts, iid], ["ZADD", k(f"uitems:{me['id']}"), ts, iid],
+                ["ZADD", k(f"z:{kind}:{category}:new"), ts, iid], ["ZADD", k(f"z:{kind}:{category}:pop"), ts, iid]]
+    if submission:
+        commands.append(submission)
+    STORE.batch(commands)
+    return {"id": iid, "reward_review": bool(submission)}
 
 
 @R.post("/api/c/items/{item_id}/like")
@@ -587,8 +594,11 @@ def c_like(item_id: int, request: Request):
 @R.post("/api/c/items/{item_id}/download")
 def c_download(item_id: int, request: Request):
     need_ready()
+    same_site(request)
     A.rate_limit("c-dl:" + A.client_key(request), 120, 3600)
     it = item_or_404(item_id)
+    if it["status"] != "live":
+        raise HTTPException(404, "This upload is no longer available.")
     return {"downloads_count": int(STORE.cmd("HINCRBY", k("cnt"), f"d:{it['id']}", 1) or 0)}
 
 

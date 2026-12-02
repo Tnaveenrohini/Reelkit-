@@ -1,0 +1,57 @@
+.reward-banner, .reward-panel {
+  display: block;
+  margin: 0 0 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
+}
+.reward-banner {
+  background: color-mix(in srgb, var(--gold) 13%, transparent);
+}
+.reward-banner strong {
+  color: var(--gold);
+  font-size: clamp(19px, 3.5vw, 30px);
+  line-height: 1.2;
+}
+.reward-panel {
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.reward-panel h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.reward-panel p, .reward-banner p, .reward-panel ul {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.reward-panel .reward-balance {
+  font-size: 22px;
+  font-weight: 750;
+}
+.reward-panel .btn {
+  margin-top: 8px;
+}
+.reward-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.reward-panel ul, .reward-ranking {
+  padding-left: 20px;
+}
+.reward-ranking li {
+  padding: 6px 0;
+}
+.reward-ranking b {
+  float: right;
+}
+.reward-code {
+  display: inline-block;
+  padding: 6px 8px;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .reward-grid { grid-template-columns: 1fr; gap: 0; }
+}

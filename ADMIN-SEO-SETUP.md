@@ -142,6 +142,10 @@ Google decides when pages are indexed, usually days to weeks for a new site. Not
 - A rate-limited response includes `Retry-After`. Oversized JSON requests are rejected before parsing. Public pages, robots.txt and sitemaps remain available to crawlers.
 - Upstash shares counters across server instances. If it becomes unavailable, rate limits fall back to bounded per-process counters. Vercel ingress supplies the client address used by the limiter. Other hosts use the ASGI server's client address. [Vercel request headers](https://vercel.com/docs/headers/request-headers)
 
+### Responsive Adsterra banners
+
+In **Admin → Ads manager**, choose **Adsterra Native Banner (responsive)**. Paste both pieces from Native Banner **Get Code**, choose the public pages and placements, and save. The site uses one responsive unit in the first eligible placement on each selected page. Review ad delivery in the publisher dashboard. [Adsterra Native Banner setup](https://adsterra.com/blog/turn-a-profit-with-native-banners/)
+
 ---
 
 ## 8. Production testing checklist

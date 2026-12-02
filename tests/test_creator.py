@@ -37,6 +37,42 @@ def test_batch_assets_served(client, path):
     assert client.get("/" + path).status_code == 200
 
 
+def test_manifest_and_page_icons_are_served(client):
+    manifest = client.get("/manifest.json").json()
+    for icon in manifest["icons"]:
+        response = client.get(icon["src"])
+        assert response.status_code == 200
+        assert response.headers["content-type"] == icon["type"]
+    assert 'href="/favicon-32.png?v=12"' in client.get("/").text
+
+
+def test_threads_share_metadata_uses_resolved_platform(client, monkeypatch):
+    share = "https://www.threads.com/share/example"
+    post = "https://www.threads.com/@example/post/ExampleCode"
+    monkeypatch.setattr(backend, "SOON", set())
+    monkeypatch.setattr(backend, "_th_share", lambda url: post)
+
+    def fetch(url):
+        assert url == post
+        return {"description": "A public Threads post"}
+
+    monkeypatch.setattr(backend, "fetch_info", fetch)
+    response = client.post("/api/info", json={"url": share})
+    assert response.status_code == 200
+    assert response.json()["site"] == "threads"
+
+
+def test_coming_soon_threads_share_does_not_resolve(client, monkeypatch):
+    monkeypatch.setattr(backend, "SOON", {"threads"})
+
+    def resolve(url):
+        pytest.fail("Disabled Threads links must not reach the upstream resolver")
+
+    monkeypatch.setattr(backend, "_th_share", resolve)
+    response = client.post("/api/info", json={"url": "https://www.threads.com/share/example"})
+    assert response.status_code == 503
+
+
 @pytest.mark.parametrize("status,mime,expected", [(403, "text/html", 502), (200, "text/html", 502),
                                                   (404, "text/html", 404), (429, "application/json", 429)])
 def test_media_errors_are_not_saved_as_videos(monkeypatch, status, mime, expected):

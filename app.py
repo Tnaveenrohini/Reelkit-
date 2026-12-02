@@ -34,7 +34,7 @@ class Req(BaseModel):
 
 
 def site_of(url):
-    return ("youtube" if YT_ID.match(url) else "threads" if TH_URL.match(url) else "x" if X_URL.match(url)
+    return ("youtube" if YT_ID.match(url) else "threads" if TH_URL.match(url) or TH_SHARE.match(url) else "x" if X_URL.match(url)
             else "facebook" if FB_URL.match(url) else "instagram")
 
 
@@ -82,9 +82,9 @@ def clean(url):
     url = url.strip()
     if any(b in url.lower() for b in BLOCKED):
         raise HTTPException(451, "This link is not available for legal reasons.")
-    for site, rx in (("youtube", YT_ID), ("threads", TH_URL)):
-        if site in SOON and rx.match(url):
-            raise HTTPException(503, f"{'YouTube' if site == 'youtube' else 'Threads'} downloads are coming soon to WaveRise.")
+    site = site_of(url)
+    if site in SOON and site in ("youtube", "threads"):
+        raise HTTPException(503, f"{'YouTube' if site == 'youtube' else 'Threads'} downloads are coming soon to WaveRise.")
     m = YT_ID.match(url)
     if m:
         return "https://www.youtube.com/watch?v=" + m.group(1)   # one video only, playlist parts dropped
@@ -792,11 +792,12 @@ def ffmpeg_path():
 def info(b: Req, request: Request):
     requested = request.headers.get("x-waverise-tool", "")
     if requested in MG.TOOLS: MG.ensure_tool(requested)
-    d = fetch_info(clean(b.url))
+    url = clean(b.url)
+    d = fetch_info(url)
     its = items_of(d)
     caption = d.get("description") or (its[0].get("description") if its else "") or ""
     g = lambda k: d.get(k) if d.get(k) is not None else (its[0].get(k) if its else None)
-    site = site_of(b.url.strip())
+    site = site_of(url)
     q = []
     if site in PLAN_SITES:
         q = _yt_choices(_yt_plans(d)[0])

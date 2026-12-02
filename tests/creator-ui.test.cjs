@@ -64,6 +64,17 @@ for(const [slug,title] of [['batch-downloads','Batch downloads']]){
   });
 }
 
+test('an ordinary fragment keeps the tool named by the path',async()=>{
+  const {dom,w,errors}=await page('instagram-reels-downloader#details');
+  try{
+    const seo=JSON.parse(w.document.getElementById('wr-seo').textContent);
+    assert.equal(w.document.querySelector('#h').textContent,seo.reels.h);
+    assert.equal(new w.URL(w.document.querySelector('link[rel=canonical]').href).pathname,'/instagram-reels-downloader');
+    assert.equal(w.location.hash,'#details');
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('batch retries a failed post without re-downloading successful posts',async()=>{
   const counts=new Map();
   const {dom,w,errors}=await page('batch-downloads',async(url,opts)=>{

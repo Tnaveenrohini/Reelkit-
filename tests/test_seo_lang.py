@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 import app as backend
 import wr_local as LC
+import wr_admin
 import wr_seo
 from wr_store import STORE, _Memory
 
@@ -60,6 +61,18 @@ def test_sitemap_lists_language_pages_with_alternates(c):
     assert "<loc>http://testserver/te/instagram-reels-downloader</loc>" in sm
     assert "<loc>http://testserver/hi</loc>" in sm
     assert sm.count("<loc>") == len(set(re.findall(r"<loc>([^<]+)</loc>", sm)))
+
+
+def test_seo_health_checks_the_full_sitemap_without_warnings(c, monkeypatch):
+    base = "http://testserver"
+    monkeypatch.delenv("SITE_URL", raising=False)
+    STORE.set_json("settings", {"gsc_verification": "test-verification-tag"})
+    report = wr_admin.run_health(base, fetch_client=c)
+
+    assert report["summary"]["pages"] == len(wr_seo.sitemap_urls(base))
+    issues = [(p["url"], p["issues"]) for p in report["pages"] if p["issues"]]
+    assert not issues
+    assert report["summary"]["score"] == 100, report["summary"]
 
 
 def test_pages_carry_only_their_own_info_text(c):

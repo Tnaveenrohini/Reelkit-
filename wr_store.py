@@ -8,6 +8,23 @@ import json, os, threading, time
 import httpx
 
 
+RATE_LIMIT = """-- wr-rate-limit
+local retry = 0
+for i,key in ipairs(KEYS) do
+    local count = tonumber(redis.call('GET', key) or '0')
+    if count >= tonumber(ARGV[2*i-1]) then
+        retry = math.max(retry, tonumber(ARGV[2*i]))
+    end
+end
+if retry > 0 then return retry end
+for i,key in ipairs(KEYS) do
+    if redis.call('INCR', key) == 1 then
+        redis.call('EXPIRE', key, tonumber(ARGV[2*i]) + 5)
+    end
+end
+return 0"""
+
+
 class StoreError(Exception):
     pass
 
@@ -187,6 +204,16 @@ class _Memory:
             if op == "EVAL":
                 script, count = a[0], int(a[1])
                 keys, values = a[2:2 + count], a[2 + count:]
+                if script == RATE_LIMIT:
+                    rules = list(zip(map(int, values[::2]), map(int, values[1::2])))
+                    counts = [int(self.d[key]) if self._alive(key) else 0 for key in keys]
+                    retry = max((wait for (limit, wait), used in zip(rules, counts) if used >= limit), default=0)
+                    if not retry:
+                        for key, used, (_, wait) in zip(keys, counts, rules):
+                            self.d[key] = str(used + 1)
+                            if not used:
+                                self.exp[key] = time.time() + wait + 5
+                    return retry
                 if script.startswith("-- wr-release"):
                     key = keys[0]
                     if self._alive(key) and self.d.get(key) == values[0]:

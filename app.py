@@ -11,6 +11,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
+from wr_limits import PublicBodyLimits, check_rate_limits, client_key
 
 IG_URL = re.compile(r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv)/", re.I)
 YT_ID = re.compile(r"^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})", re.I)
@@ -1462,7 +1463,6 @@ WHAT WAVERISE DOES (free, no login, no account, never asks for an Instagram pass
 HELP_LANG = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu"}
 HELP_MODELS = [m for m in [os.getenv("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"] if m]
 HELP_PER_IP, HELP_WINDOW, HELP_PER_DAY = 40, 600, int(os.getenv("HELP_DAILY_LIMIT", "100000"))
-_help_hits, _help_day = {}, {"d": "", "n": 0}
 
 
 @r_.get("/help")
@@ -1475,17 +1475,12 @@ def help_ask(b: HelpReq, request: Request):
     q = re.sub(r"\s+", " ", str(b.q or "")).strip()[:500]
     if not q:
         return {"ai": True, "answer": None}
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
-    now = time.time()
-    hits = [t for t in _help_hits.get(ip, []) if now - t < HELP_WINDOW]
-    today = time.strftime("%Y-%m-%d")
-    if _help_day["d"] != today:
-        _help_day.update(d=today, n=0)
-    if len(hits) >= HELP_PER_IP or _help_day["n"] >= HELP_PER_DAY:
-        return {"ai": True, "answer": None, "busy": True}
-    hits.append(now); _help_hits[ip] = hits; _help_day["n"] += 1
-    if len(_help_hits) > 2000:
-        _help_hits.clear()
+    visitor = client_key(request)
+    try:
+        check_rate_limits(("help:" + visitor, HELP_PER_IP, HELP_WINDOW), ("help-burst:" + visitor, 8, 10),
+                          ("help:all", 300, 60), ("help-daily:all", HELP_PER_DAY, 86400))
+    except HTTPException as exc:
+        return JSONResponse({"ai": True, "answer": None, "busy": True}, status_code=exc.status_code, headers=exc.headers)
     try:
         answer, go = wr_bot.visitor_reply(q, b.hist, b.lang)
     except Exception as e:                    # never leave the visitor without a reply
@@ -1501,6 +1496,7 @@ def health():
 
 app.include_router(r_, prefix="/api")
 app.include_router(r_)
+app.add_middleware(PublicBodyLimits)
 
 if not os.getenv("VERCEL"):  # local testing only; on Vercel the public/ folder is served by the CDN
     from fastapi.staticfiles import StaticFiles

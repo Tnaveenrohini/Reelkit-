@@ -22,8 +22,6 @@ def isolated(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    A._mem_rl.clear()
-    backend._help_hits.clear()
 
 
 class FakeGemini:

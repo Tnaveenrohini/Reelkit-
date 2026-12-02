@@ -1426,6 +1426,7 @@ SEO = wr_seo.SEO
 wr_admin.install(app)
 import wr_comm  # noqa: E402  Ringtones & Wallpapers (community uploads)
 app.include_router(wr_comm.R)
+wr_comm.Rewards.install(app, wr_comm)
 import wr_bot  # noqa: E402  assistant + error notebook
 wr_bot.install(app)
 MG.install(app, wr_admin, sys.modules[__name__])

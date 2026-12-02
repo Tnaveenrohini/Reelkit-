@@ -71,16 +71,16 @@ def unb64u(s: str):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def encrypt(text: str) -> str:
+def encrypt(text: str, purpose="google-token") -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     n = secrets.token_bytes(12)
-    return b64u(n + AESGCM(_key("google-token")).encrypt(n, text.encode(), b"wr"))
+    return b64u(n + AESGCM(_key(purpose)).encrypt(n, text.encode(), b"wr"))
 
 
-def decrypt(blob: str) -> str:
+def decrypt(blob: str, purpose="google-token") -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     raw = unb64u(blob)
-    return AESGCM(_key("google-token")).decrypt(raw[:12], raw[12:], b"wr").decode()
+    return AESGCM(_key(purpose)).decrypt(raw[:12], raw[12:], b"wr").decode()
 
 
 # ---------------- request helpers ----------------

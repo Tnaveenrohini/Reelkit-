@@ -139,6 +139,43 @@ SECTIONS.ads=async()=>{
     h('h2',{},'Pages'),pages.el,h('h2',{},'Placements'),placements.el,h('div',{class:'row'},mb('Save ad settings',()=>saveManagement('ads',{enabled:enabled.input.checked,client:client.value.trim(),slot:slot.value.trim(),pages:pages.value(),placements:placements.value()})))));
 };
 
+SECTIONS.rewards=async()=>{
+  const data=await api('/api/admin/rewards');
+  const out=sec('Community rewards','Review event uploads and send Amazon.in gift cards to qualifying members.');
+  const act=async(path,body,message)=>{await api('/api/admin/rewards/'+path,body);toast(message);await render();};
+  if(data.event){
+    const slots=`${data.used} of ${data.event.capacity} gift cards reserved or sent`;
+    out.append(card(h('div',{class:'row'},tag(data.active?'Earning open':'Earning ended',data.active?'ok':'warn'),h('span',{},slots)),
+      h('p',{},'Earning ends '+when(data.event.ends)),
+      h('a',{class:'btn ghost',href:'/ringtones#rewards',target:'_blank',rel:'noopener'},'Open public event'),
+      data.active?mb('End earning',async()=>{
+        if(confirm('End point earning for this event?'))await act('close',{},'Point earning ended.');
+      },'danger'):null));
+  }else{
+    const count=mi('Funded ₹100 gift cards',data.first_batch,'number',{min:1,max:1000});
+    out.append(card(mf('Funded ₹100 gift cards',count),mb('Start 30-day event',()=>
+      act('launch',{coupon_count:Number(count.value)},'Event started.'))));
+  }
+  out.append(h('h2',{},'Uploads awaiting reward review'),table(['Upload','Actions'],data.pending.map(item=>{
+    const url=(item.kind==='wallpaper'?'/wallpapers':'/ringtones')+'#item/'+item.id;
+    return h('tr',{},h('td',{},h('a',{href:url,target:'_blank',rel:'noopener'},item.title)),
+      h('td',{},h('div',{class:'row'},item.live?mb('Approve points',()=>
+        act('uploads/'+item.id,{approve:true},'Publication points approved.'),'sm'):null,
+        mb('Skip reward',()=>act('uploads/'+item.id,{approve:false},'Upload removed from reward review.'),'ghost sm'))));
+  }),'No uploads awaiting review.'));
+  out.append(h('h2',{},'Coupon claims awaiting review'),table(['Member','Private gift code','Actions'],data.claims.map(claim=>{
+    const code=mi('₹100 Amazon.in gift code','', 'password',{autocomplete:'off',maxlength:40});
+    const path='claims/'+encodeURIComponent(claim.id);
+    return h('tr',{},h('td',{},'@'+claim.username),h('td',{},code),h('td',{},h('div',{class:'row'},
+      mb('Send gift code',async()=>{
+        if(!code.value.trim())throw new Error('Enter the funded gift code.');
+        if(confirm('Send this gift code to @'+claim.username+'?'))await act(path,{approve:true,code:code.value.trim()},'Gift code sent to the member’s rewards page.');
+      },'sm'),
+      mb('Decline and return points',()=>act(path,{approve:false},'Claim declined and points returned.'),'ghost sm'))));
+  }),'No claims awaiting review.'));
+  return out;
+};
+
 const originalOverview=SECTIONS.overview;
 SECTIONS.overview=async()=>S.role!=='support'?originalOverview():sec('Support overview','Handle messages and monitor download requests.',
   h('div',{class:'grid g2'},card(h('h2',{},'Messages'),h('a',{class:'btn',href:'#messages'},'Open inbox')),card(h('h2',{},'Download activity'),h('a',{class:'btn',href:'#downloadstats'},'View statistics'),h('a',{class:'btn ghost',href:'#alerts'},'View alerts'))));

@@ -63,6 +63,7 @@ except Exception:
     GUIDE = {}
 DOWNLOADERS = ("video", "photo", "reels", "carousel", "facebook", "x")
 ADS_PAGES = ("home", "reduce", "passport", "signature", "namedate", "topdf", "pdfkb", "mergepdf", "pdfjpg", "daily", "festival", "bgremove")   # never the pages that save from a link
+COMMUNITY_PAGES = {"ringtones", "wallpapers"}
 ADS_CLIENT_RX, ADS_SLOT_RX = re.compile(r"^ca-pub-\d{10,20}$"), re.compile(r"^\d{6,14}$")
 
 
@@ -293,8 +294,9 @@ def render(key, request: Request, lang=None):
     if GA_RX.match(ga):
         head.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>'
                     f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}',{{anonymize_ip:true}});</script>")
-    page = page.replace("</head>", "\n".join(head + ads_head(key in MG.config()["ads"]["pages"])) + "\n</head>", 1)
-    page = ads_body(page, key in MG.config()["ads"]["pages"])
+    ads_enabled = key not in COMMUNITY_PAGES and key in MG.config()["ads"]["pages"]
+    page = page.replace("</head>", "\n".join(head + ads_head(ads_enabled)) + "\n</head>", 1)
+    page = ads_body(page, ads_enabled)
     return MG.inject(page), eff["noindex"]
 
 
@@ -411,7 +413,8 @@ def ads_body(page, _on):
     if not c:
         return page
     ads = MG.config()["ads"]
-    cfg = json.dumps({"c": c, "s": sl, "pages": ads["pages"], "placements": ads["placements"]})
+    cfg = json.dumps({"c": c, "s": sl, "pages": [key for key in ads["pages"] if key not in COMMUNITY_PAGES],
+                      "placements": ads["placements"]})
     return page.replace('<script type="application/json" id="wr-ads">{}</script>', f'<script type="application/json" id="wr-ads">{cfg}</script>', 1)
 
 

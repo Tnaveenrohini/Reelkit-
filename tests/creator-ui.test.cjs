@@ -149,3 +149,23 @@ test('Home displays the sponsored link alongside the banner and removes both on 
     assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });
+
+test('Home All tools moves focus to its heading and respects reduced motion',async()=>{
+  const {dom,w,errors}=await page();
+  try{
+    const heading=w.document.getElementById('h2allh');
+    const css=fs.readFileSync(path.join(root,'public/glass.css'),'utf8');
+    assert.match(css,/#h2allh\{scroll-margin-block-start:88px\}/);
+    let scroll;
+    heading.scrollIntoView=options=>{scroll=options;};
+    const button=w.document.getElementById('h2all');
+    button.click();
+    assert.equal(w.document.activeElement,heading);
+    assert.equal(scroll.behavior,'smooth');
+    assert.equal(scroll.block,'start');
+    w.matchMedia=query=>({matches:query==='(prefers-reduced-motion: reduce)'});
+    button.click();
+    assert.equal(scroll.behavior,'instant');
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});

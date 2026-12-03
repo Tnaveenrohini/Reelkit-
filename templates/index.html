@@ -8,7 +8,7 @@
 <link rel="canonical" href="/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="WaveRise"><meta property="og:title" content="Instagram Video Downloader – Save Videos in HD Free | WaveRise"><meta property="og:description" content="Download Instagram videos in HD for free. Paste the post link and save the MP4 without a watermark. No login, no app needed."><meta property="og:url" content="/">
 <meta property="og:image" content="/og-image.jpg?v=12"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="/og-image.jpg?v=12">
-<link rel="icon" type="image/svg+xml" href="/icon.svg?v=12"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=12"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=12">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=12"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=12">
 <link rel="manifest" href="/manifest.json">
 <script type="application/ld+json" id="wr-ld">{"@context": "https://schema.org", "@type": "WebApplication", "name": "WaveRise", "applicationCategory": "MultimediaApplication", "operatingSystem": "Any", "description": "Download Instagram videos in HD for free. Paste the post link and save the MP4 without a watermark. No login, no app needed.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
@@ -483,17 +483,23 @@ const SEO=JSON.parse(document.getElementById('wr-seo').textContent),S2K={};for(c
 const keyHref=k=>k==='home'||!SEO[k]?'/':'/'+SEO[k].s;
 const pathKey=()=>{let p='';try{p=decodeURIComponent(location.pathname)}catch{}p=p.replace(/^\/+|\/+$/g,'').toLowerCase().replace(/^(te|hi|ta)(\/|$)/,'');if(/^guides(\/|$)/.test(p))return 'guide';return S2K[p]||'home'};
 /* the language version this page was opened as (/te/…, /hi/…, /ta/…): its own title and text while that page and language are showing */
-const K0=pathKey(),LOCx=k=>{const c=window.WR_LOC;return c&&c.k===k&&c.l===lang&&k===K0?c:null};
-function setMeta(k,title){const e=SEO[k]||{},href=location.origin+keyHref(k),set=(sel,a,v)=>{const n=document.querySelector(sel);if(n&&v)n.setAttribute(a,v)};
- const lc=LOCx(k);if(lc){document.title=lc.t;set('meta[name=description]','content',lc.d);return}{const la=$('#langalt');if(la&&k!==K0)la.remove()}document.title=title||e.t||'WaveRise';set('meta[name=description]','content',e.d);set('link[rel=canonical]','href',href);set('meta[property="og:url"]','content',href);set('meta[property="og:title"]','content',e.t);set('meta[property="og:description"]','content',e.d)}
+const pagePath=location.pathname,pageCanonical=$('link[rel="canonical"]').href;
+const localePaths=new Map([...document.head.querySelectorAll('link[rel="alternate"][hreflang]')].map(link=>[link.hreflang,new URL(link.href).pathname]));
+const LOCx=k=>{const c=window.WR_LOC;return c&&c.k===k&&c.l===lang&&location.pathname===pagePath?c:null};
+function setMeta(k,title){const lc=LOCx(k),e=lc||SEO[k]||{},href=lc?pageCanonical:location.origin+keyHref(k),set=(sel,a,v)=>{const n=document.querySelector(sel);if(n&&v)n.setAttribute(a,v)};
+ document.title=(lc?lc.t:title||e.t)||'WaveRise';set('meta[name=description]','content',e.d);set('link[rel=canonical]','href',href);set('meta[property="og:url"]','content',href);set('meta[property="og:title"]','content',e.t);set('meta[property="og:description"]','content',e.d)}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/"]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
+ if(a.hreflang&&a.closest('#langalt')){store.set('rk_lang',a.hreflang);return}
  const p=a.getAttribute('href').replace(/^\/+/,'');
  if((p!==''&&!S2K[p])||(['ringtones','wallpapers'].includes(p)&&!['ringtones','wallpapers'].includes(pathKey())))return;
  e.preventDefault();if(location.pathname!==a.pathname||location.hash||location.search)history.pushState(null,'',a.getAttribute('href'));route()});
 addEventListener('popstate',route);
-function route(){if(window.WRTools)WRTools.leave();delete document.documentElement.dataset.creator;setTimeout(()=>dispatchEvent(new Event('wr-route')),0);chatReset();let raw=location.hash.slice(1);
- if(raw&&(M[raw]||PG.includes(raw))){history.replaceState(null,'',keyHref(raw)+location.search);raw=''}
- if(!raw||/^(ringtones|wallpapers)$/.test(pathKey()))raw=pathKey();{const cm=/^(ringtones|wallpapers)$/.test(raw)&&!!window.wrComm,cb=$('#community');document.documentElement.classList.toggle('cmg',cm);if(cb&&!cm&&!cb.hidden){cb.hidden=true;window.wrComm&&wrComm.stop()}}{const cp=$('#cpage');if(cp)cp.hidden=raw!=='chat'||!window.wrChat;document.documentElement.classList.toggle('cpg',raw==='chat'&&!!window.wrChat)}if(window.WRManagement&&WRManagement.blockRoute(raw))return;if(window.WRTools&&WRTools.has(raw))return WRTools.open(raw);if(raw==='guide'&&!document.querySelector('.page[data-page=guide]')){location.reload();return}
+function route(){if(window.WRTools)WRTools.leave();delete document.documentElement.dataset.creator;setTimeout(()=>dispatchEvent(new Event('wr-route')),0);chatReset();
+ const fragment=location.hash.slice(1);
+ if(Object.hasOwn(M,fragment)||PG.includes(fragment))history.replaceState(null,'',keyHref(fragment)+location.search);
+ const raw=pathKey();
+ const languageLinks=$('#langalt');if(languageLinks)languageLinks.hidden=location.pathname!==pagePath;
+ {const cm=/^(ringtones|wallpapers)$/.test(raw)&&!!window.wrComm,cb=$('#community');document.documentElement.classList.toggle('cmg',cm);if(cb&&!cm&&!cb.hidden){cb.hidden=true;window.wrComm&&wrComm.stop()}}{const cp=$('#cpage');if(cp)cp.hidden=raw!=='chat'||!window.wrChat;document.documentElement.classList.toggle('cpg',raw==='chat'&&!!window.wrChat)}if(window.WRManagement&&WRManagement.blockRoute(raw))return;if(window.WRTools&&WRTools.has(raw))return WRTools.open(raw);if(raw==='guide'&&!document.querySelector('.page[data-page=guide]')){location.reload();return}
  const R0=document.documentElement;R0.dataset.view=raw==='guide'?'guide':raw==='home'?'home':'';$('#hub').hidden=raw!=='home';{const h2=$('#home2');if(h2){h2.hidden=raw!=='home';if(raw==='home'&&window.wrHome)wrHome()}}
  if(raw==='guide'){document.querySelectorAll('.tool').forEach(e=>e.hidden=true);document.querySelectorAll('.page').forEach(e=>e.hidden=e.dataset.page!=='guide');document.querySelectorAll('#nav a,.dd>button').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='/guides'));closeAll();chatHead(true);R0.classList.add('tpg');$('#htt').textContent=L('nav_guides');$('#hts').textContent='';$('.hback').href=/^\/guides\/./.test(location.pathname)?'/guides':'/';sideFor(null);adsFor(true);return}
  $('.hback').href='/';
@@ -2326,7 +2332,13 @@ $('#theme').onclick=()=>setTheme(curTheme()==='light'?'dark':'light');setTheme(c
  const th=$('#theme');let tm;const show=()=>{clearTimeout(tm);const r=th.getBoundingClientRect();if(!r.width)return;pop.hidden=false;pop.style.top=(r.bottom+8)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.left+r.width/2-pop.offsetWidth/2))+'px'},hide=()=>{tm=setTimeout(()=>pop.hidden=true,350)};
  if(matchMedia('(hover:hover) and (pointer:fine)').matches){th.addEventListener('mouseenter',show);th.addEventListener('mouseleave',hide);th.addEventListener('focus',show);th.addEventListener('blur',hide);pop.addEventListener('mouseenter',()=>clearTimeout(tm));pop.addEventListener('mouseleave',hide);pop.addEventListener('focusin',()=>clearTimeout(tm));pop.addEventListener('focusout',hide)}})();
 function applyLang(){document.documentElement.lang=lang;$('#lang').value=lang;{const lc=$('#lcode');if(lc)lc.textContent=lang.toUpperCase()}document.querySelectorAll('[data-i]').forEach(e=>e.textContent=L(e.dataset.i));document.querySelectorAll('[data-ip]').forEach(e=>e.placeholder=L(e.dataset.ip));route();dispatchEvent(new Event('wr-lang'))}
-$('#lang').onchange=e=>{lang=e.target.value;store.set('rk_lang',lang);applyLang()};
+$('#lang').onchange=e=>{
+ const next=e.target.value;
+ store.set('rk_lang',next);
+ const path=location.pathname===pagePath&&localePaths.get(next);
+ if(path&&path!==pagePath){location.assign(path+location.search+location.hash);return}
+ lang=next;applyLang();
+};
 </script>
 <script src="/creator-core.js?v=2"></script>
 <script src="/creator.js?v=2"></script>

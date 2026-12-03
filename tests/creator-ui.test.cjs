@@ -64,6 +64,48 @@ for(const [slug,title] of [['batch-downloads','Batch downloads']]){
   });
 }
 
+test('language links and current community pages keep normal browser navigation',async()=>{
+  const {dom,w,errors}=await page('instagram-reels-downloader');
+  try{
+    const links=w.document.createElement('div');
+    links.id='langalt';
+    links.innerHTML='<a href="/te/instagram-reels-downloader" hreflang="te">Telugu</a><a href="/instagram-reels-downloader" hreflang="en">English</a>';
+    w.document.body.append(links);
+    const tap=link=>{
+      let native;
+      w.document.addEventListener('click',event=>{
+        native=!event.defaultPrevented;
+        event.preventDefault(); // jsdom cannot perform a full page navigation.
+      },{once:true});
+      link.click();
+      return native;
+    };
+    assert.equal(tap(links.querySelector('[hreflang="te"]')),true);
+    assert.equal(w.localStorage.getItem('rk_lang'),'te');
+    assert.equal(tap(links.querySelector('[hreflang="en"]')),true);
+    assert.equal(w.localStorage.getItem('rk_lang'),'en');
+    for(const slug of ['ringtones','wallpapers']){
+      const link=w.document.createElement('a');
+      link.href='/'+slug;
+      w.document.body.append(link);
+      assert.equal(tap(link),true);
+      assert.equal(w.location.pathname,'/instagram-reels-downloader');
+    }
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
+test('an ordinary fragment keeps the tool named by the path',async()=>{
+  const {dom,w,errors}=await page('instagram-reels-downloader#details');
+  try{
+    const seo=JSON.parse(w.document.getElementById('wr-seo').textContent);
+    assert.equal(w.document.querySelector('#h').textContent,seo.reels.h);
+    assert.equal(new w.URL(w.document.querySelector('link[rel=canonical]').href).pathname,'/instagram-reels-downloader');
+    assert.equal(w.location.hash,'#details');
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('batch retries a failed post without re-downloading successful posts',async()=>{
   const counts=new Map();
   const {dom,w,errors}=await page('batch-downloads',async(url,opts)=>{

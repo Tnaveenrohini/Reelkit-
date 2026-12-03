@@ -1,19 +1,12 @@
-WaveRise on your own computer (Stories, Highlights and profile pictures)
-=========================================================================
-Why: Instagram only shows Stories to logged-in accounts and often blocks servers like Vercel.
-Running the same Python backend on your own computer uses YOUR login and YOUR home internet.
+Run WaveRise on your computer
+============================
 
-1. Install Python 3.10 or newer from python.org (tick "Add Python to PATH" on Windows).
-2. Install Firefox, open instagram.com, and log in. A spare account is safer than your main one.
-   (Chrome on Windows often cannot be read any more. Firefox is the reliable choice.)
-3. Windows: double-click start.bat    Mac/Linux: run ./start.sh    Type "firefox" when asked.
-4. Open the address it prints. On your phone use the second address (same Wi-Fi).
-5. On the site, scroll down, tap Status, then Run check. Everything should show OK.
+1. Install Python 3.12. On Windows, select "Add Python to PATH" during setup.
+2. On Windows, double-click start.bat. On macOS or Linux, run ./start.sh.
+   You can also run python run_local.py (python3 on macOS or Linux).
+3. Open the localhost address printed by the launcher. For a phone on the
+   same Wi-Fi, use the second address.
+4. Open /api/health on that address to check that the server is responding.
 
-From anywhere (optional): install "cloudflared" (free, no account) and run
-   cloudflared tunnel --url http://localhost:8000
-It prints a https address that opens your whole site from any phone while this computer is on.
-
-If you prefer, you can paste the sessionid cookie instead:   python run_local.py --sessionid VALUE
-Never share that value or put it in GitHub. It gives access to the account.
-To limit who can use your backend from other websites, set CORS_ORIGINS to your site address.
+The launcher sets up a project virtual environment on the first run.
+The downloader works with public posts and uses no Instagram credentials.

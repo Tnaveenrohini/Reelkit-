@@ -20,6 +20,7 @@ on:
     paths:
       - '.github/workflows/wavi-developer.yml'
       - 'scripts/wavi_developer.py'
+      - 'scripts/test_wavi_proposal.sh'
 
 permissions:
   contents: read
@@ -62,7 +63,20 @@ jobs:
           done
           curl --noproxy '*' -fsS http://127.0.0.1:8035/health >/dev/null
           python3 scripts/wavi_developer.py
+      - name: Test the draft without credentials or network
+        id: proposal_tests
+        shell: bash
+        env:
+          WAVI_AREA: ${{ inputs.area || 'notice-style' }}
+        run: |
+          if bash scripts/test_wavi_proposal.sh; then
+            printf '\nRelevant isolated regression tests: passed.\n' >> wavi-proposal/REVIEW.md
+          else
+            printf '\nRelevant isolated regression tests: did not pass. Do not publish this draft.\n' >> wavi-proposal/REVIEW.md
+            exit 1
+          fi
       - name: Attach the code proposal
+        if: ${{ !cancelled() && hashFiles('wavi-proposal/proposal.patch') != '' }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: wavi-code-proposal

@@ -28,6 +28,7 @@ DEFAULTS = {
     "tools": {},
     "batch": {"max_links": 10, "concurrency": 1, "cooldown": 0, "requests_per_minute": 120},
     "announcement": {"enabled": False, "text": "", "start": 0, "end": 0, "pause_downloads": False},
+    "notice_theme": {"name": "amber"},
     "alerts": {"enabled": True, "window_minutes": 15, "min_requests": 10, "failure_percent": 50},
     "ads": {"enabled": True, "provider": "adsense", "native_code": "", "direct_url": "", "client": "", "slot": "", "pages": ["home", "reduce", "passport", "signature", "namedate", "topdf", "daily", "festival", "bgremove", "guides"],
             "placements": ["hub", "tool", "side", "guide", "guides"]},
@@ -115,6 +116,30 @@ def flag(value, label):
     return value
 
 
+NOTICE_COLORS = {
+    "amber": ("#fff3d7", "#362202", "#d8942e"),
+    "blue": ("#eaf3ff", "#102a56", "#5484ba"),
+    "rose": ("#ffecef", "#501827", "#bf6a80"),
+}
+
+
+def notice_style(name):
+    """Render only fixed palette colors and check readable contrast before saving."""
+    if not isinstance(name, str) or name not in NOTICE_COLORS:
+        raise HTTPException(400, "Choose amber, blue or rose.")
+
+    def luminance(hex_color):
+        rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        rgb = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+        return sum(k * v for k, v in zip((0.2126, 0.7152, 0.0722), rgb))
+
+    bg, ink, border = NOTICE_COLORS[name]
+    lo, hi = sorted((luminance(bg), luminance(ink)))
+    if (hi + 0.05) / (lo + 0.05) < 4.5:
+        raise HTTPException(400, "This palette did not pass the text contrast check.")
+    return f"background-color:{bg};color:{ink};border-color:{border}"
+
+
 def validate(section, data):
     if not isinstance(data, dict) or section not in DEFAULTS or set(data) - set(DEFAULTS[section]) and section != "tools":
         raise HTTPException(400, "Unknown management settings.")
@@ -133,6 +158,8 @@ def validate(section, data):
         row["text"] = row["text"].strip()
         for key in ("start", "end"): row[key] = integer(row[key], 0, 4102444800, key)
         if row["end"] and row["end"] <= row["start"]: raise HTTPException(400, "End time must follow start time.")
+    if section == "notice_theme":
+        notice_style(row["name"])
     if section == "alerts":
         row["enabled"] = flag(row["enabled"], "Enabled")
         for key, limits in {"window_minutes": (5, 60), "min_requests": (3, 500), "failure_percent": (1, 100)}.items():
@@ -182,7 +209,10 @@ def ensure_download(url, video=True, count=1):
 
 def public_config():
     cfg = config()
-    return {"tools": cfg["tools"], "paths": {k: v["path"] for k, v in TOOLS.items()}, "batch": cfg["batch"], "announcement": active_announcement()}
+    announcement = active_announcement()
+    theme = cfg["notice_theme"].get("name")
+    return {"tools": cfg["tools"], "paths": {k: v["path"] for k, v in TOOLS.items()}, "batch": cfg["batch"],
+            "announcement": announcement, "notice_theme": theme if isinstance(theme, str) and theme in NOTICE_COLORS else "amber"}
 
 
 def inject(page):
@@ -195,11 +225,23 @@ def inject(page):
     if announcement := state["announcement"]:
         # Keep the warning visible on first paint, even if management.js is unavailable.
         placeholder = '<aside id="site-notice" class="site-notice" role="status" hidden></aside>'
-        banner = placeholder.replace(" hidden></aside>", f">{html.escape(announcement['text'])}</aside>")
+        theme = state["notice_theme"]
+        style = f' style="{notice_style(theme)}"' if theme != "amber" else ""
+        banner = placeholder.replace(" hidden></aside>", f"{style}>{html.escape(announcement['text'])}</aside>")
         page = page.replace(placeholder, banner, 1)
     payload = json.dumps(state, ensure_ascii=False).replace("<", "\\u003c")
     return page.replace('<script type="application/json" id="wr-management">{}</script>',
                         '<script type="application/json" id="wr-management">' + payload + '</script>')
+
+
+def publish_notice_theme(name, who):
+    if not active_announcement():
+        raise HTTPException(409, "There is no active notice to recolor.")
+    row = validate("notice_theme", {"name": name})
+    if config()["notice_theme"] != row:
+        checkpoint(who, "Before notice color")
+        STORE.hset("management", "notice_theme", row)
+    return name
 
 
 def platform(url):

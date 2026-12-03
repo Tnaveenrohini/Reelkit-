@@ -107,11 +107,11 @@ def generate(brief, area):
     (out / "REVIEW.md").write_text(
         "# Wavi Developer draft\n\n"
         f"Candidate file: `{path}`. The patch applies cleanly to the run's starting commit. "
-        "Generated code has not been executed, committed or deployed.\n\n"
+        "Generated code is not committed or deployed. If tests run, see the isolated test result below.\n\n"
         "Review every change before applying it on a separate branch. Open a pull request to run "
         "the regular WaveRise Python and JavaScript checks. On mobile you can paste updated-file.txt into the GitHub file editor on that branch after reviewing the patch. Confirm the expected behavior before merging.\n",
         encoding="utf-8")
-    print("Draft patch ready. Nothing was applied, executed, or deployed.", flush=True)
+    print("Draft patch ready. Nothing was applied to main or deployed.", flush=True)
 
 
 if __name__ == "__main__":

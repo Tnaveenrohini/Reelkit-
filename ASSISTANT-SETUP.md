@@ -30,3 +30,13 @@ casual replies while keeping its existing site-management features.
 
 This is light small talk and WaveRise tool help, not general-purpose ChatGPT.
 It does not connect to anyone's private ChatGPT account or copy ChatGPT memory.
+
+## Wavi Developer: draft a bug fix or feature from your phone
+
+1. Sign in to GitHub as the repository owner. Open **Actions → Wavi Developer → Run workflow**. Use the `main` branch.
+2. Pick an area: **telugu-chat** (small-talk replies), **batch-tools** (link parsing/deduplication), or **notice-style** (banner appearance).
+3. Enter one specific request. For a bug, say what you see and what should happen instead. For a new feature, describe what a user should be able to do. Do not enter passwords, private messages, or customer data: the repository and its build logs are public.
+4. Open that run and download **wavi-code-proposal**. It contains a patch, a full updated file for copying from a phone, and review instructions. It is not a deployment.
+5. Review the diff. Apply it on a new branch and open a PR. **WaveRise checks** runs the existing tests on that PR; verify the behavior before merging.
+
+Wavi Developer uses the bundled repository prompt and the current file as context, not training on your chats. It runs an open-weight coding model on the GitHub runner, without a ChatGPT subscription or API key. It handles small changes to one of three files; larger or security-sensitive requests aren't this workflow's scope. It cannot execute its generated draft or change the live site.

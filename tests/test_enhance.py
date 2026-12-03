@@ -11,6 +11,21 @@ import app as backend
 POST = "https://www.instagram.com/reel/enhance-test/"
 
 
+@pytest.mark.parametrize(("metadata", "expected"), [
+    ("displaymatrix: rotation of 90.00 degrees", (360, 640)),
+    ("Display Matrix: rotation of -90.00 degrees", (360, 640)),
+    ("rotate          : +270", (360, 640)),
+    ("Display Matrix: rotation of 180.00 degrees", (640, 360)),
+])
+def test_probe_reads_rotation_across_ffmpeg_log_formats(monkeypatch, metadata, expected):
+    log = f"Stream #0:0: Video: h264, yuv420p, 640x360, 12 fps\n  {metadata}\n"
+    monkeypatch.setattr(backend, "ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr(backend.subprocess, "run",
+                        lambda *a, **kw: subprocess.CompletedProcess(a, 1, b"", log.encode()))
+    info = backend._probe("sample.mp4")
+    assert (info.width, info.height) == expected
+
+
 @pytest.fixture
 def ffmpeg(monkeypatch):
     binary = imageio_ffmpeg.get_ffmpeg_exe()

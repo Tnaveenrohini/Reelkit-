@@ -98,3 +98,18 @@ test('loads video metadata, updates seek, and recovers from decoder error using 
     assert.deepEqual(calls.revoked, ['blob:https://www.waverise.in/1']);
   } finally { dom.window.close(); }
 });
+
+test('each margin and position slider has an associated label and updates its display', () => {
+  const {dom, get, emit} = fixtures();
+  try {
+    for (const name of ['top', 'bottom', 'left', 'right', 'x', 'y']) {
+      assert.equal(get(name).labels.length, 1);
+      const value = get(name).parentElement.querySelector('.rs-value');
+      assert.equal(value.getAttribute('aria-hidden'), 'true');
+      get(name).value = 20;
+      emit(name, 'input');
+      assert.equal(value.textContent, '20%');
+      assert.equal(get(name).getAttribute('aria-valuetext'), '20%');
+    }
+  } finally { dom.window.close(); }
+});

@@ -39,8 +39,8 @@
       const input = byId(name);
       const value = input.value + '%';
       preview.style.setProperty('--' + name, value);
-      const output = input.parentElement.querySelector('output');
-      if (output) output.value = value;
+      const output = input.parentElement.querySelector('.rs-value');
+      if (output) output.textContent = value;
       input.setAttribute('aria-valuetext', value);
     }
     caption.textContent = captionText.value.trim();

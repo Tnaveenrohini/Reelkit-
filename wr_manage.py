@@ -191,7 +191,13 @@ def inject(page):
                   lambda m: m[1] + WG.home_cards_html() + m[2], page, flags=re.S)
     page = re.sub(r'(<section class="sbox"><h2 data-i="pop_g">.*?</h2>).*?(</section>)',
                   lambda m: m[1] + WG.popular_html() + m[2], page, flags=re.S)
-    payload = json.dumps(public_config(), ensure_ascii=False).replace("<", "\\u003c")
+    state = public_config()
+    if announcement := state["announcement"]:
+        # Keep the warning visible on first paint, even if management.js is unavailable.
+        placeholder = '<aside id="site-notice" class="site-notice" role="status" hidden></aside>'
+        banner = placeholder.replace(" hidden></aside>", f">{html.escape(announcement['text'])}</aside>")
+        page = page.replace(placeholder, banner, 1)
+    payload = json.dumps(state, ensure_ascii=False).replace("<", "\\u003c")
     return page.replace('<script type="application/json" id="wr-management">{}</script>',
                         '<script type="application/json" id="wr-management">' + payload + '</script>')
 

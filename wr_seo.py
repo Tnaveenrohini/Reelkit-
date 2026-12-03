@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from wr_store import STORE, StoreError
 import wr_guides as WG
 import wr_manage as MG
-from wr_ads import COMMUNITY_PAGES, native_embed, native_frame
+from wr_ads import COMMUNITY_PAGES, direct_ad, native_embed, native_frame
 import wr_local as LC
 
 ROOT = Path(__file__).parent
@@ -412,11 +412,13 @@ def ads_body(page):
     ads = MG.config()["ads"]
     provider = ads["provider"]
     c, sl = adsense()
-    configured = native_embed(ads["native_code"]) if provider == "adsterra" else c
-    if not ads["enabled"] or not configured:
+    native = provider == "adsterra" and bool(native_embed(ads["native_code"]))
+    direct = direct_ad(ads["direct_url"])
+    if not ads["enabled"] or not (native or direct or (provider == "adsense" and c)):
         return page
     cfg = json.dumps({"provider": provider, "c": c if provider == "adsense" else "",
-                      "s": sl if provider == "adsense" else "", "pages": [key for key in ads["pages"] if key not in COMMUNITY_PAGES],
+                      "s": sl if provider == "adsense" else "", "native": native, "direct": direct,
+                      "pages": [key for key in ads["pages"] if key not in COMMUNITY_PAGES],
                       "placements": ads["placements"]})
     return page.replace('<script type="application/json" id="wr-ads">{}</script>', f'<script type="application/json" id="wr-ads">{cfg}</script>', 1)
 

@@ -932,8 +932,11 @@ html[data-theme=light] .gimg{background:#E8EDF7;color:var(--gdk)}
 .adanchor.on{display:flex;flex-direction:column;gap:6px;margin:26px 0 18px;min-height:120px}
 .adlab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .adanchor.on.native-ad{min-height:0;min-width:0;max-width:100%}
-.adanchor.on.native-ad:not(.native-ready){margin:0;gap:0}
+.adanchor.on.native-ad:not(.native-ready):not(.has-sponsored-link){margin:0;gap:0}
 .native-ad-frame{display:block;width:100%;max-width:100%;height:1px;border:0}
+.adanchor.on.has-sponsored-link{min-height:0}
+.ad-sponsored-link{display:inline-flex;align-self:flex-start;padding:8px 12px;border:1px solid var(--line);border-radius:10px;color:var(--mute);font-size:13px;line-height:1.4;text-decoration:none}
+.ad-sponsored-link:hover,.ad-sponsored-link:focus-visible{color:var(--text);border-color:var(--gold)}
 /* desktop: content + sidebar */
 .side{display:none}
 @media (min-width:1100px){

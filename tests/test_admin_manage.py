@@ -12,7 +12,7 @@ import app as backend
 import wr_admin as A
 import wr_manage as M
 import wr_seo
-from wr_ads import WAVERISE_NATIVE, native_embed
+from wr_ads import WAVERISE_DIRECT, WAVERISE_NATIVE, native_embed
 from wr_store import STORE, _Memory
 
 
@@ -292,6 +292,25 @@ def test_native_launch_respects_saved_provider_choice(monkeypatch):
     assert active["pages"] == ["home"] and active["placements"] == ["hub"]
     STORE.hset("management", "ads", {"provider": "adsense", "enabled": False})
     assert M.config()["ads"]["provider"] == "adsense" and not M.config()["ads"]["enabled"]
+
+
+def test_direct_ad_launch_validation_and_owner_override(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    owner = login()
+    assert M.config()["ads"]["direct_url"] == WAVERISE_DIRECT
+    settings = {"enabled": True, "provider": "adsterra", "pages": ["home"], "placements": ["hub"]}
+    for url in (WAVERISE_DIRECT.replace("https:", "http:"),
+                WAVERISE_DIRECT.replace("ardance.org", "ardance.org@another.com"),
+                WAVERISE_DIRECT[:-1], WAVERISE_DIRECT + "?x=1"):
+        assert save(owner, "ads", {**settings, "direct_url": url}).status_code == 400
+    assert save(owner, "ads", {**settings, "direct_url": WAVERISE_DIRECT}).status_code == 200
+    assert f'"direct": "{WAVERISE_DIRECT}"' in owner.get("/").text
+    assert owner.get("/api/ads/native?page=home&placement=hub").status_code == 404
+    assert save(owner, "ads", {**settings, "direct_url": WAVERISE_DIRECT, "enabled": False}).status_code == 200
+    assert WAVERISE_DIRECT not in owner.get("/").text
+    assert save(owner, "ads", {**settings, "direct_url": ""}).status_code == 200
+    assert M.config()["ads"]["direct_url"] == ""
+    assert WAVERISE_DIRECT not in owner.get("/").text
 
 
 def test_admin_assets_are_protected_and_present():

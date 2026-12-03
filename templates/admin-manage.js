@@ -133,10 +133,11 @@ SECTIONS.alerts=async()=>{
 
 SECTIONS.ads=async()=>{
   const {config,tools}=await management(),cfg=config.ads,enabled=check('Enable ads',cfg.enabled);
-  const provider=ms('Ad provider',[['adsense','Google AdSense'],['adsterra','Adsterra Native Banner (responsive)']],cfg.provider||'adsense');
+  const provider=ms('Ad provider',[['adsense','Google AdSense'],['adsterra','Adsterra']],cfg.provider||'adsense');
   const client=mi('AdSense publisher ID',cfg.client,'text',{placeholder:'ca-pub-1234567890123456'});
   const slot=mi('AdSense slot ID',cfg.slot,'text',{placeholder:'1234567890'});
   const code=h('textarea',{'aria-label':'Adsterra Native Banner code',rows:5,maxlength:4000},cfg.native_code||'');
+  const direct=mi('Adsterra Direct Link',cfg.direct_url||'','url',{maxlength:300});
   const googleFields=h('div',{class:'grid g2'},mf('Publisher ID',client,'Leave blank to use ADSENSE_CLIENT from the server environment.'),
     mf('Slot ID',slot,'Leave blank to use ADSENSE_SLOT from the server environment.'));
   const nativeFields=h('div',{},mf('Native Banner code',code,'Paste the script and container from Adsterra → Native Banner → GET CODE.'));
@@ -146,8 +147,9 @@ SECTIONS.ads=async()=>{
   const pages=checks([['home','Home'],['guides','Guides'],...pageOptions],cfg.pages);
   const placements=checks([['hub','Home tool hub'],['tool','Tool content'],['side','Desktop sidebar'],['guide','Guide article'],['guides','Guide list']],cfg.placements);
   return sec('Ads manager','Choose an ad provider and where to show its ads.',storageNote(),card(enabled.el,mf('Provider',provider),googleFields,nativeFields,
+    mf('Adsterra Direct Link',direct,'Shows a Sponsored link in an enabled Home placement. Clear the address to hide it.'),
     h('h2',{},'Pages'),pages.el,h('h2',{},'Placements'),placements.el,h('div',{class:'row'},mb('Save ad settings',()=>saveManagement('ads',{
-      enabled:enabled.input.checked,provider:provider.value,native_code:code.value.trim(),client:client.value.trim(),
+      enabled:enabled.input.checked,provider:provider.value,native_code:code.value.trim(),direct_url:direct.value.trim(),client:client.value.trim(),
       slot:slot.value.trim(),pages:pages.value(),placements:placements.value()})))));
 };
 

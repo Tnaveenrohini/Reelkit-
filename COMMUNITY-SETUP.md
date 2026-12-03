@@ -38,3 +38,12 @@ You can also delete any upload from its own page.
 - Ringtones: MP3, M4A, AAC or OGG, up to 60 seconds and 4 MB.
 - Wallpapers: resized on the phone to 1920 px (JPEG), with a small preview picture.
 - 20 uploads a day per person. Emails are never shown.
+
+## Community rewards event
+
+Open [Community Rewards](https://www.waverise.in/ringtones#rewards) from Ringtones or Wallpapers. The first production event opens once community storage is ready. It runs for 30 days, with seven extra days to submit coupon claims.
+
+- Google-verified members earn 50 points per original upload approved by the owner. A qualifying download from another creator earns 5 points once per file, with up to 10 rewarded downloads per day in India time.
+- The first batch is limited to five ₹100 Amazon.in gift cards. At 1,000 available points, members can request one card per account while stock is available. The request reserves a card and deducts the points. A declined claim returns both.
+- In **Admin → Community rewards**, review submitted uploads for originality and sharing rights. Check pending claims before assigning a funded gift code. The app displays the code only to the recipient after approval.
+- The public page states the commitment to put 60% of the advertising revenue received for the event period toward meals for children in orphanages. Track amounts received and retain the actual donation records when making those payments.

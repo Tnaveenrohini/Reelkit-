@@ -13,9 +13,11 @@ from xml.etree import ElementTree as ET
 import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 import wr_seo
 import wr_manage as MG
+from wr_limits import check_rate_limits, client_ip, client_key, rate_limit
 from wr_store import STORE, StoreError
 
 TPL = Path(__file__).parent / "templates"
@@ -69,24 +71,19 @@ def unb64u(s: str):
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 
 
-def encrypt(text: str) -> str:
+def encrypt(text: str, purpose="google-token") -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     n = secrets.token_bytes(12)
-    return b64u(n + AESGCM(_key("google-token")).encrypt(n, text.encode(), b"wr"))
+    return b64u(n + AESGCM(_key(purpose)).encrypt(n, text.encode(), b"wr"))
 
 
-def decrypt(blob: str) -> str:
+def decrypt(blob: str, purpose="google-token") -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     raw = unb64u(blob)
-    return AESGCM(_key("google-token")).decrypt(raw[:12], raw[12:], b"wr").decode()
+    return AESGCM(_key(purpose)).decrypt(raw[:12], raw[12:], b"wr").decode()
 
 
 # ---------------- request helpers ----------------
-def client_ip(request: Request):
-    return (request.headers.get("x-real-ip") or (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-            or (request.client.host if request.client else "") or "?")[:64]
-
-
 def is_https(request: Request):
     return (request.headers.get("x-forwarded-proto") or request.url.scheme) == "https"
 
@@ -95,25 +92,7 @@ def host_of(request: Request):
     return (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
 
 
-_mem_rl = {}
 CONTACT_TOPICS = ("General question", "Bug report", "Feature request", "Copyright / DMCA")
-
-
-def rate_limit(bucket: str, limit: int, window: int):
-    slot = int(time.time() // window)
-    key = f"rl:{bucket}:{slot}"
-    try:
-        if STORE.ok:
-            n = STORE.cmd("INCR", STORE.k(key))
-            if n == 1:
-                STORE.cmd("EXPIRE", STORE.k(key), window + 5)
-        else:
-            n = _mem_rl[key] = _mem_rl.get(key, 0) + 1
-            if len(_mem_rl) > 5000: _mem_rl.clear()
-    except StoreError:
-        n = _mem_rl[key] = _mem_rl.get(key, 0) + 1
-    if int(n) > limit:
-        raise HTTPException(429, "Too many requests. Wait a minute and try again.")
 
 
 def audit(request: Request, who: str, action: str, detail=None):
@@ -702,7 +681,7 @@ def install(app):
         if missing_setup():
             return RedirectResponse("/admin", 302)
         if action == "login":
-            rate_limit("login:" + client_ip(request), 20, 600)
+            rate_limit("login:" + client_key(request), 20, 600)
             return oauth_start(request, "login")
         if action == "connect-google":
             s = require(request)
@@ -716,7 +695,7 @@ def install(app):
 
     @app.get("/admin/oauth/callback", include_in_schema=False)
     def oauth_callback(request: Request, code: str = "", state: str = "", error: str = ""):
-        rate_limit("cb:" + client_ip(request), 30, 600)
+        rate_limit("cb:" + client_key(request), 30, 600)
         if request.cookies.get("wr_uoauth") and not request.cookies.get(OAUTH_COOKIE):
             import wr_comm   # a visitor signing in for Ringtones & Wallpapers: same Google return address as admin
             return wr_comm.g_callback(request, code=code, state=state, error=error)
@@ -950,8 +929,7 @@ def install(app):
         if not STORE.ok:
             raise HTTPException(503, "Messages can’t be received right now. Please try again later.")
         ip = client_ip(request)
-        rate_limit("contact:" + hashlib.sha256(ip.encode()).hexdigest()[:16], 5, 3600)
-        rate_limit("contact:all", 300, 3600)
+        await run_in_threadpool(check_rate_limits, ("contact:" + client_key(request), 5, 3600), ("contact:all", 300, 3600))
         try:
             if int(STORE.cmd("HLEN", STORE.k("contact")) or 0) >= 3000:
                 raise HTTPException(503, "Our inbox is full right now. Please try again in a few days.")

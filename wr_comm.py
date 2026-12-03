@@ -12,8 +12,10 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from starlette.concurrency import run_in_threadpool
 
 import wr_admin as A
+import wr_rewards as Rewards
 import wr_seo
 from wr_store import STORE, StoreError
 
@@ -269,7 +271,7 @@ def remove_item(it, request: Request = None):
     cmds = [["DEL", k(f"item:{iid}")], ["DEL", k(f"likes:{iid}")], ["DEL", k(f"reports:{iid}")],
             ["ZREM", k(f"z:{it['kind']}:new"), iid], ["ZREM", k(f"z:{it['kind']}:pop"), iid],
             ["ZREM", k(f"z:{it['kind']}:{it['category']}:new"), iid], ["ZREM", k(f"z:{it['kind']}:{it['category']}:pop"), iid],
-            ["ZREM", k(f"uitems:{it['user_id']}"), iid], ["ZREM", k("z:reported"), iid],
+            ["ZREM", k(f"uitems:{it['user_id']}"), iid], ["ZREM", k("z:reported"), iid], ["ZREM", Rewards.key("review"), iid],
             ["HDEL", k("cnt"), f"l:{iid}", f"d:{iid}"]] + [["SREM", k(f"ulikes:{u}"), iid] for u in likers]
     STORE.batch(cmds)
     blob_del([it.get("url"), it.get("thumb_url")], request)
@@ -304,6 +306,7 @@ def c_devfile(path: str):
 @R.get("/api/auth/google/start")
 def g_start(request: Request, next: str = "/ringtones"):
     need_ready()
+    A.rate_limit("c-google:" + A.client_key(request), 30, 600)
     c = A.cfg()
     nxt = next if next.startswith("/") and not next.startswith("//") else "/ringtones"
     verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(24)
@@ -320,6 +323,7 @@ def g_start(request: Request, next: str = "/ringtones"):
 @R.get("/api/auth/google/callback")
 def g_callback(request: Request, code: str = "", state: str = "", error: str = ""):
     need_ready()
+    A.rate_limit("c-google-cb:" + A.client_key(request), 30, 600)
     raw = A.unsign(request.cookies.get(UOAUTH, ""), "uoauth")
     try:
         st = json.loads(A.unb64u(raw)) if raw else {}
@@ -359,12 +363,22 @@ def g_callback(request: Request, code: str = "", state: str = "", error: str = "
     return resp
 
 
+async def credentials(request):
+    try:
+        body = await request.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise HTTPException(400, "Send a JSON object.")
+    return body
+
+
 @R.post("/api/c/signup")
 async def c_signup(request: Request):
     need_ready()
     same_site(request)
-    A.rate_limit("c-su:" + A.client_ip(request), 10, 3600)
-    b = await request.json()
+    await run_in_threadpool(A.check_rate_limits, ("c-su:" + A.client_key(request), 10, 3600), ("c-su:all", 120, 3600))
+    b = await credentials(request)
     name = re.sub(r"\s+", " ", str(b.get("name") or "")).strip()[:40]
     email = str(b.get("email") or "").strip().lower()[:120]
     pw = str(b.get("password") or "")
@@ -392,11 +406,11 @@ async def c_signup(request: Request):
 async def c_login(request: Request):
     need_ready()
     same_site(request)
-    b = await request.json()
+    b = await credentials(request)
     email = str(b.get("email") or "").strip().lower()[:120]
     pw = str(b.get("password") or "")
-    A.rate_limit("c-li:" + A.client_ip(request), 20, 600)
-    A.rate_limit("c-lie:" + hashlib.sha256(email.encode()).hexdigest()[:16], 10, 600)
+    await run_in_threadpool(A.check_rate_limits, ("c-li:" + A.client_key(request), 20, 600),
+                            ("c-lie:" + hashlib.sha256(email.encode()).hexdigest()[:16], 10, 600), ("c-li:all", 300, 60))
     uid = STORE.cmd("GET", k(f"emailuid:{email}")) if EMAIL_RX.match(email) else None
     stored = STORE.cmd("GET", k(f"pw:{uid}")) if uid else None
     if not stored:
@@ -509,7 +523,7 @@ async def c_upload(request: Request, kind: str = Form(...), title: str = Form(..
     need_ready()
     same_site(request)
     me = need_user(request)
-    A.rate_limit("c-up-ip:" + A.client_ip(request), 30, 3600)
+    await run_in_threadpool(A.rate_limit, "c-up-ip:" + A.client_key(request), 30, 3600)
     day = time.strftime("%Y%m%d")
     n = STORE.cmd("INCR", k(f"daily:{me['id']}:{day}"))
     if int(n) == 1:
@@ -550,10 +564,16 @@ async def c_upload(request: Request, kind: str = Form(...), title: str = Form(..
     it = {"id": iid, "kind": kind, "title": title, "category": category, "tags": tg, "url": url, "thumb_url": turl, "mime": mime,
           "size": len(data), "duration": round(duration, 1) if kind == "ringtone" and duration else None,
           "width": width or None, "height": height or None, "user_id": me["id"], "status": "live", "created_at": now_iso()}
-    STORE.batch([["SET", k(f"item:{iid}"), json.dumps(it, ensure_ascii=False)],
-                 ["ZADD", k(f"z:{kind}:new"), ts, iid], ["ZADD", k(f"z:{kind}:pop"), ts, iid], ["ZADD", k(f"uitems:{me['id']}"), ts, iid],
-                 ["ZADD", k(f"z:{kind}:{category}:new"), ts, iid], ["ZADD", k(f"z:{kind}:{category}:pop"), ts, iid]])
-    return {"id": iid}
+    fingerprint, submission = Rewards.upload_submission(me["id"], iid, data, ts)
+    if fingerprint:
+        it["reward_fingerprint"] = fingerprint
+    commands = [["SET", k(f"item:{iid}"), json.dumps(it, ensure_ascii=False)],
+                ["ZADD", k(f"z:{kind}:new"), ts, iid], ["ZADD", k(f"z:{kind}:pop"), ts, iid], ["ZADD", k(f"uitems:{me['id']}"), ts, iid],
+                ["ZADD", k(f"z:{kind}:{category}:new"), ts, iid], ["ZADD", k(f"z:{kind}:{category}:pop"), ts, iid]]
+    if submission:
+        commands.append(submission)
+    STORE.batch(commands)
+    return {"id": iid, "reward_review": bool(submission)}
 
 
 @R.post("/api/c/items/{item_id}/like")
@@ -574,8 +594,11 @@ def c_like(item_id: int, request: Request):
 @R.post("/api/c/items/{item_id}/download")
 def c_download(item_id: int, request: Request):
     need_ready()
-    A.rate_limit("c-dl:" + A.client_ip(request), 120, 3600)
+    same_site(request)
+    A.rate_limit("c-dl:" + A.client_key(request), 120, 3600)
     it = item_or_404(item_id)
+    if it["status"] != "live":
+        raise HTTPException(404, "This upload is no longer available.")
     return {"downloads_count": int(STORE.cmd("HINCRBY", k("cnt"), f"d:{it['id']}", 1) or 0)}
 
 

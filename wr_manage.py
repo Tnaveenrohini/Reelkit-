@@ -4,15 +4,18 @@ import hashlib
 import hmac
 import html
 import json
+import os
 import re
 import secrets
 import time
 from datetime import datetime, timezone, timedelta
-from urllib.parse import parse_qs
 
+from anyio import CancelScope
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
+from wr_limits import check_rate_limits, client_key
+from wr_ads import PROVIDERS, WAVERISE_DIRECT, WAVERISE_NATIVE, direct_ad, native_embed
 from wr_store import STORE, StoreError
 
 TOOLS = {}
@@ -25,12 +28,14 @@ DEFAULTS = {
     "tools": {},
     "batch": {"max_links": 10, "concurrency": 1, "cooldown": 0, "requests_per_minute": 120},
     "announcement": {"enabled": False, "text": "", "start": 0, "end": 0, "pause_downloads": False},
+    "notice_theme": {"name": "amber"},
     "alerts": {"enabled": True, "window_minutes": 15, "min_requests": 10, "failure_percent": 50},
-    "ads": {"enabled": True, "client": "", "slot": "", "pages": ["home", "reduce", "passport", "signature", "namedate", "topdf", "daily", "festival", "bgremove", "guides"],
+    "ads": {"enabled": True, "provider": "adsense", "native_code": "", "direct_url": "", "client": "", "slot": "", "pages": ["home", "reduce", "passport", "signature", "namedate", "topdf", "daily", "festival", "bgremove", "guides"],
             "placements": ["hub", "tool", "side", "guide", "guides"]},
 }
 ENDPOINTS = {"mp3": "mp3", "ringtone": "ringtone", "clip": "clip", "gif": "gif", "shrink": "shrink",
              "convert": "video", "frame": "frame", "status": "status", "sticker": "sticker"}
+CONVERSIONS = frozenset(ENDPOINTS) | {"crop", "enhance-preview"}
 RELEASE = "-- wr-release\nif redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0"
 RESTORE = """-- wr-restore
 local rows = cjson.decode(ARGV[1])
@@ -50,7 +55,17 @@ def configure(seo):
 def config():
     def load():
         saved = STORE.hall("management") if STORE.ok else {}
-        return {k: {**copy.deepcopy(v), **saved.get(k, {})} for k, v in DEFAULTS.items()}
+        cfg = {k: {**copy.deepcopy(v), **saved.get(k, {})} for k, v in DEFAULTS.items()}
+        if os.getenv("VERCEL_ENV") == "production":
+            ads = cfg["ads"]
+            previous = saved.get("ads", {})
+            if "provider" not in previous:
+                ads.update(enabled=True, provider="adsterra", native_code=WAVERISE_NATIVE,
+                           pages=list(dict.fromkeys(["home", *ads["pages"]])),
+                           placements=list(dict.fromkeys(["hub", *ads["placements"]])))
+            if "direct_url" not in previous:
+                ads["direct_url"] = WAVERISE_DIRECT
+        return cfg
     try:
         return STORE.cached("management", load, ttl=5)
     except StoreError:
@@ -101,6 +116,30 @@ def flag(value, label):
     return value
 
 
+NOTICE_COLORS = {
+    "amber": ("#fff3d7", "#362202", "#d8942e"),
+    "blue": ("#eaf3ff", "#102a56", "#5484ba"),
+    "rose": ("#ffecef", "#501827", "#bf6a80"),
+}
+
+
+def notice_style(name):
+    """Render only fixed palette colors and check readable contrast before saving."""
+    if not isinstance(name, str) or name not in NOTICE_COLORS:
+        raise HTTPException(400, "Choose amber, blue or rose.")
+
+    def luminance(hex_color):
+        rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        rgb = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+        return sum(k * v for k, v in zip((0.2126, 0.7152, 0.0722), rgb))
+
+    bg, ink, border = NOTICE_COLORS[name]
+    lo, hi = sorted((luminance(bg), luminance(ink)))
+    if (hi + 0.05) / (lo + 0.05) < 4.5:
+        raise HTTPException(400, "This palette did not pass the text contrast check.")
+    return f"background-color:{bg};color:{ink};border-color:{border}"
+
+
 def validate(section, data):
     if not isinstance(data, dict) or section not in DEFAULTS or set(data) - set(DEFAULTS[section]) and section != "tools":
         raise HTTPException(400, "Unknown management settings.")
@@ -119,12 +158,28 @@ def validate(section, data):
         row["text"] = row["text"].strip()
         for key in ("start", "end"): row[key] = integer(row[key], 0, 4102444800, key)
         if row["end"] and row["end"] <= row["start"]: raise HTTPException(400, "End time must follow start time.")
+    if section == "notice_theme":
+        notice_style(row["name"])
     if section == "alerts":
         row["enabled"] = flag(row["enabled"], "Enabled")
         for key, limits in {"window_minutes": (5, 60), "min_requests": (3, 500), "failure_percent": (1, 100)}.items():
             row[key] = integer(row[key], *limits, key)
     if section == "ads":
         row["enabled"] = flag(row["enabled"], "Enabled")
+        if not isinstance(row["provider"], str) or row["provider"] not in PROVIDERS:
+            raise HTTPException(400, "Choose AdSense or Adsterra.")
+        supplied = row["native_code"]
+        if not isinstance(supplied, str):
+            raise HTTPException(400, "Paste the Native Banner code from Adsterra GET CODE.")
+        row["native_code"] = supplied.strip()
+        if row["native_code"] and not native_embed(row["native_code"]):
+            raise HTTPException(400, "Paste the Adsterra Native Banner script and its matching container from GET CODE.")
+        direct = row["direct_url"]
+        if not isinstance(direct, str):
+            raise HTTPException(400, "Paste an Adsterra Direct Link HTTPS address.")
+        row["direct_url"] = direct_ad(direct.strip())
+        if direct.strip() and not row["direct_url"]:
+            raise HTTPException(400, "Paste an Adsterra Direct Link HTTPS address.")
         if not isinstance(row["client"], str) or (row["client"] and not re.fullmatch(r"ca-pub-\d{10,20}", row["client"])):
             raise HTTPException(400, "Use an AdSense publisher ID such as ca-pub-1234567890123456.")
         if not isinstance(row["slot"], str) or (row["slot"] and not re.fullmatch(r"\d{6,14}", row["slot"])):
@@ -154,7 +209,10 @@ def ensure_download(url, video=True, count=1):
 
 def public_config():
     cfg = config()
-    return {"tools": cfg["tools"], "paths": {k: v["path"] for k, v in TOOLS.items()}, "batch": cfg["batch"], "announcement": active_announcement()}
+    announcement = active_announcement()
+    theme = cfg["notice_theme"].get("name")
+    return {"tools": cfg["tools"], "paths": {k: v["path"] for k, v in TOOLS.items()}, "batch": cfg["batch"],
+            "announcement": announcement, "notice_theme": theme if isinstance(theme, str) and theme in NOTICE_COLORS else "amber"}
 
 
 def inject(page):
@@ -163,14 +221,35 @@ def inject(page):
                   lambda m: m[1] + WG.home_cards_html() + m[2], page, flags=re.S)
     page = re.sub(r'(<section class="sbox"><h2 data-i="pop_g">.*?</h2>).*?(</section>)',
                   lambda m: m[1] + WG.popular_html() + m[2], page, flags=re.S)
-    payload = json.dumps(public_config(), ensure_ascii=False).replace("<", "\\u003c")
+    state = public_config()
+    if announcement := state["announcement"]:
+        # Keep the warning visible on first paint, even if management.js is unavailable.
+        placeholder = '<aside id="site-notice" class="site-notice" role="status" hidden></aside>'
+        theme = state["notice_theme"]
+        style = f' style="{notice_style(theme)}"' if theme != "amber" else ""
+        banner = placeholder.replace(" hidden></aside>", f"{style}>{html.escape(announcement['text'])}</aside>")
+        page = page.replace(placeholder, banner, 1)
+    payload = json.dumps(state, ensure_ascii=False).replace("<", "\\u003c")
     return page.replace('<script type="application/json" id="wr-management">{}</script>',
                         '<script type="application/json" id="wr-management">' + payload + '</script>')
 
 
+def publish_notice_theme(name, who):
+    if not active_announcement():
+        raise HTTPException(409, "There is no active notice to recolor.")
+    row = validate("notice_theme", {"name": name})
+    if config()["notice_theme"] != row:
+        checkpoint(who, "Before notice color")
+        STORE.hset("management", "notice_theme", row)
+    return name
+
+
 def platform(url):
     from urllib.parse import urlparse
-    host = (urlparse(str(url)).hostname or "").lower()
+    try:
+        host = (urlparse(str(url)).hostname or "").lower()
+    except ValueError:
+        return "other"
     return next((name for name, domains in [("instagram", ("instagram.com",)), ("facebook", ("facebook.com", "fb.watch")),
                 ("x", ("x.com", "twitter.com")), ("youtube", ("youtube.com", "youtu.be")), ("threads", ("threads.net", "threads.com"))]
                  if any(host == d or host.endswith("." + d) for d in domains)), "other")
@@ -318,6 +397,15 @@ def restore(backup):
     STORE._cache.clear()
 
 
+def reserve_slot(bucket, slots, ttl):
+    value = secrets.token_hex(12)
+    for slot in range(slots):
+        key = STORE.k(f"{bucket}:{slot}")
+        if STORE.cmd("SET", key, value, "NX", "EX", ttl):
+            return key, value
+    return None
+
+
 class PublicControls:
     def __init__(self, app): self.app = app
 
@@ -325,43 +413,63 @@ class PublicControls:
         if scope["type"] != "http": return await self.app(scope, receive, send)
         path = scope["path"].rstrip("/") or "/"
         leaf = path.removeprefix("/api/").lstrip("/")
-        operation = "info" if leaf == "info" else "download" if leaf in {"download", *ENDPOINTS} else None
-        query = parse_qs(scope.get("query_string", b"").decode(errors="replace"))
-        headers = dict(scope.get("headers", []))
-        url = (query.get("url") or [""])[0]
-        start, status, size, finished, body, lease = time.monotonic(), 500, 0, False, bytearray(), None
+        method = scope["method"]
+        operation = ("info" if leaf == "info" and method == "POST" else
+                     "download" if method == "GET" and (leaf == "download" or leaf in CONVERSIONS) else None)
+        url = ""
+        start, status, size, finished, body = time.monotonic(), 500, 0, False, bytearray()
+        leases = []
         request = Request(scope)
         try:
             page_key = next((k for k, row in TOOLS.items() if row["path"] == path), None)
             if page_key: ensure_tool(page_key)
             if operation:
+                url = request.query_params.get("url", "")
                 active = active_announcement()
                 if active and active["pause_downloads"]: raise HTTPException(503, active["text"])
                 if leaf in ENDPOINTS: ensure_tool(ENDPOINTS[leaf])
-                import wr_admin as A
-                ident = hashlib.sha256(A.client_ip(request).encode()).hexdigest()[:24]
-                await run_in_threadpool(A.rate_limit, "downloads:" + ident, config()["batch"]["requests_per_minute"], 60)
-                token = headers.get(b"x-waverise-batch", b"").decode()
+                ident = client_key(request)
+                per_minute = config()["batch"]["requests_per_minute"]
+                limits = [
+                    ("downloads:" + ident, per_minute, 60),
+                    ("downloads-burst:" + ident, min(per_minute, max(24, (per_minute + 5) // 6)), 10),
+                ]
+                if leaf in CONVERSIONS:
+                    limits += [("conversions:" + ident, 24, 60), ("conversions:all", 300, 60)]
+                else:
+                    limits.append((f"media:{operation}:all", 1200, 60))
+                await run_in_threadpool(check_rate_limits, *limits)
+                token = request.headers.get("x-waverise-batch", "")
                 if token:
                     ensure_tool("batch")
-                    job = STORE.get_json("batch:" + token) if STORE.ok else None
+                    job = await run_in_threadpool(STORE.get_json, "batch:" + token) if STORE.ok and re.fullmatch(r"[\w-]{32}", token, re.ASCII) else None
                     if not job or job["ip"] != ident: raise HTTPException(403, "The batch expired. Start a new batch.")
                     if operation == "download":
                         if url not in job["urls"]: raise HTTPException(403, "This link is not in the batch.")
-                        value = secrets.token_hex(12)
-                        for slot in range(config()["batch"]["concurrency"]):
-                            key = STORE.k("batch_slot:" + ident + ":" + str(slot))
-                            if STORE.cmd("SET", key, value, "NX", "EX", 3600): lease = (key, value); break
-                        if lease is None: raise HTTPException(429, "The batch processing limit was reached. Retry the post after the current download finishes.")
+                        lease = await run_in_threadpool(reserve_slot, "batch_slot:" + ident, config()["batch"]["concurrency"], 3600)
+                        if lease is None:
+                            raise HTTPException(429, "The batch processing limit was reached. Retry after the current download finishes.",
+                                                headers={"Retry-After": "5"})
+                        leases.append(lease)
+                if leaf in CONVERSIONS and STORE.ok:
+                    lease = await run_in_threadpool(reserve_slot, "conversion_slot:" + ident, 3, 360)
+                    if lease is None:
+                        raise HTTPException(429, "Too many videos are being processed. Retry when a video finishes.",
+                                            headers={"Retry-After": "5"})
+                    leases.append(lease)
         except HTTPException as exc:
             status = exc.status_code
-            response = JSONResponse({"detail": exc.detail}, status_code=status, headers={"Cache-Control": "no-store", "Retry-After": "60"}) if operation else HTMLResponse(
+            response = JSONResponse({"detail": exc.detail}, status_code=status, headers={"Cache-Control": "no-store", "Retry-After": "60", **(exc.headers or {})}) if operation else HTMLResponse(
                 '<!doctype html><title>Tool unavailable</title><h1>Temporarily unavailable</h1><p>' + html.escape(str(exc.detail)) + '</p><a href="/">Back to WaveRise</a>', status_code=status, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+            await release_slots(leases)
             await response(scope, receive, send)
-            if operation: await run_in_threadpool(record, platform(url), operation, status, 0, 0)
+            if operation and status != 429:
+                await run_in_threadpool(record, platform(url), operation, status, 0, 0)
             return
         except StoreError:
-            response = JSONResponse({"detail": "The batch service is temporarily unavailable."}, status_code=503)
+            await release_slots(leases)
+            response = JSONResponse({"detail": "Media processing is temporarily unavailable."}, status_code=503,
+                                    headers={"Cache-Control": "no-store", "Retry-After": "15"})
             return await response(scope, receive, send)
         async def read():
             message = await receive()
@@ -376,14 +484,21 @@ class PublicControls:
         try:
             await self.app(scope, read, write)
         finally:
-            if lease:
-                try: STORE.cmd("EVAL", RELEASE, 1, *lease)
-                except StoreError: pass
+            await release_slots(leases)
             if operation:
                 if not url and body:
                     try: url = json.loads(body).get("url", "")
                     except (ValueError, AttributeError): pass
                 await run_in_threadpool(record, platform(url), operation, status if finished else 499, time.monotonic() - start, size)
+
+
+async def release_slots(leases):
+    with CancelScope(shield=True):
+        for lease in leases:
+            try:
+                await run_in_threadpool(STORE.cmd, "EVAL", RELEASE, 1, *lease)
+            except StoreError:
+                pass
 
 
 def install(app, admin, backend):
@@ -404,9 +519,11 @@ def install(app, admin, backend):
         for url in urls:
             if not any(rx.match(url) for rx in (backend.IG_URL, backend.X_URL, backend.FB_URL)):
                 raise HTTPException(400, "Use public Instagram, Facebook or X post links.")
-        ident = hashlib.sha256(admin.client_ip(request).encode()).hexdigest()[:24]
-        admin.rate_limit("batch_submit:" + ident, 20, 60)
-        if cfg["cooldown"]: admin.rate_limit("batch_start:" + ident, 1, cfg["cooldown"])
+        ident = client_key(request)
+        limits = [("batch_submit:" + ident, 20, 60), ("batch_submit:all", 300, 60)]
+        if cfg["cooldown"]:
+            limits.append(("batch_start:" + ident, 1, cfg["cooldown"]))
+        await run_in_threadpool(check_rate_limits, *limits)
         token = secrets.token_urlsafe(24) if STORE.ok else ""
         if token: STORE.set_json("batch:" + token, {"ip": ident, "urls": urls}, ex=3600)
         return JSONResponse({"token": token, "limits": cfg}, headers={"Cache-Control": "no-store"})

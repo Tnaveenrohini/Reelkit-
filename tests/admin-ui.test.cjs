@@ -54,6 +54,28 @@ test('saving tool availability includes CSRF and persists the chosen switch',asy
   }finally{dom.window.close();}
 });
 
+test('ads manager switches providers and saves both Adsterra formats',async()=>{
+  const {dom,w,calls}=await adminPage('ads');
+  try{
+    const picker=w.document.querySelector('select[aria-label="Ad provider"]');
+    const code=w.document.querySelector('textarea[aria-label="Adsterra Native Banner code"]');
+    const direct=w.document.querySelector('input[aria-label="Adsterra Direct Link"]');
+    assert.equal(picker.value,'adsense');
+    picker.value='adsterra';
+    picker.dispatchEvent(new w.Event('change'));
+    assert.equal(code.closest('div').hidden,false);
+    code.value='<script src="https://example.com/21/00000000000000000000000000000000"></script><div id="container-00000000000000000000000000000000"></div>';
+    direct.value='https://example.com/4/00000000000000000000000000000000';
+    [...w.document.querySelectorAll('#main button')].find(b=>b.textContent==='Save ad settings').click();
+    await wait();
+    const call=calls.find(c=>c.url==='/api/admin/manage/config/ads');
+    assert.equal(call.body.provider,'adsterra');
+    assert.equal(call.body.native_code,code.value);
+    assert.equal(call.body.direct_url,direct.value);
+    assert.equal(call.headers['X-CSRF-Token'],'csrf-value');
+  }finally{dom.window.close();}
+});
+
 test('support navigation hides owner settings and rejects manual owner-section navigation',async()=>{
   const {dom,w,errors}=await adminPage('downloadstats','support');
   try{

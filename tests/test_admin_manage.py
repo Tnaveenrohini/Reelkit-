@@ -12,6 +12,7 @@ import app as backend
 import wr_admin as A
 import wr_manage as M
 import wr_seo
+from wr_ads import NATIVE_FRAME_ORIGIN, WAVERISE_DIRECT, WAVERISE_NATIVE, native_embed
 from wr_store import STORE, _Memory
 
 
@@ -24,7 +25,6 @@ def isolated(monkeypatch):
     monkeypatch.setenv("ADMIN_EMAILS", "owner@example.com")
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
-    A._mem_rl.clear()
 
 
 def login(email="owner@example.com", role=None):
@@ -146,6 +146,21 @@ def test_scheduled_announcement_and_maintenance(monkeypatch):
     assert M.active_announcement() is None
 
 
+@pytest.mark.parametrize("path", ["/", "/te", "/photo-mb-to-kb", "/guides"])
+def test_announcement_visible_in_initial_html_without_javascript(path):
+    owner = login()
+    notice = {"enabled": True, "text": "Safety & support: బెట్టింగ్ ఆడొద్దు", "start": 0, "end": 0, "pause_downloads": False}
+    prefix = '<aside id="site-notice" class="site-notice" role="status"'
+    visitor = TestClient(backend.app, base_url="https://testserver")
+    assert prefix + ' hidden></aside>' in visitor.get(path).text
+    assert save(owner, "announcement", notice).status_code == 200
+    r = visitor.get(path)
+    assert r.status_code == 200
+    assert prefix + '>Safety &amp; support: బెట్టింగ్ ఆడొద్దు</aside>' in r.text
+    assert save(owner, "announcement", {**notice, "enabled": False}).status_code == 200
+    assert prefix + ' hidden></aside>' in visitor.get(path).text
+
+
 GUIDE = {"slug": "test-new-guide", "title": "An original guide", "desc": "A useful new guide description.",
          "lead": "Learn how to use this tool with a few clear steps.", "cat": "photos", "tool": "video",
          "sections": [{"heading": "First step", "body": "<img src=x onerror=alert(1)>\nFollow these steps."}]}
@@ -254,6 +269,84 @@ def test_independent_config_sections_and_empty_ad_choices_survive_restore():
     assert owner.post("/api/admin/manage/backups/restore", json={"backup": backup}).status_code == 200
     assert M.config()["ads"]["placements"] == []
     assert M.config()["tools"]["batch"] is False
+
+
+def test_native_banner_is_validated_and_served_only_to_configured_pages():
+    owner = login()
+    public = TestClient(backend.app)
+    frame = "/api/ads/native?page=home&placement=hub"
+    assert public.get(frame).status_code == 404
+    settings = {"enabled": True, "provider": "adsterra", "native_code": WAVERISE_NATIVE,
+                "client": "ca-pub-1234567890123456", "pages": ["home", "ringtones"], "placements": ["hub"]}
+    for code in (WAVERISE_NATIVE.replace("container-", "other-"), WAVERISE_NATIVE + "<script>alert(1)</script>",
+                 WAVERISE_NATIVE.replace("https:", "http:"), WAVERISE_NATIVE.replace("bellnewyork.org", "127.0.0.1")):
+        assert save(owner, "ads", {**settings, "native_code": code}).status_code == 400
+    assert save(owner, "ads", settings).status_code == 200
+    home = public.get("/").text
+    assert '"provider": "adsterra"' in home
+    assert "bellnewyork.org" not in home
+    assert '<script async src="https://pagead2.googlesyndication.com/' not in home
+    response = public.get(frame)
+    assert response.status_code == 200
+    assert native_embed(WAVERISE_NATIVE)[0] in response.text
+    csp = response.headers["content-security-policy"]
+    assert "sandbox allow-scripts" in csp and "allow-same-origin" not in csp
+    assert "frame-ancestors 'self'" in csp
+    assert response.headers["x-robots-tag"] == "noindex, nofollow"
+    assert public.get("/api/ads/native?page=ringtones&placement=hub").status_code == 404
+    assert public.get("/api/ads/native?page=home&placement=side").status_code == 404
+    assert save(owner, "ads", {**settings, "enabled": False}).status_code == 200
+    assert public.get(frame).status_code == 404
+
+
+def test_native_launch_respects_saved_provider_choice(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    STORE.hset("management", "ads", {"enabled": False, "pages": [], "placements": []})
+    active = M.config()["ads"]
+    assert active["provider"] == "adsterra" and active["enabled"]
+    assert active["pages"] == ["home"] and active["placements"] == ["hub"]
+    STORE.hset("management", "ads", {"provider": "adsense", "enabled": False})
+    assert M.config()["ads"]["provider"] == "adsense" and not M.config()["ads"]["enabled"]
+
+
+def test_production_native_banner_uses_a_dedicated_origin(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    public = TestClient(backend.app, base_url="https://www.waverise.in")
+    ad_host = TestClient(backend.app, base_url=NATIVE_FRAME_ORIGIN)
+    frame = "/api/ads/native?page=home&placement=hub"
+
+    assert f'"native_origin": "{NATIVE_FRAME_ORIGIN}"' in public.get("/").text
+    assert "allow-same-origin" not in public.get(frame).headers["content-security-policy"]
+    isolated = ad_host.get(frame)
+    assert isolated.status_code == 200
+    assert "allow-same-origin" in isolated.headers["content-security-policy"]
+    assert "frame-ancestors https://www.waverise.in https://waverise.in" in isolated.headers["content-security-policy"]
+    assert ad_host.get("/api/ads/native?page=ringtones&placement=hub").status_code == 404
+
+    home = ad_host.get("/?lang=te", follow_redirects=False)
+    assert home.status_code == 307
+    assert home.headers["location"] == "https://www.waverise.in/?lang=te"
+    assert ad_host.get("/admin", headers={"Sec-Fetch-Dest": "iframe"}, follow_redirects=False).status_code == 404
+    assert ad_host.post("/api/admin/state", follow_redirects=False).status_code == 404
+
+
+def test_direct_ad_launch_validation_and_owner_override(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    owner = login()
+    assert M.config()["ads"]["direct_url"] == WAVERISE_DIRECT
+    settings = {"enabled": True, "provider": "adsterra", "pages": ["home"], "placements": ["hub"]}
+    for url in (WAVERISE_DIRECT.replace("https:", "http:"),
+                WAVERISE_DIRECT.replace("ardance.org", "ardance.org@another.com"),
+                WAVERISE_DIRECT[:-1], WAVERISE_DIRECT + "?x=1"):
+        assert save(owner, "ads", {**settings, "direct_url": url}).status_code == 400
+    assert save(owner, "ads", {**settings, "direct_url": WAVERISE_DIRECT}).status_code == 200
+    assert f'"direct": "{WAVERISE_DIRECT}"' in owner.get("/").text
+    assert owner.get("/api/ads/native?page=home&placement=hub").status_code == 404
+    assert save(owner, "ads", {**settings, "direct_url": WAVERISE_DIRECT, "enabled": False}).status_code == 200
+    assert WAVERISE_DIRECT not in owner.get("/").text
+    assert save(owner, "ads", {**settings, "direct_url": ""}).status_code == 200
+    assert M.config()["ads"]["direct_url"] == ""
+    assert WAVERISE_DIRECT not in owner.get("/").text
 
 
 def test_admin_assets_are_protected_and_present():

@@ -22,8 +22,6 @@ def isolated(monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client")
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    A._mem_rl.clear()
-    backend._help_hits.clear()
 
 
 class FakeGemini:
@@ -137,3 +135,60 @@ def test_support_role_sees_errors_but_not_owner_assistant():
     support = login("support@example.com", "support")
     assert support.get("/api/admin/errors").status_code == 200
     assert support.get("/api/admin/bot").status_code == 403
+
+
+def test_wavi_follows_tanglish_small_talk_without_an_api_key():
+    c = TestClient(backend.app, base_url="https://testserver")
+    hist = []
+    for q, phrase in [
+        ("Thinnava?", "emaina tinnaava"),
+        ("Chesa", "Em tinnaavu"),
+        ("Idli", "chutney"),
+        ("Rendu", "idli tiffin complete"),
+    ]:
+        response = c.post("/api/help", json={"q": q, "hist": hist})
+        assert response.status_code == 200
+        result = response.json()
+        assert phrase in result["answer"] and result["go"] == []
+        hist += [{"me": 1, "t": q}, {"t": result["answer"]}]
+
+
+def test_wavi_identity_and_telugu_assistant_small_talk_are_local(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "optional-configured-key")
+    fake = FakeGemini([])
+    monkeypatch.setattr(B.httpx, "post", fake)
+    c = TestClient(backend.app, base_url="https://testserver")
+    identity = c.post("/api/help", json={"q": "నువ్వు మనిషివా?"}).json()
+    assert "చాట్ అసిస్టెంట్" in identity["answer"]
+    own = login()
+    answer = own.post("/api/admin/bot", json={"q": "అలసిపోయాను"}).json()["answer"]
+    assert "చెప్పాలనిపిస్తే వింటా" in answer
+    assert not fake.calls
+
+
+def test_casual_reply_does_not_take_over_wave_rise_requests():
+    c = TestClient(backend.app, base_url="https://testserver")
+    lunch = c.post("/api/help", json={"q": "తిన్నావా?"}).json()["answer"]
+    technical = c.post("/api/help", json={"q": "photo size ela taggali",
+                                           "hist": [{"t": lunch}]}).json()
+    assert "/photo-mb-to-kb" in technical["answer"] and technical["go"] == ["reduce"]
+    isolated = c.post("/api/help", json={"q": "Chesa"}).json()
+    assert "Em tinnaavu" not in isolated["answer"]
+
+
+def test_owner_can_publish_only_an_active_notice_theme():
+    owner = login()
+    c = TestClient(backend.app, base_url="https://testserver")
+    path = "/api/admin/bot"
+    command = {"q": "publish banner theme blue"}
+    assert c.post(path, json=command).status_code == 401
+    assert owner.post(path, json=command).status_code == 409
+    notice = {"enabled": True, "text": "Keep the warning", "pause_downloads": False, "start": 0, "end": 0}
+    assert owner.post("/api/admin/manage/config/announcement", json=notice).status_code == 200
+    response = owner.post(path, json=command)
+    assert "Published the blue banner theme" in response.json()["answer"]
+    assert 'background-color:#eaf3ff;color:#102a56' in c.get("/").text
+    assert c.get("/api/site-config").json()["announcement"] == notice
+    assert login("support@example.com", "support").post(path, json={"q": "publish banner theme rose"}).status_code == 403
+    assert owner.post(path, json={"q": "publish banner theme amber"}).status_code == 200
+    assert c.get("/api/site-config").json()["notice_theme"] == "amber"

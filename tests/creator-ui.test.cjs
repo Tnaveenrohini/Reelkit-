@@ -64,6 +64,37 @@ for(const [slug,title] of [['batch-downloads','Batch downloads']]){
   });
 }
 
+test('language links and current community pages keep normal browser navigation',async()=>{
+  const {dom,w,errors}=await page('instagram-reels-downloader');
+  try{
+    const links=w.document.createElement('div');
+    links.id='langalt';
+    links.innerHTML='<a href="/te/instagram-reels-downloader" hreflang="te">Telugu</a><a href="/instagram-reels-downloader" hreflang="en">English</a>';
+    w.document.body.append(links);
+    const tap=link=>{
+      let native;
+      w.document.addEventListener('click',event=>{
+        native=!event.defaultPrevented;
+        event.preventDefault(); // jsdom cannot perform a full page navigation.
+      },{once:true});
+      link.click();
+      return native;
+    };
+    assert.equal(tap(links.querySelector('[hreflang="te"]')),true);
+    assert.equal(w.localStorage.getItem('rk_lang'),'te');
+    assert.equal(tap(links.querySelector('[hreflang="en"]')),true);
+    assert.equal(w.localStorage.getItem('rk_lang'),'en');
+    for(const slug of ['ringtones','wallpapers']){
+      const link=w.document.createElement('a');
+      link.href='/'+slug;
+      w.document.body.append(link);
+      assert.equal(tap(link),true);
+      assert.equal(w.location.pathname,'/instagram-reels-downloader');
+    }
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
 test('an ordinary fragment keeps the tool named by the path',async()=>{
   const {dom,w,errors}=await page('instagram-reels-downloader#details');
   try{
@@ -137,5 +168,26 @@ test('ad page and placement settings apply when navigating between tools and hom
     w.history.pushState(null,'','/');w.route();
     assert.ok(w.document.querySelector('.adanchor[data-ad="hub"] ins.adsbygoogle'));
     assert.equal(w.document.querySelector('.adanchor[data-ad="tool"] ins.adsbygoogle'),null);assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});
+
+test('Home displays the sponsored link alongside the banner and removes both on community pages',async()=>{
+  const direct='https://example.com/4/00000000000000000000000000000000';
+  const native_origin='https://ad-frame.example.com';
+  const {dom,w,errors}=await page('',null,null,{provider:'adsterra',native:true,native_origin,direct,pages:['home','ringtones'],placements:['hub']});
+  try{
+    const hub=w.document.querySelector('.adanchor[data-ad="hub"]');
+    const link=hub.querySelector('.ad-sponsored-link');
+    assert.equal(link.href,direct);
+    assert.equal(link.target,'_blank');
+    assert.ok(link.relList.contains('sponsored')&&link.relList.contains('noopener'));
+    assert.match(link.textContent,/Sponsored link/);
+    assert.equal(hub.nextElementSibling.id,'home2');
+    const frame=hub.querySelector('.native-ad-frame');
+    assert.equal(new URL(frame.src).origin,native_origin);
+    assert.ok(frame.getAttribute('sandbox').split(' ').includes('allow-same-origin'));
+    w.history.pushState(null,'','/ringtones#rewards');w.route();
+    assert.equal(w.document.querySelector('.ad-sponsored-link, .native-ad-frame'),null);
+    assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });

@@ -132,11 +132,62 @@ SECTIONS.alerts=async()=>{
 };
 
 SECTIONS.ads=async()=>{
-  const {config,tools}=await management(),cfg=config.ads,enabled=check('Enable ads',cfg.enabled),client=mi('AdSense publisher ID',cfg.client,'text',{placeholder:'ca-pub-1234567890123456'}),slot=mi('AdSense slot ID',cfg.slot,'text',{placeholder:'1234567890'});
-  const pages=checks([['home','Home'],['guides','Guides'],...Object.entries(tools).map(([key,row])=>[key,row.name])],cfg.pages),placements=checks([['hub','Home tool hub'],['tool','Tool content'],['side','Desktop sidebar'],['guide','Guide article'],['guides','Guide list']],cfg.placements);
-  return sec('Ads manager','Choose pages and placements for AdSense. This controls ad requests; the ad provider decides whether an ad is actually served.',storageNote(),card(enabled.el,
-    h('div',{class:'grid g2'},mf('Publisher ID',client,'Leave blank to use ADSENSE_CLIENT from the server environment.'),mf('Slot ID',slot,'Leave blank to use ADSENSE_SLOT from the server environment.')),
-    h('h2',{},'Pages'),pages.el,h('h2',{},'Placements'),placements.el,h('div',{class:'row'},mb('Save ad settings',()=>saveManagement('ads',{enabled:enabled.input.checked,client:client.value.trim(),slot:slot.value.trim(),pages:pages.value(),placements:placements.value()})))));
+  const {config,tools}=await management(),cfg=config.ads,enabled=check('Enable ads',cfg.enabled);
+  const provider=ms('Ad provider',[['adsense','Google AdSense'],['adsterra','Adsterra']],cfg.provider||'adsense');
+  const client=mi('AdSense publisher ID',cfg.client,'text',{placeholder:'ca-pub-1234567890123456'});
+  const slot=mi('AdSense slot ID',cfg.slot,'text',{placeholder:'1234567890'});
+  const code=h('textarea',{'aria-label':'Adsterra Native Banner code',rows:5,maxlength:4000},cfg.native_code||'');
+  const direct=mi('Adsterra Direct Link',cfg.direct_url||'','url',{maxlength:300});
+  const googleFields=h('div',{class:'grid g2'},mf('Publisher ID',client,'Leave blank to use ADSENSE_CLIENT from the server environment.'),
+    mf('Slot ID',slot,'Leave blank to use ADSENSE_SLOT from the server environment.'));
+  const nativeFields=h('div',{},mf('Native Banner code',code,'Paste the script and container from Adsterra → Native Banner → GET CODE.'));
+  const updateFields=()=>{googleFields.hidden=provider.value!=='adsense';nativeFields.hidden=provider.value!=='adsterra';};
+  provider.onchange=updateFields;updateFields();
+  const pageOptions=Object.entries(tools).filter(([key])=>!['ringtones','wallpapers'].includes(key)).map(([key,row])=>[key,row.name]);
+  const pages=checks([['home','Home'],['guides','Guides'],...pageOptions],cfg.pages);
+  const placements=checks([['hub','Home near the top'],['tool','Tool content'],['side','Desktop sidebar'],['guide','Guide article'],['guides','Guide list']],cfg.placements);
+  return sec('Ads manager','Choose an ad provider and where to show its ads.',storageNote(),card(enabled.el,mf('Provider',provider),googleFields,nativeFields,
+    mf('Adsterra Direct Link',direct,'Shows a Sponsored link in an enabled Home placement. Clear the address to hide it.'),
+    h('h2',{},'Pages'),pages.el,h('h2',{},'Placements'),placements.el,h('div',{class:'row'},mb('Save ad settings',()=>saveManagement('ads',{
+      enabled:enabled.input.checked,provider:provider.value,native_code:code.value.trim(),direct_url:direct.value.trim(),client:client.value.trim(),
+      slot:slot.value.trim(),pages:pages.value(),placements:placements.value()})))));
+};
+
+SECTIONS.rewards=async()=>{
+  const data=await api('/api/admin/rewards');
+  const out=sec('Community rewards','Review event uploads and send Amazon.in gift cards to qualifying members.');
+  const act=async(path,body,message)=>{await api('/api/admin/rewards/'+path,body);toast(message);await render();};
+  if(data.event){
+    const slots=`${data.used} of ${data.event.capacity} gift cards reserved or sent`;
+    out.append(card(h('div',{class:'row'},tag(data.active?'Earning open':'Earning ended',data.active?'ok':'warn'),h('span',{},slots)),
+      h('p',{},'Earning ends '+when(data.event.ends)),
+      h('a',{class:'btn ghost',href:'/ringtones#rewards',target:'_blank',rel:'noopener'},'Open public event'),
+      data.active?mb('End earning',async()=>{
+        if(confirm('End point earning for this event?'))await act('close',{},'Point earning ended.');
+      },'danger'):null));
+  }else{
+    const count=mi('Funded ₹100 gift cards',data.first_batch,'number',{min:1,max:1000});
+    out.append(card(mf('Funded ₹100 gift cards',count),mb('Start 30-day event',()=>
+      act('launch',{coupon_count:Number(count.value)},'Event started.'))));
+  }
+  out.append(h('h2',{},'Uploads awaiting reward review'),table(['Upload','Actions'],data.pending.map(item=>{
+    const url=(item.kind==='wallpaper'?'/wallpapers':'/ringtones')+'#item/'+item.id;
+    return h('tr',{},h('td',{},h('a',{href:url,target:'_blank',rel:'noopener'},item.title)),
+      h('td',{},h('div',{class:'row'},item.live?mb('Approve points',()=>
+        act('uploads/'+item.id,{approve:true},'Publication points approved.'),'sm'):null,
+        mb('Skip reward',()=>act('uploads/'+item.id,{approve:false},'Upload removed from reward review.'),'ghost sm'))));
+  }),'No uploads awaiting review.'));
+  out.append(h('h2',{},'Coupon claims awaiting review'),table(['Member','Private gift code','Actions'],data.claims.map(claim=>{
+    const code=mi('₹100 Amazon.in gift code','', 'password',{autocomplete:'off',maxlength:40});
+    const path='claims/'+encodeURIComponent(claim.id);
+    return h('tr',{},h('td',{},'@'+claim.username),h('td',{},code),h('td',{},h('div',{class:'row'},
+      mb('Send gift code',async()=>{
+        if(!code.value.trim())throw new Error('Enter the funded gift code.');
+        if(confirm('Send this gift code to @'+claim.username+'?'))await act(path,{approve:true,code:code.value.trim()},'Gift code sent to the member’s rewards page.');
+      },'sm'),
+      mb('Decline and return points',()=>act(path,{approve:false},'Claim declined and points returned.'),'ghost sm'))));
+  }),'No claims awaiting review.'));
+  return out;
 };
 
 const originalOverview=SECTIONS.overview;

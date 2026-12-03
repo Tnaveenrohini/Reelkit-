@@ -1,6 +1,8 @@
 """WaveRise backend: public Instagram and X (Twitter) posts, MP3, clips, ringtones, GIFs, smaller videos, stickers, Reels and captions. No login is used.
 YouTube code stays in place but is switched off (SOON_SITES) until it works reliably from a cloud server. Threads is on (add it to SOON_SITES to switch it off)."""
-import html as _html, json, math, os, re, shutil, subprocess, sys, time, unicodedata, uuid
+import html as _html, json, math, os, re, shutil, subprocess, sys, tempfile, time, unicodedata, uuid
+from dataclasses import dataclass
+from statistics import median
 from urllib.parse import quote
 from urllib.parse import urlparse
 from pathlib import Path
@@ -11,6 +13,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
+from wr_limits import PublicBodyLimits, check_rate_limits, client_key
 
 IG_URL = re.compile(r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv)/", re.I)
 YT_ID = re.compile(r"^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})", re.I)
@@ -781,9 +784,15 @@ def ffmpeg_path():
         return shutil.which("ffmpeg")
     import imageio_ffmpeg
     dst = "/tmp/ffmpeg"
-    if not os.path.exists(dst):
-        shutil.copy(imageio_ffmpeg.get_ffmpeg_exe(), dst)
-        os.chmod(dst, 0o755)
+    if not os.access(dst, os.X_OK):
+        fd, pending = tempfile.mkstemp(prefix="ffmpeg-", dir="/tmp")
+        os.close(fd)
+        try:
+            shutil.copyfile(imageio_ffmpeg.get_ffmpeg_exe(), pending)
+            os.chmod(pending, 0o755)
+            os.replace(pending, dst)
+        finally:
+            Path(pending).unlink(missing_ok=True)
     return dst
 
 
@@ -998,109 +1007,155 @@ CONVERT_MAX, ENHANCE_MAX = 180, 60   # seconds of video the free server converts
 
 
 LOOKS = ("auto", "lowlight", "sharp")
+ENHANCE_DURATION_ERROR = "Enhance works for videos up to 1 minute. Use the normal download for longer videos."
+HDR_TO_SDR = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+              "tonemap=mobius:desat=0.4,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
 
 
-def _enh_stats(src, start=0.0, frames=10, dur=0.0):
-    """Brightness, contrast and colour of a few frames (signalstats), on a small copy so it is quick."""
-    sel = f"fps={max(0.2, frames / max(dur, 1.0)):.3f}," if dur > 0 else ""
-    cmd = [ffmpeg_path(), "-hide_banner", "-nostats", "-ss", f"{start:.2f}", "-i", src, "-frames:v", str(frames), "-an",
-           "-vf", f"{sel}scale=320:-2,signalstats,metadata=print:file=-", "-f", "null", "-"]
+@dataclass(frozen=True)
+class EnhanceSource:
+    width: float
+    height: float
+    fps: float
+    bitrate: int
+    duration: float
+    audio: bool
+    hdr: bool
+
+
+def _time_left(deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise subprocess.TimeoutExpired("video enhancement", 0)
+    return remaining
+
+
+def _probe(src, timeout=15):
+    """Read display dimensions, including a pixel aspect ratio or a rotation matrix."""
+    cmd = [ffmpeg_path(), "-hide_banner", "-i", str(src)]
+    log = subprocess.run(cmd, capture_output=True, timeout=timeout).stderr.decode(errors="replace")
+    video = next((line for line in log.splitlines() if "Video:" in line and "attached pic" not in line), "")
+    dims = re.search(r"\b(\d{2,5})x(\d{2,5})(?=[\s,\[])", video)
+    if not dims:
+        raise HTTPException(422, "Couldn't read the video dimensions. Try a different video.")
+    w, h = map(float, dims.groups())
+    sar = re.search(r"\bSAR (\d+):(\d+)", video)
+    if sar and int(sar[1]) > 0 and int(sar[2]) > 0:
+        w *= int(sar[1]) / int(sar[2])
+    rotation = re.search(r"(?:display\s*matrix:\s*rotation of|\brotate\s*:)\s*([+-]?\d+(?:\.\d+)?)", log, re.I)
+    if rotation and round(abs(float(rotation[1]))) % 180 == 90:
+        w, h = h, w
+    fps = re.search(r"([\d.]+) fps", video) or re.search(r"([\d.]+) tbr", video)
+    bps = re.search(r"(\d+) kb/s", video)
+    duration = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log)
+    seconds = int(duration[1]) * 3600 + int(duration[2]) * 60 + float(duration[3]) if duration else 0.0
+    return EnhanceSource(w, h, (float(fps[1]) or 30.0) if fps else 30.0, int(bps[1]) * 1000 if bps else 0,
+                         seconds, "Audio:" in log, any(transfer in video for transfer in ("smpte2084", "arib-std-b67")))
+
+
+def _enh_stats(src, info, timeout):
+    """Sample the opening seconds for the same colour adjustment in preview and export."""
+    sample = min(info.duration or 8.0, 8.0)
+    filters = [f"fps={6 / max(sample, 0.25):.3f}", "scale=320:-2"]
+    if info.hdr:
+        filters.append(HDR_TO_SDR)
+    filters += ["format=yuv420p", "signalstats", "metadata=print:file=-"]
+    cmd = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-threads", "2", "-filter_threads", "2",
+           "-t", f"{sample:.3f}", "-i", str(src), "-map", "0:V:0", "-an", "-vf", ",".join(filters), "-f", "null", "-"]
     try:
-        out = subprocess.run(cmd, capture_output=True, timeout=25).stdout.decode(errors="ignore")
+        run = subprocess.run(cmd, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        out = ""
-    vals = {}
-    for k in ("YAVG", "YMIN", "YMAX", "YLOW", "YHIGH", "SATAVG"):
-        xs = [float(x) for x in re.findall(rf"lavfi\.signalstats\.{k}=([\d.]+)", out)]
-        if xs:
-            vals[k] = sum(xs) / len(xs)
-    return vals
+        return {}
+    report = run.stdout.decode(errors="replace") if run.returncode == 0 else ""
+    values = {}
+    for field in ("YAVG", "YLOW", "YHIGH", "SATAVG"):
+        matches = re.findall(rf"lavfi\.signalstats\.{field}=([\d.]+)", report)
+        if matches:
+            values[field] = median(float(v) for v in matches)
+    return values
 
 
-def _probe(src):
-    """Width, height, fps and bits per second of the video stream."""
-    r = subprocess.run([ffmpeg_path(), "-hide_banner", "-i", src], capture_output=True, timeout=20).stderr.decode(errors="ignore")
-    m = re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", r)
-    w, hh = (int(m.group(1)), int(m.group(2))) if m else (720, 1280)
-    fps = float((re.search(r"([\d.]+) fps", r) or re.search(r"([\d.]+) tbr", r) or [0, "30"])[1] or 30)
-    kb = re.search(r"Video:.*?(\d+) kb/s", r) or re.search(r"bitrate: (\d+) kb/s", r)
-    rot = re.search(r"rotate\s*:\s*(-?\d+)|displaymatrix: rotation of (-?[\d.]+)", r)
-    if rot and abs(round(float(rot.group(1) or rot.group(2)))) in (90, 270):
-        w, hh = hh, w
-    return w, hh, fps or 30.0, int(kb.group(1)) * 1000 if kb else 0
+def _enh_size(info, target):
+    short, long = sorted((info.width, info.height))
+    scale = min(target / short, round(target * 8 / 9) * 2 / long)
+    return tuple(max(2, round(side * scale / 2) * 2) for side in (info.width, info.height))
 
 
-def _enh_plan(st, w, hh, fps, bps, target, look="auto", fast=False, level=0):
-    """Turn what the video looks like into a filter chain, plus plain-words steps for the visitor."""
+def _enh_plan(st, info, target, look, lite=False):
     look = look if look in LOOKS else "auto"
-    bpp = bps / max(1.0, w * hh * fps) if bps else 0.08           # bits per pixel: how hard it was compressed
-    yavg, ymin, ymax, sat = st.get("YAVG", 110), st.get("YLOW", st.get("YMIN", 16)), st.get("YHIGH", st.get("YMAX", 235)), st.get("SATAVG", 45)
+    bpp = info.bitrate / max(1.0, info.width * info.height * info.fps) if info.bitrate else 0.08
+    yavg, ymin, ymax, sat = st.get("YAVG", 110), st.get("YLOW", 16), st.get("YHIGH", 235), st.get("SATAVG", 45)
     vf, steps = [], []
-    if bpp < (0.05 if level == 0 else 0.03 if level == 1 else -1):
-        vf.append(f"deblock=filter={'strong' if bpp < 0.025 else 'weak'}:block=8")
-        steps.append("Removed blocky compression")
-    ls = 3.2 if bpp < 0.035 else 2.2 if bpp < 0.07 else 1.3
-    if look == "lowlight" or yavg < 70:
-        ls += 1.0
-    if look == "sharp":
-        ls *= 0.7
-    if level >= 2:
-        ls = min(ls, 2.0)
-    vf.append(f"hqdn3d={ls:.1f}:{ls * 0.8:.1f}:{ls * 2:.1f}:{ls * 1.6:.1f}")
-    steps.append("Cleaned noise and grain")
-    if bpp < 0.06 and not fast and level == 0:
-        vf.append("deband=1thr=0.02:2thr=0.02:3thr=0.02:range=16:blur=1")
-        steps.append("Smoothed colour banding")
-    gamma, bright, contrast = 1.0, 0.0, 1.0
-    if yavg < 95 or look == "lowlight":
-        gamma = min(1.4, max(1.12 if look == "lowlight" else 1.0, 1 + (100 - yavg) / 160))
-        bright = 0.015 if yavg < 70 else 0.0
-        steps.append("Brightened dark parts")
-    elif yavg > 185:
-        gamma = 0.92
-        steps.append("Calmed over-bright parts")
-    span = max(1.0, ymax - ymin)
-    if span < 190:
-        contrast = min(1.2, 1 + (200 - span) / 380)
-        steps.append("More contrast")
-    satk = 1.22 if sat < 30 else 1.12 if sat < 50 else 1.05
-    if satk > 1.06:
-        steps.append("Richer, natural colours")
-    vf.append(f"eq=gamma={gamma:.3f}:brightness={bright:.3f}:contrast={contrast:.3f}:saturation={satk:.3f}")
-    short = min(w, hh)
-    if short < target:
-        k = target / short
-        W, H = (int(round(w * k / 2)) * 2, target) if w >= hh else (target, int(round(hh * k / 2)) * 2)
-        vf.append(f"scale={W}:{H}:flags=" + ("lanczos+accurate_rnd+full_chroma_int" if level < 2 else "bicubic"))
-        steps.append(f"Upscaled to {target}p")
-        up = k
+    if lite and info.fps > 30.1:
+        vf.append("fps=30")
+        steps.append("Exported at 30 fps")
+    if info.hdr:
+        vf.append(HDR_TO_SDR)
+        steps.append("Converted HDR for standard displays")
     else:
-        W, H, up = w - w % 2, hh - hh % 2, 1.0
-        vf.append(f"scale={W}:{H}:flags=lanczos")
-    cas = {"auto": 0.45, "lowlight": 0.35, "sharp": 0.75}[look] + (0.12 if up > 1.6 else 0.05 if up > 1.2 else 0)
-    vf.append(f"cas=strength={min(0.95, cas):.2f}")
+        vf.append("format=yuv420p")
+    if bpp < 0.045 and not lite:
+        vf.append("deblock=filter=weak:block=8")
+        steps.append("Removed blocky compression")
+    if bpp < 0.13 or yavg < 85 or look == "lowlight":
+        noise = 2.6 if bpp < 0.045 else 1.55
+        noise += 0.65 if yavg < 85 or look == "lowlight" else 0
+        noise *= 0.75 if look == "sharp" or lite else 1
+        vf.append(f"hqdn3d={noise:.2f}:{noise * 0.7:.2f}:{noise * 1.6:.2f}:{noise:.2f}")
+        steps.append("Cleaned noise and grain")
+    if bpp < 0.035 and not lite:
+        vf.append("deband=1thr=0.012:2thr=0.012:3thr=0.012:range=12:blur=1")
+        steps.append("Smoothed colour banding")
+    gamma, bright, contrast, saturation = 1.0, 0.0, 1.0, 1.0
+    if yavg < 85 or look == "lowlight":
+        gamma = min(1.35, max(1.12 if look == "lowlight" else 1.0, 1 + (91 - yavg) / 180))
+        bright = 0.006 if yavg < 55 else 0.0
+        steps.append("Brightened dark parts")
+    elif yavg > 185 and ymax > 224:
+        gamma = 0.94
+        steps.append("Calmed over-bright parts")
+    span = ymax - ymin
+    if 25 < span < 155 and ymin > 18 and ymax < 224:
+        contrast = min(1.11, 1 + (165 - span) / 700)
+        steps.append("More contrast")
+    if 8 < sat < 38:
+        saturation = 1.08
+        steps.append("Richer, natural colours")
+    if (gamma, bright, contrast, saturation) != (1.0, 0.0, 1.0, 1.0):
+        vf.append(f"eq=gamma={gamma:.3f}:brightness={bright:.3f}:contrast={contrast:.3f}:saturation={saturation:.3f}")
+    w, h = _enh_size(info, target)
+    scaler = "bicubic" if lite else "lanczos+accurate_rnd"
+    vf.extend((f"scale={w}:{h}:flags={scaler}", "setsar=1"))
+    if w > info.width + 1 or h > info.height + 1:
+        if min(w, h) == target:
+            steps.append(f"Upscaled to {target}p")
+        else:
+            steps.append("Upscaled while preserving the frame shape")
+    detail = {"auto": 0.33, "lowlight": 0.26, "sharp": 0.62}[look]
+    if lite:
+        vf.append(f"unsharp=5:5:{detail:.2f}")
+    else:
+        vf.append(f"cas=strength={detail:.2f}")
     steps.append("Smart sharpen for clear detail")
-    vf.append("format=yuv420p")
-    return ",".join(vf), steps, (W, H)
+    return ",".join(vf), steps, (w, h)
 
 
-def _enh_audio():
-    return "highpass=f=60,loudnorm=I=-14:TP=-1.5:LRA=11"
-
-
-def _fetch_local(inputs, d, out, limit=None):
-    """Copy the video (and its separate sound, if any) to a local file first, so it can be studied and read twice."""
+def _fetch_local(inputs, d, out, limit, timeout, audio=True):
+    """Remux a bounded source sample to MP4, preserving the display matrix."""
     cmd = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y"]
     for f in inputs:
-        hd = _hd(f, d)
-        if hd:
-            cmd += ["-headers", "".join(f"{k}: {x}\r\n" for k, x in hd.items())]
-        cmd += ["-i", f["url"]]
-    cmd += ["-map", "0:v:0", "-map", "1:a:0"] if len(inputs) == 2 else ["-map", "0:v:0", "-map", "0:a:0?"]
-    if limit:
-        cmd += ["-t", f"{limit:.2f}"]
-    cmd += ["-c", "copy", out]
-    return subprocess.run(cmd, capture_output=True, timeout=60)
+        url = f["url"]
+        if url.startswith(("http://", "https://")):
+            cmd += ["-rw_timeout", "12000000"]
+            hd = _hd(f, d)
+            if hd:
+                cmd += ["-headers", "".join(f"{k}: {x}\r\n" for k, x in hd.items())]
+        cmd += ["-i", url]
+    cmd += ["-map", "0:V:0"]
+    if audio:
+        cmd += ["-map", "1:a:0"] if len(inputs) == 2 else ["-map", "0:a:0?"]
+    cmd += ["-t", f"{limit:.3f}", "-c", "copy", str(out)]
+    return subprocess.run(cmd, capture_output=True, timeout=timeout)
 
 
 def _conv_inputs(u, d, index):
@@ -1118,46 +1173,77 @@ def _conv_inputs(u, d, index):
     return [dict(f, http_headers=f.get("http_headers") or e.get("http_headers") or {})], e.get("duration") or d.get("duration") or 0
 
 
-LEVELS = [(0, "veryfast", 0), (1, "veryfast", 0), (2, "superfast", 0), (2, "ultrafast", 720)]
+def _encode_options(target, lite, hdr):
+    rate = {360: "2M", 480: "3M", 720: "5M", 1080: "8M"}[target]
+    result = ["-c:v", "libx264", "-threads", "2", "-preset", "superfast" if lite else "veryfast",
+              "-crf", "21" if lite else "19", "-maxrate", rate, "-bufsize", f"{2 * int(rate[:-1])}M",
+              "-profile:v", "high", "-pix_fmt", "yuv420p"]
+    if hdr:
+        result += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+    return result
 
 
-def enhance_file(src, out, target=1080, look="auto", dur=0.0, deadline=None):
-    """Smart Enhance a local video file within the time left. It first times the chain on 3 seconds of the video and,
-    when the full chain would not finish in time, steps down: lighter clean-up, then faster encoding, then 720p.
-    Returns (ffmpeg result, steps, size)."""
-    deadline = deadline or time.time() + 240
-    w, hh, fps, bps = _probe(src)
-    if not bps and os.path.exists(src) and dur:
-        bps = int(os.path.getsize(src) * 8 / max(dur, 1) * 0.88)
-    st = _enh_stats(src, 0, 10, dur)
-    dur = float(dur or 0) or 60.0
-    tail = ["-c:v", "libx264", "-crf", "{crf}", "-x264-params", "aq-mode=3:aq-strength=0.8", "-profile:v", "high", "-pix_fmt", "yuv420p"]
-    pick = None
-    for i, (level, preset, cap) in enumerate(LEVELS):
-        tgt = min(target, cap) if cap else target
-        vf, steps, size = _enh_plan(st, w, hh, fps, bps, tgt, look, fast=dur > 40, level=level)
-        tl = [x.replace("{crf}", "20" if preset == "veryfast" else "22") for x in tail]
-        left = deadline - time.time()
-        if i == len(LEVELS) - 1 or dur <= 4:
-            pick = (vf, steps, size, preset, tl)
-            break
-        t = time.time()
+def enhance_file(src, out, target, look, deadline, duration_hint=0.0):
+    """Adapt the filters and encoding speed to the time available at the requested size."""
+    out = Path(out)
+    info = _probe(src, timeout=min(12, _time_left(deadline)))
+    duration = info.duration or float(duration_hint or ENHANCE_MAX)
+    if duration > ENHANCE_MAX + 0.25:
+        raise HTTPException(413, ENHANCE_DURATION_ERROR)
+    st = _enh_stats(src, info, timeout=min(12, _time_left(deadline)))
+    prefix = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-threads", "2", "-filter_threads", "2", "-i", str(src)]
+    full = _enh_plan(st, info, target, look)
+    use_full = True
+    if duration >= 8:
+        started = time.monotonic()
         try:
-            subprocess.run([ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-t", "3", "-i", src, "-an", "-vf", vf,
-                            "-preset", preset] + tl + ["-f", "null", "-"], capture_output=True, timeout=max(5, min(40, left / 3)))
-            took = time.time() - t
+            trial = subprocess.run(prefix + ["-t", "1.5", "-map", "0:V:0", "-an", "-vf", full[0]]
+                                   + _encode_options(target, False, info.hdr) + ["-f", "null", "-"],
+                                   capture_output=True, timeout=min(10, _time_left(deadline)))
+            cost = time.monotonic() - started
+            use_full = trial.returncode == 0 and (cost * duration + 8) < _time_left(deadline) * 0.74
         except subprocess.TimeoutExpired:
+            use_full = False
+    for lite in ([False, True] if use_full else [True]):
+        filters, steps, size = _enh_plan(st, info, target, look, lite=True) if lite else full
+        cmd = prefix + ["-map", "0:V:0", "-map", "0:a:0?", "-vf", filters] + _encode_options(target, lite, info.hdr)
+        if info.audio:
+            cmd += ["-af", "highpass=f=60,loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"]
+            steps.append("Even, clearer sound")
+        cmd += CLEAN + ["-movflags", "+faststart", str(out)]
+        try:
+            left = _time_left(deadline)
+            result = subprocess.run(cmd, capture_output=True, timeout=left if lite else left * 0.82)
+        except subprocess.TimeoutExpired:
+            if lite:
+                raise
             continue
-        need = dur / 3.0 * took * 1.2 + 4               # whole video, plus a little for sound and the file
-        if need < (deadline - time.time()) * 0.85:
-            pick = (vf, steps, size, preset, tl)
-            break
-    vf, steps, size, preset, tl = pick
-    cmd = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?",
-           "-vf", vf, "-af", _enh_audio(), "-preset", preset] + tl + ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart"] + CLEAN + [out]
-    r = subprocess.run(cmd, capture_output=True, timeout=max(20, deadline - time.time()))
-    steps.append("Even, clearer sound")
-    return r, steps, size
+        if not result.returncode and out.is_file() and out.stat().st_size >= 500:
+            return steps, size
+    raise HTTPException(422, "Couldn't finish the enhancement. Try another video or choose 720p.")
+
+
+class EnhancedDownload(StreamingResponse):
+    """Stream the ready MP4 without a buffered response length on the hosting gateway."""
+
+    def __init__(self, path, name, dl, steps, size):
+        self.path = path
+        headers = {"Content-Disposition": disposition(name, inline=not dl), "Cache-Control": "no-store",
+                   "X-WR-Steps": "|".join(steps), "X-WR-Size": f"{size[0]}x{size[1]}",
+                   "X-WR-Bytes": str(path.stat().st_size),
+                   "Access-Control-Expose-Headers": "X-WR-Steps, X-WR-Size, X-WR-Bytes, Content-Disposition"}
+        super().__init__(self.chunks(), media_type="video/mp4", headers=headers)
+
+    def chunks(self):
+        with self.path.open("rb") as stream:
+            while block := stream.read(256 * 1024):
+                yield block
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self.path.unlink(missing_ok=True)
 
 
 @r_.get("/convert")
@@ -1167,35 +1253,35 @@ def convert(url: str, index: int = 0, h: int = 720, enhance: int = 0, dl: int = 
     even sound. It makes the picture cleaner and crisper; it cannot invent detail the original never had."""
     if h not in (360, 480, 720, 1080):
         raise HTTPException(400, "Choose 360p, 480p, 720p or 1080p.")
+    deadline = time.monotonic() + 250
     u = clean(url)
     d = fetch_info(u)
     inputs, dur = _conv_inputs(u, d, index)
     lim = ENHANCE_MAX if enhance else CONVERT_MAX
-    if dur > lim:
-        raise HTTPException(413, ("Enhance works for videos up to 1 minute" if enhance else "Converting works for videos up to 3 minutes")
-                            + " on this free server. Use the normal download for longer videos.")
+    if dur > lim + (0.25 if enhance else 0):
+        raise HTTPException(413, ENHANCE_DURATION_ERROR if enhance else
+                            "Converting works for videos up to 3 minutes. Use the normal download for longer videos.")
     out = f"/tmp/c-{uuid.uuid4().hex}.mp4"
     name = nice_name(d, "mp4", f"{h}p-enhanced" if enhance else f"{h}p", index if len(items_of(d)) > 1 else None)
     if enhance:
-        src = f"/tmp/s-{uuid.uuid4().hex}.mp4"
-        deadline = time.time() + 270                     # the server allows 300 s; keep time to send the file
+        destination = Path(out)
+        handoff = False
         try:
-            g = _fetch_local(inputs, d, src)
-            if g.returncode or not os.path.exists(src):
-                raise HTTPException(422, "Couldn't read that video. Try again in a minute.")
-            r, steps, size = enhance_file(src, out, h, look, float(dur or 0), deadline)
+            with tempfile.TemporaryDirectory(prefix="wr-enhance-") as work:
+                src = Path(work) / "source.mp4"
+                copy = _fetch_local(inputs, d, src, limit=ENHANCE_MAX + 1, timeout=min(40, _time_left(deadline)))
+                if copy.returncode or not src.is_file():
+                    _info_cache.pop(u, None)
+                    raise HTTPException(422, "Couldn't read that video. Retry to refresh the source link.")
+                steps, size = enhance_file(src, destination, h, look, deadline, dur)
+            response = EnhancedDownload(destination, name, dl, steps, size)
+            handoff = True
+            return response
         except subprocess.TimeoutExpired:
-            if os.path.exists(out):
-                os.remove(out)
-            raise HTTPException(504, "The server is very busy right now. Try again in a minute, or use a shorter video.")
+            raise HTTPException(504, "Enhancement took too long. Try a shorter video or choose 720p.") from None
         finally:
-            if os.path.exists(src):
-                os.remove(src)
-        resp = _send(r, out, "video/mp4", name, dl, "video")
-        resp.headers["X-WR-Steps"] = "|".join(steps)
-        resp.headers["X-WR-Size"] = f"{size[0]}x{size[1]}"
-        resp.headers["Access-Control-Expose-Headers"] = "X-WR-Steps, X-WR-Size, Content-Disposition"
-        return resp
+            if not handoff:
+                destination.unlink(missing_ok=True)
     cmd = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y"]
     for f in inputs:
         hd = _hd(f, d)
@@ -1224,39 +1310,42 @@ def _video_only(vid):
 def enhance_preview(url: str, index: int = 0, h: int = 1080, look: str = "auto"):
     """One frame, before and after Smart Enhance, so the visitor sees the difference before waiting for the video."""
     import base64
+    deadline = time.monotonic() + 30
     h = h if h in (720, 1080) else 1080
     u = clean(url)
     d = fetch_info(u)
     inputs, dur = _conv_inputs(u, d, index)
-    at = max(0.0, float(dur or 0) * 0.35)
-    src = f"/tmp/p-{uuid.uuid4().hex}.mp4"
-    files = [src]
+    if dur > ENHANCE_MAX + 0.25:
+        raise HTTPException(413, ENHANCE_DURATION_ERROR)
     try:
-        g = _fetch_local(inputs[:1], d, src, limit=min(float(dur or 8), at + 3.0) or 8)
-        if g.returncode or not os.path.exists(src):
-            raise HTTPException(422, "Couldn't read that video. Try again in a minute.")
-        w, hh, fps, bps = _probe(src)
-        if not bps and dur:
-            bps = int(os.path.getsize(src) * 8 / max(min(float(dur), at + 3.0), 1) * 0.9)
-        st = _enh_stats(src, max(0.0, at - 1), 6, 2.5)
-        vf, steps, size = _enh_plan(st, w, hh, fps, bps, h, look)
-        b4, af = f"/tmp/p-{uuid.uuid4().hex}-b.jpg", f"/tmp/p-{uuid.uuid4().hex}-a.jpg"
-        files += [b4, af]
-        W, H = size
-        base = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{at:.2f}", "-i", src, "-frames:v", "1", "-q:v", "3"]
-        r1 = subprocess.run(base + ["-vf", f"scale={W}:{H}:flags=bilinear", b4], capture_output=True, timeout=30)
-        r2 = subprocess.run(base + ["-vf", vf, af], capture_output=True, timeout=40)
-        if r1.returncode or r2.returncode or not (os.path.exists(b4) and os.path.exists(af)):
+        with tempfile.TemporaryDirectory(prefix="wr-enhance-preview-") as work:
+            src = Path(work) / "sample.mp4"
+            copy = _fetch_local(inputs[:1], d, src, limit=8, timeout=min(16, _time_left(deadline)), audio=False)
+            if copy.returncode or not src.is_file():
+                _info_cache.pop(u, None)
+                raise HTTPException(422, "Couldn't read that video. Retry to refresh the source link.")
+            info = _probe(src, timeout=min(6, _time_left(deadline)))
+            stats = _enh_stats(src, info, timeout=min(6, _time_left(deadline)))
+            second = min(2.0, info.duration * 0.35)
+            base = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-threads", "2", "-filter_threads", "2",
+                    "-ss", f"{second:.3f}", "-i", str(src), "-map", "0:V:0", "-frames:v", "1", "-q:v", "3"]
+            before, after = Path(work) / "before.jpg", Path(work) / "after.jpg"
+            for lite in (False, True):
+                filters, steps, size = _enh_plan(stats, info, h, look, lite=lite)
+                proportion = min(1, 960 / max(size))
+                w, height = (max(2, int(side * proportion / 2) * 2) for side in size)
+                resize = f"scale={w}:{height}:flags=bilinear,setsar=1"
+                baseline = (HDR_TO_SDR + "," if info.hdr else "") + resize
+                left = subprocess.run(base + ["-vf", baseline, str(before)], capture_output=True, timeout=_time_left(deadline))
+                right = subprocess.run(base + ["-vf", filters + "," + resize, str(after)], capture_output=True, timeout=_time_left(deadline))
+                if not (left.returncode or right.returncode) and before.is_file() and after.is_file():
+                    def encode(p):
+                        return "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+                    return JSONResponse({"before": encode(before), "after": encode(after), "steps": steps, "size": size,
+                                         "from": [round(info.width), round(info.height)]}, headers={"Cache-Control": "no-store"})
             raise HTTPException(422, "Couldn't make a preview of this video.")
-        enc = lambda p: "data:image/jpeg;base64," + base64.b64encode(open(p, "rb").read()).decode()
-        return JSONResponse({"before": enc(b4), "after": enc(af), "steps": steps + ["Even, clearer sound"], "size": [W, H], "from": [w, hh]},
-                            headers={"Cache-Control": "no-store"})
     except subprocess.TimeoutExpired:
-        raise HTTPException(504, "The preview took too long. You can still make the HD video.")
-    finally:
-        for f in files:
-            if os.path.exists(f):
-                os.remove(f)
+        raise HTTPException(504, "The preview took too long. You can still make the HD video.") from None
 
 
 @r_.get("/frame")
@@ -1426,6 +1515,7 @@ SEO = wr_seo.SEO
 wr_admin.install(app)
 import wr_comm  # noqa: E402  Ringtones & Wallpapers (community uploads)
 app.include_router(wr_comm.R)
+wr_comm.Rewards.install(app, wr_comm)
 import wr_bot  # noqa: E402  assistant + error notebook
 wr_bot.install(app)
 MG.install(app, wr_admin, sys.modules[__name__])
@@ -1463,7 +1553,6 @@ WHAT WAVERISE DOES (free, no login, no account, never asks for an Instagram pass
 HELP_LANG = {"en": "English", "hi": "Hindi", "ta": "Tamil", "te": "Telugu"}
 HELP_MODELS = [m for m in [os.getenv("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"] if m]
 HELP_PER_IP, HELP_WINDOW, HELP_PER_DAY = 40, 600, int(os.getenv("HELP_DAILY_LIMIT", "100000"))
-_help_hits, _help_day = {}, {"d": "", "n": 0}
 
 
 @r_.get("/help")
@@ -1476,17 +1565,12 @@ def help_ask(b: HelpReq, request: Request):
     q = re.sub(r"\s+", " ", str(b.q or "")).strip()[:500]
     if not q:
         return {"ai": True, "answer": None}
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "?").split(",")[0].strip()
-    now = time.time()
-    hits = [t for t in _help_hits.get(ip, []) if now - t < HELP_WINDOW]
-    today = time.strftime("%Y-%m-%d")
-    if _help_day["d"] != today:
-        _help_day.update(d=today, n=0)
-    if len(hits) >= HELP_PER_IP or _help_day["n"] >= HELP_PER_DAY:
-        return {"ai": True, "answer": None, "busy": True}
-    hits.append(now); _help_hits[ip] = hits; _help_day["n"] += 1
-    if len(_help_hits) > 2000:
-        _help_hits.clear()
+    visitor = client_key(request)
+    try:
+        check_rate_limits(("help:" + visitor, HELP_PER_IP, HELP_WINDOW), ("help-burst:" + visitor, 8, 10),
+                          ("help:all", 300, 60), ("help-daily:all", HELP_PER_DAY, 86400))
+    except HTTPException as exc:
+        return JSONResponse({"ai": True, "answer": None, "busy": True}, status_code=exc.status_code, headers=exc.headers)
     try:
         answer, go = wr_bot.visitor_reply(q, b.hist, b.lang)
     except Exception as e:                    # never leave the visitor without a reply
@@ -1502,6 +1586,7 @@ def health():
 
 app.include_router(r_, prefix="/api")
 app.include_router(r_)
+app.add_middleware(PublicBodyLimits)
 
 if not os.getenv("VERCEL"):  # local testing only; on Vercel the public/ folder is served by the CDN
     from fastapi.staticfiles import StaticFiles

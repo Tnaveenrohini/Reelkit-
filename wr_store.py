@@ -8,6 +8,34 @@ import json, os, threading, time
 import httpx
 
 
+RATE_LIMIT = """-- wr-rate-limit
+local retry = 0
+for i,key in ipairs(KEYS) do
+    local count = tonumber(redis.call('GET', key) or '0')
+    if count >= tonumber(ARGV[2*i-1]) then
+        retry = math.max(retry, tonumber(ARGV[2*i]))
+    end
+end
+if retry > 0 then return retry end
+for i,key in ipairs(KEYS) do
+    if redis.call('INCR', key) == 1 then
+        redis.call('EXPIRE', key, tonumber(ARGV[2*i]) + 5)
+    end
+end
+return 0"""
+
+COMPARE_WRITE = """-- wr-compare-write
+local tx = cjson.decode(ARGV[1])
+for _, check in ipairs(tx.checks) do
+    local current = redis.call(unpack(check[1]))
+    local expected = check[2]
+    if expected == cjson.null then expected = false end
+    if current ~= expected then return 0 end
+end
+for _, command in ipairs(tx.writes) do redis.call(unpack(command)) end
+return 1"""
+
+
 class StoreError(Exception):
     pass
 
@@ -48,7 +76,7 @@ class _Memory:
     """Same commands, kept in this process (local development and tests only)."""
 
     def __init__(self):
-        self.d, self.exp, self.lock = {}, {}, threading.Lock()
+        self.d, self.exp, self.lock = {}, {}, threading.RLock()
 
     def _alive(self, k):
         e = self.exp.get(k)
@@ -187,6 +215,23 @@ class _Memory:
             if op == "EVAL":
                 script, count = a[0], int(a[1])
                 keys, values = a[2:2 + count], a[2 + count:]
+                if script == COMPARE_WRITE:
+                    tx = json.loads(values[0])
+                    if any(self.cmd(*command) != expected for command, expected in tx["checks"]):
+                        return 0
+                    for command in tx["writes"]:
+                        self.cmd(*command)
+                    return 1
+                if script == RATE_LIMIT:
+                    rules = list(zip(map(int, values[::2]), map(int, values[1::2])))
+                    counts = [int(self.d[key]) if self._alive(key) else 0 for key in keys]
+                    retry = max((wait for (limit, wait), used in zip(rules, counts) if used >= limit), default=0)
+                    if not retry:
+                        for key, used, (_, wait) in zip(keys, counts, rules):
+                            self.d[key] = str(used + 1)
+                            if not used:
+                                self.exp[key] = time.time() + wait + 5
+                    return retry
                 if script.startswith("-- wr-release"):
                     key = keys[0]
                     if self._alive(key) and self.d.get(key) == values[0]:
@@ -232,6 +277,11 @@ class Store:
         if not self.r:
             raise StoreError("No database is connected.")
         return self.r.batch(commands) if hasattr(self.r, "batch") else [self.r.cmd(*c) for c in commands]
+
+    def compare_write(self, checks, writes):
+        payload = json.dumps({"checks": checks, "writes": writes}, ensure_ascii=False)
+        keys = sorted({command[1] for command, _ in checks} | {command[1] for command in writes})
+        return bool(self.cmd("EVAL", COMPARE_WRITE, len(keys), *keys, payload))
 
     # --- helpers (keys are prefixed) ---
     def k(self, name):

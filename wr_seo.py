@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from wr_store import STORE, StoreError
 import wr_guides as WG
 import wr_manage as MG
+from wr_ads import (COMMUNITY_PAGES, NATIVE_FRAME_PATH, NativeFrameHost, direct_ad,
+                    is_native_frame_host, native_embed, native_frame, native_frame_origin)
 import wr_local as LC
 
 ROOT = Path(__file__).parent
@@ -293,8 +295,9 @@ def render(key, request: Request, lang=None):
     if GA_RX.match(ga):
         head.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>'
                     f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}',{{anonymize_ip:true}});</script>")
-    page = page.replace("</head>", "\n".join(head + ads_head(key in MG.config()["ads"]["pages"])) + "\n</head>", 1)
-    page = ads_body(page, key in MG.config()["ads"]["pages"])
+    ads_enabled = key not in COMMUNITY_PAGES and key in MG.config()["ads"]["pages"]
+    page = page.replace("</head>", "\n".join(head + ads_head(ads_enabled)) + "\n</head>", 1)
+    page = ads_body(page, request)
     return MG.inject(page), eff["noindex"]
 
 
@@ -401,17 +404,24 @@ def ads_head(on_this_page):
     if not c:
         return []
     out = [f'<meta name="google-adsense-account" content="{esc(c)}">']        # lets AdSense verify the site on every page
-    if on_this_page:
+    if on_this_page and MG.config()["ads"]["provider"] == "adsense":
         out.append(f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(c)}" crossorigin="anonymous"></script>')
     return out
 
 
-def ads_body(page, _on):
-    c, sl = adsense()
-    if not c:
-        return page
+def ads_body(page, request):
     ads = MG.config()["ads"]
-    cfg = json.dumps({"c": c, "s": sl, "pages": ads["pages"], "placements": ads["placements"]})
+    provider = ads["provider"]
+    c, sl = adsense()
+    native = provider == "adsterra" and bool(native_embed(ads["native_code"]))
+    direct = direct_ad(ads["direct_url"])
+    if not ads["enabled"] or not (native or direct or (provider == "adsense" and c)):
+        return page
+    cfg = json.dumps({"provider": provider, "c": c if provider == "adsense" else "",
+                      "s": sl if provider == "adsense" else "", "native": native, "direct": direct,
+                      "native_origin": native_frame_origin(request) if native and request else "",
+                      "pages": [key for key in ads["pages"] if key not in COMMUNITY_PAGES],
+                      "placements": ads["placements"]})
     return page.replace('<script type="application/json" id="wr-ads">{}</script>', f'<script type="application/json" id="wr-ads">{cfg}</script>', 1)
 
 
@@ -457,7 +467,7 @@ def render_guide(slug, request: Request):
         head.append(f'<script async src="https://www.googletagmanager.com/gtag/js?id={ga}"></script>'
                     f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}',{{anonymize_ip:true}});</script>")
     page = page.replace("</head>", "\n".join(head + ads_head("guides" in MG.config()["ads"]["pages"])) + "\n</head>", 1)
-    return MG.inject(ads_body(page, "guides" in MG.config()["ads"]["pages"])), noindex
+    return MG.inject(ads_body(page, request)), noindex
 
 
 def page_response(key, request: Request, lang=None):
@@ -691,6 +701,18 @@ def install(app, taken_paths):
         if not c:
             return not_found(request)
         return Response(f"google.com, {c[3:]}, DIRECT, f08c47fec0942fa0\n", media_type="text/plain", headers=CACHE)
+
+    app.add_middleware(NativeFrameHost)
+
+    @app.get(NATIVE_FRAME_PATH, include_in_schema=False)
+    def adsterra_native(request: Request, page: str = "", placement: str = ""):
+        ads = MG.config()["ads"]
+        if (ads["enabled"] and ads["provider"] == "adsterra" and page not in COMMUNITY_PAGES
+                and page in ads["pages"] and placement in ads["placements"]):
+            embed = native_embed(ads["native_code"])
+            if embed:
+                return native_frame(embed, isolated=is_native_frame_host(request.url.hostname))
+        return Response(status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     @app.get("/sitemap.xml", include_in_schema=False)
     def sitemap(request: Request):

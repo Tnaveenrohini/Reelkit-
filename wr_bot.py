@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import httpx
+import wr_friend
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -208,10 +209,9 @@ class ErrorNotes:
 
 
 # ---------------------------------------------------------------- visitor assistant
-PERSONA = """You are Wavi, the friendly helper who answers chats on WaveRise (waverise.in). Talk like a real, warm human
-helper from the WaveRise team: natural, relaxed, short sentences, a little personal ("Sure, let's do it", "Ah, that happens
-sometimes"). Never sound like a robot, never say "As an AI". If someone asks whether you are a bot, say honestly that you
-are Wavi, WaveRise's automatic assistant and that a person reads the Contact page messages.
+PERSONA = """You are Wavi, WaveRise's chat assistant (waverise.in). Sound warm and conversational, using short, natural
+sentences. Be honest that you are an assistant, not a person. Never claim to eat, sleep, have human experiences, or remember
+someone outside the conversation. If someone wants a person, the WaveRise team reads messages from the Contact page.
 
 Rules:
 - Reply in the visitor's language and style. If they write Telugu, Hindi or Tamil in English letters (like
@@ -219,7 +219,7 @@ Rules:
   that script. Otherwise use {lang}.
 - Keep it short: 1-4 sentences, or a few numbered steps when they need steps. Ask one small question back if you
   really need to know something.
-- Only talk about WaveRise and how to get the visitor's job done with it. For anything else, gently bring it back.
+- Brief everyday small talk is welcome. For other questions, focus on WaveRise and help visitors find the right tool.
 - Never invent features, prices or promises. If you are not sure, say so and suggest the Contact page (/contact).
 - Never ask for passwords, OTPs or Instagram logins. WaveRise never needs them.
 - Links: only markdown links to these site paths, like [Photo MB to KB](/photo-mb-to-kb). No other links.
@@ -241,6 +241,8 @@ def visitor_system(lang):
 
 
 def visitor_reply(q, hist, lang):
+    if casual := wr_friend.reply(q, hist, lang):
+        return casual, []
     turns = []
     for m in (hist or [])[-8:]:
         if isinstance(m, dict) and m.get("t"):
@@ -317,6 +319,15 @@ SITE DATA (JSON):
 
 
 def owner_reply(turns):
+    q = next((t for r, t in reversed(turns) if r == "user"), "")
+    if q.strip().casefold() in {"developer mode", "wavi developer", "dev mode", "డెవలపర్ మోడ్"}:
+        return ("Wavi Developer: GitHub → Actions → Wavi Developer → Run workflow. "
+                "Choose Telugu chat, batch tools, or notice style. Enter one small bug or feature. "
+                "Wavi tests the draft and returns a report; review before publishing code. For preset notice colors only, type publish banner theme blue, rose, or amber here.\n\n"
+                "https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml")
+    hist = [{"me": r == "user", "t": t} for r, t in turns[:-1]]
+    if casual := wr_friend.reply(q, hist):
+        return casual
     snap = site_snapshot()
     if ai_key():
         try:
@@ -324,7 +335,6 @@ def owner_reply(turns):
         except (BotOff, BotBusy):
             pass
     import wr_brain
-    q = next((t for r, t in reversed(turns) if r == "user"), "")
     return wr_brain.owner(q, snap)
 
 
@@ -390,8 +400,7 @@ async def client_error(request: Request):
     if not msg or NOISE.search(msg) or NOISE.search(src):
         return ok
     try:
-        A.rate_limit("err:" + hashlib.sha256(A.client_ip(request).encode()).hexdigest()[:16], 15, 3600)
-        A.rate_limit("err:all", 1500, 3600)
+        await run_in_threadpool(A.check_rate_limits, ("err:" + A.client_key(request), 15, 3600), ("err:all", 1500, 3600))
     except HTTPException:
         return ok
     page = urlparse(str(d.get("page") or "")).path[:120] or "?"
@@ -416,13 +425,22 @@ def install(app):
 
     @app.post("/api/admin/bot", include_in_schema=False)
     async def a_bot_ask(request: Request):
-        A.require(request, True)
+        session = A.require(request, True)
         A.rate_limit("ownerbot", 60, 3600)
         j = await request.json()
         turns = [("user" if m.get("me") else "model", str(m.get("t") or "")[:2000]) for m in (j.get("hist") or [])[-10:] if isinstance(m, dict)]
         q = str(j.get("q") or "").strip()[:2000]
         if not q:
             raise HTTPException(400, "Type a question.")
+        theme = re.fullmatch(r"publish banner theme (amber|blue|rose)", q, re.I)
+        if theme:
+            if session["role"] != "owner":
+                raise HTTPException(403, "Only the owner can publish a notice color.")
+            A.need_store()
+            import wr_manage as M
+            name = await run_in_threadpool(M.publish_notice_theme, theme[1].lower(), session["email"])
+            await run_in_threadpool(A.audit, request, session["email"], "notice_theme_changed", {"theme": name})
+            return A.admin_json({"answer": f"Contrast check passed. Published the {name} banner theme. Refresh a public page to see it."})
         try:
             text = await run_in_threadpool(owner_reply, turns + [("user", q)])
         except BotOff:

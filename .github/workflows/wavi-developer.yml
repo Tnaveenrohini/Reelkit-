@@ -1,0 +1,85 @@
+name: Wavi Developer
+
+on:
+  workflow_dispatch:
+    inputs:
+      area:
+        description: Area for the proposed change
+        type: choice
+        required: true
+        options:
+          - telugu-chat
+          - batch-tools
+          - notice-style
+      task:
+        description: Small change (public repo; do not include secrets or private data)
+        type: string
+        required: true
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/wavi-developer.yml'
+      - 'scripts/wavi_developer.py'
+      - 'scripts/test_wavi_proposal.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.actor == 'Tnaveenrohini')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the local coding model and runtime
+        shell: bash
+        run: |
+          target="$RUNNER_TEMP/wavi-model"
+          mkdir -p "$target"
+          cd "$target"
+          curl -fsSL --retry 2 --max-time 100 -o llama.tgz https://github.com/ggml-org/llama.cpp/releases/download/b8600/llama-b8600-bin-ubuntu-x64.tar.gz
+          printf '%s\n' '2c78fc9037b348f9fdcce69d546717b593f52f4f9cd4a693d88dfab3d9024a29  llama.tgz' | sha256sum -c
+          tar -xzf llama.tgz
+          curl -fsSL --retry 2 --max-time 220 -o model.gguf 'https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_k_m.gguf?download=true'
+          printf '%s\n' '509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c  model.gguf' | sha256sum -c
+      - name: Generate a review-only patch
+        shell: bash
+        env:
+          WAVI_AREA: ${{ inputs.area || 'notice-style' }}
+          WAVI_TASK: >-
+            ${{ inputs.task || 'Change the notice border color. In JSON, use exactly #d8942e as find and #b77412 as replace.' }}
+        run: |
+          target="$RUNNER_TEMP/wavi-model"
+          "$target/llama-b8600/llama-server" -m "$target/model.gguf" --alias wavi-coder --host 127.0.0.1 --port 8035 -c 12288 -t 4 -np 1 > "$target/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in $(seq 1 45); do
+            if curl --noproxy '*' -fsS http://127.0.0.1:8035/health >/dev/null 2>&1; then break; fi
+            kill -0 "$pid" || { echo "Model failed to start."; exit 1; }
+            sleep 1
+          done
+          curl --noproxy '*' -fsS http://127.0.0.1:8035/health >/dev/null
+          python3 scripts/wavi_developer.py
+      - name: Test the draft without credentials or network
+        id: proposal_tests
+        shell: bash
+        env:
+          WAVI_AREA: ${{ inputs.area || 'notice-style' }}
+        run: |
+          if bash scripts/test_wavi_proposal.sh; then
+            printf '\nRelevant isolated regression tests: passed.\n' >> wavi-proposal/REVIEW.md
+          else
+            printf '\nRelevant isolated regression tests: did not pass. Do not publish this draft.\n' >> wavi-proposal/REVIEW.md
+            exit 1
+          fi
+      - name: Attach the code proposal
+        if: ${{ !cancelled() && hashFiles('wavi-proposal/proposal.patch') != '' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wavi-code-proposal
+          path: wavi-proposal/
+          if-no-files-found: error
+          retention-days: 7

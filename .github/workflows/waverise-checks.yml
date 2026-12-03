@@ -1,0 +1,87 @@
+name: WaveRise checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # 14:07 India Standard Time; off the hour to reduce scheduler congestion.
+    - cron: '37 8 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Python and JavaScript tests
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Run backend tests
+        run: |
+          python -m pip install -r requirements.txt pytest
+          python -m pytest -q tests
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Run frontend tests
+        run: |
+          npm --prefix tests ci --no-audit --no-fund
+          npm --prefix tests test
+
+  live:
+    name: Live WaveRise health
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check homepage, health API and sitemap
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, urlopen
+          from xml.etree import ElementTree
+
+          base = "https://www.waverise.in"
+
+          def get(path):
+              for attempt in range(3):
+                  try:
+                      request = Request(base + path, headers={"User-Agent": "WaveRise-Health-Check/1.0"})
+                      with urlopen(request, timeout=12) as response:
+                          if response.status != 200 or not response.url.startswith(base + "/"):
+                              raise ValueError(f"Unexpected URL or response for {path}")
+                          body = response.read(4_000_001)
+                          if len(body) > 4_000_000:
+                              raise ValueError(f"Unexpectedly large response for {path}")
+                          print(f"OK: {path} ({response.status})", flush=True)
+                          return body
+                  except (URLError, TimeoutError) as error:
+                      if attempt == 2 or isinstance(error, HTTPError) and error.code < 500 and error.code != 429:
+                          raise
+                      time.sleep(2 ** attempt)
+
+          if b"WaveRise" not in get("/"):
+              raise SystemExit("Homepage did not contain the WaveRise name")
+          if json.loads(get("/api/health")).get("ok") is not True:
+              raise SystemExit("Health API did not report ok=true")
+          root = ElementTree.fromstring(get("/sitemap.xml"))
+          urls = {node.text for node in root.findall(".//{*}loc")}
+          if base + "/" not in urls:
+              raise SystemExit("Homepage is missing from the sitemap")
+          print(f"WaveRise checks passed. Sitemap lists {len(urls)} distinct URLs.")
+          PY

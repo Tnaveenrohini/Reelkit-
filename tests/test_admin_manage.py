@@ -146,6 +146,21 @@ def test_scheduled_announcement_and_maintenance(monkeypatch):
     assert M.active_announcement() is None
 
 
+@pytest.mark.parametrize("path", ["/", "/te", "/photo-mb-to-kb", "/guides"])
+def test_announcement_visible_in_initial_html_without_javascript(path):
+    owner = login()
+    notice = {"enabled": True, "text": "Safety & support: బెట్టింగ్ ఆడొద్దు", "start": 0, "end": 0, "pause_downloads": False}
+    prefix = '<aside id="site-notice" class="site-notice" role="status"'
+    visitor = TestClient(backend.app, base_url="https://testserver")
+    assert prefix + ' hidden></aside>' in visitor.get(path).text
+    assert save(owner, "announcement", notice).status_code == 200
+    r = visitor.get(path)
+    assert r.status_code == 200
+    assert prefix + '>Safety &amp; support: బెట్టింగ్ ఆడొద్దు</aside>' in r.text
+    assert save(owner, "announcement", {**notice, "enabled": False}).status_code == 200
+    assert prefix + ' hidden></aside>' in visitor.get(path).text
+
+
 GUIDE = {"slug": "test-new-guide", "title": "An original guide", "desc": "A useful new guide description.",
          "lead": "Learn how to use this tool with a few clear steps.", "cat": "photos", "tool": "video",
          "sections": [{"heading": "First step", "body": "<img src=x onerror=alert(1)>\nFollow these steps."}]}

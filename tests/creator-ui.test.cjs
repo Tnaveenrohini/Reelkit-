@@ -128,3 +128,20 @@ test('ad page and placement settings apply when navigating between tools and hom
     assert.equal(w.document.querySelector('.adanchor[data-ad="tool"] ins.adsbygoogle'),null);assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });
+
+test('Home displays the sponsored link alongside the banner and removes both on community pages',async()=>{
+  const direct='https://example.com/4/00000000000000000000000000000000';
+  const {dom,w,errors}=await page('',null,null,{provider:'adsterra',native:true,direct,pages:['home','ringtones'],placements:['hub']});
+  try{
+    const hub=w.document.querySelector('.adanchor[data-ad="hub"]');
+    const link=hub.querySelector('.ad-sponsored-link');
+    assert.equal(link.href,direct);
+    assert.equal(link.target,'_blank');
+    assert.ok(link.relList.contains('sponsored')&&link.relList.contains('noopener'));
+    assert.match(link.textContent,/Sponsored link/);
+    assert.ok(hub.querySelector('.native-ad-frame'));
+    w.history.pushState(null,'','/ringtones#rewards');w.route();
+    assert.equal(w.document.querySelector('.ad-sponsored-link, .native-ad-frame'),null);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});

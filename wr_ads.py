@@ -1,4 +1,4 @@
-"""Parse the Native Banner embed and confine the provider to its ad frame."""
+"""Validate publisher ad units and isolate the Native Banner frame."""
 import html
 import re
 from html.parser import HTMLParser
@@ -17,6 +17,29 @@ WAVERISE_NATIVE = (
     'src="https://bellnewyork.org/21/636807062e0bc113153ca37c8f703912"></script>\n'
     '<div id="container-636807062e0bc113153ca37c8f703912"></div>'
 )
+WAVERISE_DIRECT = "https://ardance.org/4/b817f6e19252efafbf398fc58b67ec03"
+
+
+def publisher_url(value):
+    url = urlsplit(value)
+    host = url.hostname or ""
+    if (url.scheme == "https" and url.netloc.lower() == host and not url.query and not url.fragment
+            and HOSTNAME.fullmatch(host) and len(host) <= 253
+            and host.rsplit(".", 1)[1] not in {"local", "localhost", "internal", "test", "invalid", "onion", "home", "lan"}):
+        return url
+    return None
+
+
+def direct_ad(value):
+    if not isinstance(value, str) or not value or len(value) > 300:
+        return ""
+    try:
+        url = publisher_url(value)
+        if url and re.fullmatch(r"/4/[a-f0-9]{32}", url.path, re.I | re.ASCII):
+            return f"https://{url.hostname}{url.path}"
+    except ValueError:
+        pass
+    return ""
 
 
 class NativeEmbed(HTMLParser):
@@ -63,16 +86,14 @@ def native_embed(code):
         if script.get("type", "text/javascript") != "text/javascript":
             return None
         original = script.get("src") or ""
-        url = urlsplit("https:" + original if original.startswith("//") else original)
-        path, host = NATIVE_PATH.fullmatch(url.path), url.hostname or ""
-        if (url.scheme != "https" or url.netloc.lower() != host or url.query or url.fragment or not path
-                or not HOSTNAME.fullmatch(host) or len(host) > 253
-                or host.rsplit(".", 1)[1] in {"local", "localhost", "internal", "test", "invalid", "onion", "home", "lan"}):
+        url = publisher_url("https:" + original if original.startswith("//") else original)
+        path = NATIVE_PATH.fullmatch(url.path) if url else None
+        if not path:
             return None
         container = div.get("id")
         if container != "container-" + (path.group(1) or path.group(2)):
             return None
-        return f"https://{host}{url.path}", container
+        return f"https://{url.hostname}{url.path}", container
     except ValueError:
         return None
 

@@ -103,7 +103,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--mute);font-si
 
 </style>
 <script>try{if(sessionStorage.getItem("wr_intro")&&!/[?&]intro/.test(location.search))document.documentElement.classList.add("wr-seen")}catch(e){}</script>
-<link rel="stylesheet" href="/glass.css?v=62">
+<link rel="stylesheet" href="/glass.css?v=63">
 <link rel="stylesheet" href="/creator.css?v=2">
 <link rel="stylesheet" href="/community-rewards.css?v=1">
 <script>(()=>{let n=0;const seen=new Set();const send=(msg,src,stack)=>{msg=String(msg||'').slice(0,300);if(!msg||n>=5||seen.has(msg))return;seen.add(msg);n++;
@@ -711,22 +711,27 @@ addEventListener('message',e=>{
 });
 function adsFor(ok){
  const current=pathKey(),page=current==='guide'?'guides':current,anchors=[...document.querySelectorAll('.adanchor')];
- nativeBanner=null;anchors.forEach(a=>{a.replaceChildren();a.classList.remove('on','native-ad','native-ready')});
+ nativeBanner=null;anchors.forEach(a=>{a.replaceChildren();a.classList.remove('on','native-ad','native-ready','has-sponsored-link')});
  if(['ringtones','wallpapers'].includes(page)||!(ADS.pages?ADS.pages.includes(page):ok))return;
  const wide=matchMedia('(min-width:1100px)').matches;
  const eligible=anchors.filter(a=>(!ADS.placements||ADS.placements.includes(a.dataset.ad))&&!a.closest('[hidden]')&&(a.dataset.ad!=='side'||wide));
- if(ADS.provider==='adsterra'){
-  const anchor=eligible[0];if(!anchor)return;
+ const anchor=eligible[0];if(!anchor)return;
+ if(ADS.provider==='adsterra'&&ADS.native){
   const url='/api/ads/native?'+new URLSearchParams({page,placement:anchor.dataset.ad});
   nativeBanner=h('iframe',{class:'native-ad-frame',title:L('ad_lab'),src:url,loading:'lazy',
    sandbox:'allow-scripts allow-popups allow-popups-to-escape-sandbox',referrerpolicy:'strict-origin'});
-  anchor.append(h('span',{class:'adlab',hidden:''},L('ad_lab')),nativeBanner);anchor.classList.add('on','native-ad');return;
+  anchor.append(h('span',{class:'adlab',hidden:''},L('ad_lab')),nativeBanner);anchor.classList.add('on','native-ad');
+ }else if(/^ca-pub-\d{10,20}$/.test(ADS.c||'')){
+  if(!adsLoaded){adsLoaded=true;const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS.c;document.head.append(sc)}
+  eligible.forEach(a=>{const ins=h('ins',{class:'adsbygoogle',style:'display:block','data-ad-client':ADS.c,'data-ad-format':'auto','data-full-width-responsive':'true'});
+   if(ADS.s)ins.dataset.adSlot=ADS.s;a.append(h('span',{class:'adlab'},L('ad_lab')),ins);a.classList.add('on');
+   try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
  }
- if(!ADS.c||!/^ca-pub-\d{10,20}$/.test(ADS.c))return;
- if(!adsLoaded){adsLoaded=true;const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS.c;document.head.append(sc)}
- eligible.forEach(a=>{const ins=h('ins',{class:'adsbygoogle',style:'display:block','data-ad-client':ADS.c,'data-ad-format':'auto','data-full-width-responsive':'true'});
-  if(ADS.s)ins.dataset.adSlot=ADS.s;a.append(h('span',{class:'adlab'},L('ad_lab')),ins);a.classList.add('on');
-  try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}});
+ if(page==='home'&&ADS.direct){
+  const label=({te:'ప్రాయోజిత లింక్',hi:'प्रायोजित लिंक',ta:'விளம்பர இணைப்பு'})[lang]||'Sponsored link';
+  anchor.append(h('a',{class:'ad-sponsored-link',href:ADS.direct,target:'_blank',rel:'sponsored noopener',referrerpolicy:'strict-origin'},label,' ↗'));
+  anchor.classList.add('on','has-sponsored-link');
+ }
 }
 {const b=$('#huball');if(b)b.onclick=()=>{const t=$('#tsbtn');if(t&&matchMedia('(max-width:900px)').matches)t.click();else{const tb=$('#toolbtn');if(tb)tb.click()}}}
 {const fm=document.querySelector('.fmenu');if(fm&&matchMedia('(min-width:901px)').matches)fm.open=true}

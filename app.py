@@ -1041,7 +1041,7 @@ def _probe(src, timeout=15):
     sar = re.search(r"\bSAR (\d+):(\d+)", video)
     if sar and int(sar[1]) > 0 and int(sar[2]) > 0:
         w *= int(sar[1]) / int(sar[2])
-    rotation = re.search(r"(?:displaymatrix: rotation of|\brotate\s*:)\s*(-?[\d.]+)", log)
+    rotation = re.search(r"(?:display\s*matrix:\s*rotation of|\brotate\s*:)\s*([+-]?\d+(?:\.\d+)?)", log, re.I)
     if rotation and round(abs(float(rotation[1]))) % 180 == 90:
         w, h = h, w
     fps = re.search(r"([\d.]+) fps", video) or re.search(r"([\d.]+) tbr", video)

@@ -48,7 +48,8 @@ jobs:
         shell: bash
         env:
           WAVI_AREA: ${{ inputs.area || 'notice-style' }}
-          WAVI_TASK: ${{ inputs.task || 'Change the notice border color. In JSON, use exactly #d8942e as find and #b77412 as replace.' }}
+          WAVI_TASK: >-
+            ${{ inputs.task || 'Change the notice border color. In JSON, use exactly #d8942e as find and #b77412 as replace.' }}
         run: |
           target="$RUNNER_TEMP/wavi-model"
           "$target/llama-b8600/llama-server" -m "$target/model.gguf" --alias wavi-coder --host 127.0.0.1 --port 8035 -c 12288 -t 4 -np 1 > "$target/server.log" 2>&1 &

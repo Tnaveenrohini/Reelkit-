@@ -80,7 +80,7 @@ jobs:
           if json.loads(get("/api/health")).get("ok") is not True:
               raise SystemExit("Health API did not report ok=true")
           root = ElementTree.fromstring(get("/sitemap.xml"))
-          urls = {node.text for node in root.iter("{*}loc")}
+          urls = {node.text for node in root.findall(".//{*}loc")}
           if base + "/" not in urls:
               raise SystemExit("Homepage is missing from the sitemap")
           print(f"WaveRise checks passed. Sitemap lists {len(urls)} distinct URLs.")

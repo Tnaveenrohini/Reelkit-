@@ -131,7 +131,8 @@ test('ad page and placement settings apply when navigating between tools and hom
 
 test('Home displays the sponsored link alongside the banner and removes both on community pages',async()=>{
   const direct='https://example.com/4/00000000000000000000000000000000';
-  const {dom,w,errors}=await page('',null,null,{provider:'adsterra',native:true,direct,pages:['home','ringtones'],placements:['hub']});
+  const native_origin='https://ad-frame.example.com';
+  const {dom,w,errors}=await page('',null,null,{provider:'adsterra',native:true,native_origin,direct,pages:['home','ringtones'],placements:['hub']});
   try{
     const hub=w.document.querySelector('.adanchor[data-ad="hub"]');
     const link=hub.querySelector('.ad-sponsored-link');
@@ -139,7 +140,10 @@ test('Home displays the sponsored link alongside the banner and removes both on 
     assert.equal(link.target,'_blank');
     assert.ok(link.relList.contains('sponsored')&&link.relList.contains('noopener'));
     assert.match(link.textContent,/Sponsored link/);
-    assert.ok(hub.querySelector('.native-ad-frame'));
+    assert.equal(hub.nextElementSibling.id,'home2');
+    const frame=hub.querySelector('.native-ad-frame');
+    assert.equal(new URL(frame.src).origin,native_origin);
+    assert.ok(frame.getAttribute('sandbox').split(' ').includes('allow-same-origin'));
     w.history.pushState(null,'','/ringtones#rewards');w.route();
     assert.equal(w.document.querySelector('.ad-sponsored-link, .native-ad-frame'),null);
     assert.deepEqual(errors,[]);

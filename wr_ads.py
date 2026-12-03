@@ -1,13 +1,20 @@
 """Validate publisher ad units and isolate the Native Banner frame."""
 import html
+import os
 import re
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from starlette.datastructures import Headers, URL
 
 PROVIDERS = {"adsense", "adsterra"}
 COMMUNITY_PAGES = {"ringtones", "wallpapers"}
+NATIVE_FRAME_HOST = "reelkit-1oi4.vercel.app"
+NATIVE_FRAME_ORIGIN = "https://" + NATIVE_FRAME_HOST
+NATIVE_FRAME_PATH = "/api/ads/native"
+SITE_HOST = "www.waverise.in"
+SITE_HOSTS = {SITE_HOST, "waverise.in"}
 NATIVE_PATH = re.compile(r"/(?:21/([a-f0-9]{32})|([a-f0-9]{32})/invoke\.js)", re.I | re.ASCII)
 HOSTNAME = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", re.I | re.ASCII)
 
@@ -98,7 +105,39 @@ def native_embed(code):
         return None
 
 
-def native_frame(embed):
+def native_frame_origin(request):
+    if os.getenv("VERCEL_ENV") == "production" and request.url.hostname in SITE_HOSTS:
+        return NATIVE_FRAME_ORIGIN
+    return ""
+
+
+def is_native_frame_host(host):
+    return os.getenv("VERCEL_ENV") == "production" and host == NATIVE_FRAME_HOST
+
+
+class NativeFrameHost:
+    """Keep application endpoints off the origin that executes publisher code."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and is_native_frame_host(URL(scope=scope).hostname):
+            method = scope["method"]
+            if scope["path"] != NATIVE_FRAME_PATH or method != "GET":
+                headers = {"Cache-Control": "no-store"}
+                destination = Headers(scope=scope).get("sec-fetch-dest")
+                if method in {"GET", "HEAD"} and destination in {None, "document"}:
+                    url = URL(scope=scope).replace(scheme="https", netloc=SITE_HOST)
+                    response = RedirectResponse(str(url), headers=headers)
+                else:
+                    response = Response(status_code=404, headers=headers)
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+def native_frame(embed, isolated=False):
     source, container = map(lambda v: html.escape(v, quote=True), embed)
     page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Advertisement</title>
@@ -111,11 +150,15 @@ new ResizeObserver(reportSize).observe(slot);
 addEventListener('load', reportSize);
 </script>
 <script async fetchpriority="high" data-cfasync="false" src="{source}"></script></body></html>'''
+    ancestors = "https://www.waverise.in https://waverise.in" if isolated else "'self'"
+    sandbox = "allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    if isolated:
+        sandbox += " allow-same-origin"
     return HTMLResponse(page, headers={
         "Cache-Control": "no-store",
         "X-Robots-Tag": "noindex, nofollow",
         "Referrer-Policy": "strict-origin",
         "Content-Security-Policy": "default-src https:; script-src https: 'unsafe-inline'; style-src https: 'unsafe-inline'; "
         "img-src https: data:; font-src https: data:; worker-src 'none'; object-src 'none'; base-uri 'none'; "
-        "form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+        f"form-action 'none'; frame-ancestors {ancestors}; sandbox {sandbox}",
     })

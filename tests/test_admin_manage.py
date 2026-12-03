@@ -12,7 +12,7 @@ import app as backend
 import wr_admin as A
 import wr_manage as M
 import wr_seo
-from wr_ads import WAVERISE_DIRECT, WAVERISE_NATIVE, native_embed
+from wr_ads import NATIVE_FRAME_ORIGIN, WAVERISE_DIRECT, WAVERISE_NATIVE, native_embed
 from wr_store import STORE, _Memory
 
 
@@ -292,6 +292,27 @@ def test_native_launch_respects_saved_provider_choice(monkeypatch):
     assert active["pages"] == ["home"] and active["placements"] == ["hub"]
     STORE.hset("management", "ads", {"provider": "adsense", "enabled": False})
     assert M.config()["ads"]["provider"] == "adsense" and not M.config()["ads"]["enabled"]
+
+
+def test_production_native_banner_uses_a_dedicated_origin(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    public = TestClient(backend.app, base_url="https://www.waverise.in")
+    ad_host = TestClient(backend.app, base_url=NATIVE_FRAME_ORIGIN)
+    frame = "/api/ads/native?page=home&placement=hub"
+
+    assert f'"native_origin": "{NATIVE_FRAME_ORIGIN}"' in public.get("/").text
+    assert "allow-same-origin" not in public.get(frame).headers["content-security-policy"]
+    isolated = ad_host.get(frame)
+    assert isolated.status_code == 200
+    assert "allow-same-origin" in isolated.headers["content-security-policy"]
+    assert "frame-ancestors https://www.waverise.in https://waverise.in" in isolated.headers["content-security-policy"]
+    assert ad_host.get("/api/ads/native?page=ringtones&placement=hub").status_code == 404
+
+    home = ad_host.get("/?lang=te", follow_redirects=False)
+    assert home.status_code == 307
+    assert home.headers["location"] == "https://www.waverise.in/?lang=te"
+    assert ad_host.get("/admin", headers={"Sec-Fetch-Dest": "iframe"}, follow_redirects=False).status_code == 404
+    assert ad_host.post("/api/admin/state", follow_redirects=False).status_code == 404
 
 
 def test_direct_ad_launch_validation_and_owner_override(monkeypatch):

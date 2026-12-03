@@ -145,7 +145,7 @@ SECTIONS.ads=async()=>{
   provider.onchange=updateFields;updateFields();
   const pageOptions=Object.entries(tools).filter(([key])=>!['ringtones','wallpapers'].includes(key)).map(([key,row])=>[key,row.name]);
   const pages=checks([['home','Home'],['guides','Guides'],...pageOptions],cfg.pages);
-  const placements=checks([['hub','Home tool hub'],['tool','Tool content'],['side','Desktop sidebar'],['guide','Guide article'],['guides','Guide list']],cfg.placements);
+  const placements=checks([['hub','Home near the top'],['tool','Tool content'],['side','Desktop sidebar'],['guide','Guide article'],['guides','Guide list']],cfg.placements);
   return sec('Ads manager','Choose an ad provider and where to show its ads.',storageNote(),card(enabled.el,mf('Provider',provider),googleFields,nativeFields,
     mf('Adsterra Direct Link',direct,'Shows a Sponsored link in an enabled Home placement. Clear the address to hide it.'),
     h('h2',{},'Pages'),pages.el,h('h2',{},'Placements'),placements.el,h('div',{class:'row'},mb('Save ad settings',()=>saveManagement('ads',{

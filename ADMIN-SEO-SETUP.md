@@ -144,7 +144,7 @@ Google decides when pages are indexed, usually days to weeks for a new site. Not
 
 ### Responsive Adsterra banners
 
-In **Admin → Ads manager**, choose **Adsterra Native Banner (responsive)**. Paste both pieces from Native Banner **Get Code**, choose the public pages and placements, and save. The site uses one responsive unit in the first eligible placement on each selected page. Review ad delivery in the publisher dashboard. [Adsterra Native Banner setup](https://adsterra.com/blog/turn-a-profit-with-native-banners/)
+In **Admin → Ads manager**, choose **Adsterra**. Paste both pieces from Native Banner **Get Code**, choose the public pages and placements, and save. Select **Home** and **Home near the top** to show the responsive banner and any configured Sponsored link near the start of the page. On production, the banner runs in a frame at `reelkit-1oi4.vercel.app` so its script can initialize without access to the WaveRise page. Review ad delivery in the publisher dashboard. [Adsterra Native Banner setup](https://adsterra.com/blog/turn-a-profit-with-native-banners/)
 
 ---
 

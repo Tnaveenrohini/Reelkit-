@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b30">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<link rel="alternate" hreflang="en" href="{{ALTERNATE_EN}}">
+<link rel="alternate" hreflang="te" href="{{ALTERNATE_TE}}">
+<link rel="alternate" hreflang="x-default" href="{{ALTERNATE_EN}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="/reel-safe-zone.css?v=1">
+<script defer src="/reel-safe-zone.js?v=1"></script>
+</head>
+<body>
+<header class="rs-header">
+  <nav aria-label="WaveRise" class="rs-wrap rs-nav">
+    <a class="rs-brand" href="/"><img src="/icon-192.png" width="30" height="30" alt=""> WaveRise</a>
+    <div class="rs-links"><a href="/guides"><span class="rs-en">Guides</span><span class="rs-te">గైడ్స్</span></a><a class="rs-en" lang="te" hreflang="te" href="/te/reel-safe-zone">తెలుగు</a><a class="rs-te" lang="en" hreflang="en" href="/reel-safe-zone">English</a></div>
+  </nav>
+</header>
+<aside id="site-notice" class="site-notice" role="status" hidden></aside>
+<main class="rs-wrap">
+  <div class="rs-intro">
+    <p class="rs-kicker"><span class="rs-en">Creator tools · 9:16</span><span class="rs-te">క్రియేటర్ టూల్స్ · 9:16</span></p>
+    <h1><span class="rs-en">Reel Safe Zone Preview</span><span class="rs-te">రీల్స్ సేఫ్ జోన్ ప్రివ్యూ</span></h1>
+    <p><span class="rs-en">Check whether a caption or logo might be covered by app controls before sharing your vertical reel. Try the sample or open a photo or video from this device.</span><span class="rs-te">రీల్ షేర్ చేసే ముందు యాప్ బటన్లు క్యాప్షన్‌ లేదా లోగోను కప్పేస్తాయేమో చూడండి. నమూనాతో ప్రయత్నించండి లేదా ఈ డివైస్‌లోని ఫొటో, వీడియోను ఎంచుకోండి.</span></p>
+  </div>
+  <div class="rs-workspace">
+    <section class="rs-preview rs-card" aria-labelledby="rs-preview-label">
+      <h2 id="rs-preview-label"><span class="rs-en">9:16 preview</span><span class="rs-te">9:16 ప్రివ్యూ</span></h2>
+      <div class="rs-frame" id="rs-frame">
+        <div id="rs-demo" class="rs-demo" aria-hidden="true"><i></i><i></i><i></i><b>9:16</b></div>
+        <img id="rs-image" alt="" hidden>
+        <video id="rs-video" playsinline preload="metadata" hidden></video>
+        <div class="rs-guide" id="rs-guide" aria-hidden="true"></div>
+        <span class="rs-caption" id="rs-caption" aria-hidden="true"><span class="rs-en">Your caption here</span><span class="rs-te">మీ క్యాప్షన్ ఇక్కడ</span></span>
+      </div>
+      <div id="rs-video-tools" class="rs-video-tools" hidden>
+        <button type="button" id="rs-play"><span class="rs-en">Play</span><span class="rs-te">ప్లే</span></button>
+        <label class="rs-seek"><span class="rs-en">Seek</span><span class="rs-te">వీడియోలో ముందుకు లేదా వెనక్కి</span><input id="rs-seek" type="range" min="0" max="0" step="0.1" value="0" disabled></label>
+      </div>
+      <p class="rs-explain"><span class="rs-en">Keep important details inside the dashed outline. These margins are adjustable estimates, not official Instagram measurements. App controls vary by device and placement.</span><span class="rs-te">ముఖ్యమైన వివరాలు గీతల మధ్య ఉండేలా చూసుకోండి. ఇవి మార్చుకోగల అంచనా మార్జిన్‌లు మాత్రమే, అధికారిక Instagram కొలతలు కావు. డివైస్‌ను, రీల్ కనిపించే చోటును బట్టి యాప్ బటన్లు మారతాయి.</span></p>
+    </section>
+    <section class="rs-settings rs-card" aria-labelledby="rs-settings-label">
+      <h2 id="rs-settings-label"><span class="rs-en">Set up your preview</span><span class="rs-te">ప్రివ్యూ సెట్టింగులు</span></h2>
+      <label class="rs-file-label" for="rs-file"><span class="rs-en">Choose a photo or video</span><span class="rs-te">ఫొటో లేదా వీడియో ఎంచుకోండి</span></label>
+      <input type="file" id="rs-file" accept="image/*,video/*">
+      <p class="rs-explain"><span class="rs-en">Your file stays in this browser. The tool never uploads it or changes your original.</span><span class="rs-te">ఫైల్ ఈ బ్రౌజర్‌లోనే ఉంటుంది. ఈ టూల్ దాన్ని అప్‌లోడ్ చేయదు, అసలు ఫైల్‌ను మార్చదు.</span></p>
+      <p class="rs-file-message" id="rs-file-message" role="status" hidden></p>
+      <div class="rs-actions"><button type="button" id="rs-use-sample"><span class="rs-en">Use sample</span><span class="rs-te">నమూనా వాడండి</span></button><button type="button" id="rs-reset"><span class="rs-en">Reset guides</span><span class="rs-te">గీతలను రీసెట్ చేయండి</span></button></div>
+      <fieldset class="rs-controls">
+        <legend><span class="rs-en">Safe margins (%)</span><span class="rs-te">సేఫ్ జోన్ మార్జిన్‌లు (%)</span></legend>
+        <label><span><span class="rs-en">Top</span><span class="rs-te">పైన</span></span><output for="rs-top" aria-hidden="true">10%</output><input id="rs-top" type="range" min="0" max="45" value="10"></label>
+        <label><span><span class="rs-en">Bottom</span><span class="rs-te">కింద</span></span><output for="rs-bottom" aria-hidden="true">24%</output><input id="rs-bottom" type="range" min="0" max="45" value="24"></label>
+        <label><span><span class="rs-en">Left</span><span class="rs-te">ఎడమ</span></span><output for="rs-left" aria-hidden="true">7%</output><input id="rs-left" type="range" min="0" max="45" value="7"></label>
+        <label><span><span class="rs-en">Right</span><span class="rs-te">కుడి</span></span><output for="rs-right" aria-hidden="true">15%</output><input id="rs-right" type="range" min="0" max="45" value="15"></label>
+      </fieldset>
+      <fieldset class="rs-controls">
+        <legend><span class="rs-en">Test a caption</span><span class="rs-te">క్యాప్షన్ పరీక్షించండి</span></legend>
+        <label class="rs-caption-field"><span class="rs-en">Caption text</span><span class="rs-te">క్యాప్షన్ టెక్స్ట్</span><input id="rs-text" type="text" maxlength="100" autocomplete="off" spellcheck="false"></label>
+        <label><span><span class="rs-en">Horizontal position</span><span class="rs-te">ఎడమ నుంచి</span></span><output for="rs-x" aria-hidden="true">50%</output><input id="rs-x" type="range" min="0" max="100" value="50"></label>
+        <label><span><span class="rs-en">Vertical position</span><span class="rs-te">పై నుంచి</span></span><output for="rs-y" aria-hidden="true">58%</output><input id="rs-y" type="range" min="0" max="100" value="58"></label>
+      </fieldset>
+      <p id="rs-status" class="rs-status" role="status"></p>
+      <noscript><p><span class="rs-en">Enable JavaScript to choose a file or adjust the guides.</span><span class="rs-te">ఫైల్ ఎంచుకోవడానికి లేదా గీతలు మార్చడానికి JavaScript ఆన్ చేయండి.</span></p></noscript>
+    </section>
+  </div>
+  <section class="rs-info rs-card" aria-labelledby="rs-info-label">
+    <h2 id="rs-info-label"><span class="rs-en">What should I check?</span><span class="rs-te">ఏమేం చెక్ చేయాలి?</span></h2>
+    <p><span class="rs-en">Scrub through your reel and check each frame where a caption, price, or call to action appears. Your original photo or video fits inside the 9:16 preview without cropping, so use a 9:16 export for the closest comparison. The movable text is only a guide and will not be added to your file.</span><span class="rs-te">వీడియోను ముందుకు వెనక్కి జరిపి, క్యాప్షన్‌, ధర లేదా ముఖ్యమైన సూచన కనిపించే చోట్లను చూడండి. మీ అసలు ఫైల్ కట్ అవకుండా 9:16 ఫ్రేమ్‌లో కనిపిస్తుంది. కచ్చితమైన పోలిక కోసం 9:16 ఫైల్ వాడండి. ఇక్కడ పెట్టిన టెక్స్ట్ మీ ఫైల్‌కు జత కాదు.</span></p>
+    <p><a href="https://business.facebook.com/business/learn/video/reels-best-practices"><span class="rs-en">Meta’s Reels ad guidance</span><span class="rs-te">Meta రీల్స్ ప్రకటనల గైడ్</span></a> · <a href="/video-crop"><span class="rs-en">WaveRise Video Crop</span><span class="rs-te">WaveRise వీడియో క్రాప్</span></a></p>
+  </section>
+</main>
+<footer class="rs-wrap rs-footer"><a href="/"><span class="rs-en">All WaveRise tools</span><span class="rs-te">WaveRise టూల్స్ అన్నీ</span></a> · <a href="/privacy-policy"><span class="rs-en">Privacy</span><span class="rs-te">గోప్యత</span></a></footer>
+</body>
+</html>

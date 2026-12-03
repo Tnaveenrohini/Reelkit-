@@ -275,6 +275,8 @@ def render(key, request: Request, lang=None):
         page = page.replace("<head>", f"<head><script>window.WR_LANG={json.dumps(lang)};window.WR_LOC={boot}</script>", 1)
     page = comm_flag(page)
     page = first_paint(page, key)
+    if key in INFO_PAGES:
+        page = page.replace(f'<article class="page" data-page="{key}"', f'<article class="page" data-page="{key}" lang="en"', 1)
     ld = schema_for(key, base, eff, lang)
     ld_html = "" if ld is None else '<script type="application/ld+json" id="wr-ld">' + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     page = re.sub(r'<script type="application/ld\+json" id="wr-ld">.*?</script>', lambda _: ld_html, page, count=1, flags=re.S)
@@ -479,6 +481,46 @@ def render_guide(slug, request: Request):
     return MG.inject(ads_body(page, request)), noindex
 
 
+REEL_PATH = "/reel-safe-zone"
+REEL_TEXT = {
+    "en": ("Reel Safe Zone Preview for Instagram | WaveRise",
+           "Preview a 9:16 reel with adjustable safe margins and a movable caption. Try your own photo or video without uploading it."),
+    "te": ("రీల్స్ సేఫ్ జోన్ ప్రివ్యూ | WaveRise",
+           "మీ ఫొటో లేదా వీడియోను అప్‌లోడ్ చేయకుండా 9:16 రీల్‌లో క్యాప్షన్, సేఫ్ జోన్ మార్జిన్‌లను చెక్ చేయండి."),
+}
+
+
+def reel_alternates(base):
+    return [("en", base + REEL_PATH), ("te", base + "/te" + REEL_PATH), ("x-default", base + REEL_PATH)]
+
+
+def render_reel_preview(request, lang):
+    base = site_base(request)
+    urls = dict(reel_alternates(base))
+    title, desc = REEL_TEXT[lang]
+    values = {"LANG": lang, "TITLE": title, "DESCRIPTION": desc, "CANONICAL": urls[lang],
+              "ALTERNATE_EN": urls["en"], "ALTERNATE_TE": urls["te"]}
+    page = (ROOT / "templates" / "reel-safe-zone.html").read_text(encoding="utf-8")
+    page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: esc(values[m[1]]), page)
+    st = settings()
+    h = dict(CACHE)
+    visible = st.get("visibility", True)
+    if not visible:
+        h["X-Robots-Tag"] = "noindex, nofollow"
+    image = (st.get("default_og") or "").strip() or base + "/og-image.jpg?v=12"
+    ld = {"@context": "https://schema.org", "@type": "WebApplication",
+          "name": title.split(" | ")[0], "description": desc, "inLanguage": lang,
+          "url": urls[lang], "applicationCategory": "MultimediaApplication",
+          "operatingSystem": "Web browser", "isAccessibleForFree": True}
+    structured = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")
+    head = [f'<meta property="og:image" content="{esc(image)}">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            '<meta name="robots" content="' + ("index, follow" if visible else "noindex, nofollow") + '">',
+            f'<script type="application/ld+json">{structured}</script>']
+    page = page.replace("</head>", "\n".join(head) + "\n</head>", 1)
+    return HTMLResponse(MG.inject(page), headers=h)
+
+
 def page_response(key, request: Request, lang=None):
     try:
         body, noindex = render(key, request, lang)
@@ -551,6 +593,8 @@ def sitemap_urls(base):
         if alts:
             out += [(base + path_of(k, l), lm, "0.9" if k == "home" else "0.7", alts) for l in LC.langs_for(k)]
     if settings().get("visibility", True):
+        reel = reel_alternates(base)
+        out.extend((url, BUILT, "0.8", reel) for lang, url in reel if lang != "x-default")
         out.append((base + "/guides", WG.UPDATED, "0.7", []))
         out += [(f"{base}/guides/{g['slug']}", g.get("_updated", WG.UPDATED), "0.7", []) for g in WG.list_guides()]
     return out
@@ -677,6 +721,15 @@ def install(app, taken_paths):
                 continue
             app.add_api_route(p, lang_route(k, lang), methods=["GET", "HEAD"], include_in_schema=False)
             app.add_api_route(p + "/", (lambda q: (lambda: RedirectResponse(q, status_code=301)))(p), methods=["GET", "HEAD"], include_in_schema=False)
+
+    for lang, path in (("en", REEL_PATH), ("te", "/te" + REEL_PATH)):
+        def reel_route(locale):
+            def handler(request: Request):
+                return render_reel_preview(request, locale)
+            return handler
+        app.add_api_route(path, reel_route(lang), methods=["GET", "HEAD"], include_in_schema=False)
+        app.add_api_route(path + "/", (lambda url: (lambda: RedirectResponse(url, status_code=301)))(path),
+                          methods=["GET", "HEAD"], include_in_schema=False)
 
     def guide_page(slug, request):
         try:

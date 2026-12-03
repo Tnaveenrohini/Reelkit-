@@ -320,6 +320,11 @@ SITE DATA (JSON):
 
 def owner_reply(turns):
     q = next((t for r, t in reversed(turns) if r == "user"), "")
+    if q.strip().casefold() in {"developer mode", "wavi developer", "dev mode", "డెవలపర్ మోడ్"}:
+        return ("Wavi Developer: GitHub → Actions → Wavi Developer → Run workflow. "
+                "Choose Telugu chat, batch tools, or notice style. Enter one small bug or feature. "
+                "Download wavi-code-proposal to review the patch. Nothing goes live automatically.\n\n"
+                "https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml")
     hist = [{"me": r == "user", "t": t} for r, t in turns[:-1]]
     if casual := wr_friend.reply(q, hist):
         return casual

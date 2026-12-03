@@ -704,6 +704,20 @@ def install(app, taken_paths):
     def indexnow_key():
         return Response(INDEXNOW_KEY, media_type="text/plain", headers={"Cache-Control": "public, max-age=86400"})
 
+    @app.get("/.well-known/assetlinks.json", include_in_schema=False)
+    def android_asset_links():
+        # WaveRise's sideload APK. A Play release would add its Play signing fingerprint.
+        return JSONResponse([{
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "in.waverise.android",
+                "sha256_cert_fingerprints": [
+                    "EC:98:0C:35:BB:AB:6C:1B:86:7F:60:9C:19:E4:DF:FF:48:08:0B:A3:0C:25:C1:00:1F:5B:3F:A7:DB:05:7D:0B",
+                ],
+            },
+        }], headers={"Cache-Control": "public, max-age=300"})
+
     @app.get("/ads.txt", include_in_schema=False)
     def ads_txt(request: Request):
         c, _ = adsense()

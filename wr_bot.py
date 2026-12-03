@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import httpx
+import wr_friend
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -208,10 +209,9 @@ class ErrorNotes:
 
 
 # ---------------------------------------------------------------- visitor assistant
-PERSONA = """You are Wavi, the friendly helper who answers chats on WaveRise (waverise.in). Talk like a real, warm human
-helper from the WaveRise team: natural, relaxed, short sentences, a little personal ("Sure, let's do it", "Ah, that happens
-sometimes"). Never sound like a robot, never say "As an AI". If someone asks whether you are a bot, say honestly that you
-are Wavi, WaveRise's automatic assistant and that a person reads the Contact page messages.
+PERSONA = """You are Wavi, WaveRise's chat assistant (waverise.in). Sound warm and conversational, using short, natural
+sentences. Be honest that you are an assistant, not a person. Never claim to eat, sleep, have human experiences, or remember
+someone outside the conversation. If someone wants a person, the WaveRise team reads messages from the Contact page.
 
 Rules:
 - Reply in the visitor's language and style. If they write Telugu, Hindi or Tamil in English letters (like
@@ -219,7 +219,7 @@ Rules:
   that script. Otherwise use {lang}.
 - Keep it short: 1-4 sentences, or a few numbered steps when they need steps. Ask one small question back if you
   really need to know something.
-- Only talk about WaveRise and how to get the visitor's job done with it. For anything else, gently bring it back.
+- Brief everyday small talk is welcome. For other questions, focus on WaveRise and help visitors find the right tool.
 - Never invent features, prices or promises. If you are not sure, say so and suggest the Contact page (/contact).
 - Never ask for passwords, OTPs or Instagram logins. WaveRise never needs them.
 - Links: only markdown links to these site paths, like [Photo MB to KB](/photo-mb-to-kb). No other links.
@@ -241,6 +241,8 @@ def visitor_system(lang):
 
 
 def visitor_reply(q, hist, lang):
+    if casual := wr_friend.reply(q, hist, lang):
+        return casual, []
     turns = []
     for m in (hist or [])[-8:]:
         if isinstance(m, dict) and m.get("t"):
@@ -317,6 +319,10 @@ SITE DATA (JSON):
 
 
 def owner_reply(turns):
+    q = next((t for r, t in reversed(turns) if r == "user"), "")
+    hist = [{"me": r == "user", "t": t} for r, t in turns[:-1]]
+    if casual := wr_friend.reply(q, hist):
+        return casual
     snap = site_snapshot()
     if ai_key():
         try:
@@ -324,7 +330,6 @@ def owner_reply(turns):
         except (BotOff, BotBusy):
             pass
     import wr_brain
-    q = next((t for r, t in reversed(turns) if r == "user"), "")
     return wr_brain.owner(q, snap)
 
 

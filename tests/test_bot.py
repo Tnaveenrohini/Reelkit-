@@ -135,3 +135,42 @@ def test_support_role_sees_errors_but_not_owner_assistant():
     support = login("support@example.com", "support")
     assert support.get("/api/admin/errors").status_code == 200
     assert support.get("/api/admin/bot").status_code == 403
+
+
+def test_wavi_follows_tanglish_small_talk_without_an_api_key():
+    c = TestClient(backend.app, base_url="https://testserver")
+    hist = []
+    for q, phrase in [
+        ("Thinnava?", "emaina tinnaava"),
+        ("Chesa", "Em tinnaavu"),
+        ("Idli", "chutney"),
+        ("Rendu", "idli tiffin complete"),
+    ]:
+        response = c.post("/api/help", json={"q": q, "hist": hist})
+        assert response.status_code == 200
+        result = response.json()
+        assert phrase in result["answer"] and result["go"] == []
+        hist += [{"me": 1, "t": q}, {"t": result["answer"]}]
+
+
+def test_wavi_identity_and_telugu_assistant_small_talk_are_local(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "optional-configured-key")
+    fake = FakeGemini([])
+    monkeypatch.setattr(B.httpx, "post", fake)
+    c = TestClient(backend.app, base_url="https://testserver")
+    identity = c.post("/api/help", json={"q": "నువ్వు మనిషివా?"}).json()
+    assert "చాట్ అసిస్టెంట్" in identity["answer"]
+    own = login()
+    answer = own.post("/api/admin/bot", json={"q": "అలసిపోయాను"}).json()["answer"]
+    assert "చెప్పాలనిపిస్తే వింటా" in answer
+    assert not fake.calls
+
+
+def test_casual_reply_does_not_take_over_wave_rise_requests():
+    c = TestClient(backend.app, base_url="https://testserver")
+    lunch = c.post("/api/help", json={"q": "తిన్నావా?"}).json()["answer"]
+    technical = c.post("/api/help", json={"q": "photo size ela taggali",
+                                           "hist": [{"t": lunch}]}).json()
+    assert "/photo-mb-to-kb" in technical["answer"] and technical["go"] == ["reduce"]
+    isolated = c.post("/api/help", json={"q": "Chesa"}).json()
+    assert "Em tinnaavu" not in isolated["answer"]

@@ -168,6 +168,13 @@ def icon(name, size=26):
 AD = '<div class="adanchor" data-ad="guide"></div>'
 
 
+def article_language(g):
+    # Managed articles currently use English or Telugu; site chrome can follow
+    # the visitor's preference independently of the article.
+    lead = g.get("lead", "")
+    return "te" if sum("\u0c00" <= ch <= "\u0c7f" for ch in lead) >= 8 else "en"
+
+
 def article_html(g):
     available = {guide["slug"]: guide for guide in list_guides()}
     updated = g.get("_updated", UPDATED)
@@ -175,13 +182,13 @@ def article_html(g):
     toc = "".join(f'<li><a href="#{esc(i)}">{esc(t)}</a></li>' for i, t, _ in g["sections"])
     body = []
     for n, (i, t, h) in enumerate(g["sections"]):
-        body.append(f'<h2 id="{esc(i)}">{esc(t)}</h2>{h}')
+        body.append(f'<h2 id="{esc(i)}" tabindex="-1">{esc(t)}</h2>{h}')
         if n == 0:
             body.append(AD)
         if n == 1:
             body.append(f'<div class="gcta"><span>Ready to try it? It takes about a minute.</span><a class="btn go" href="{esc(g["tool"][1])}">Open {esc(g["tool"][0])}</a></div>')
     rel = "".join(f'<a class="grel" href="/guides/{esc(s)}">{esc(available[s]["title"])}</a>' for s in g["related"] if s in available)
-    return (f'<article class="page gpage" data-page="guide">'
+    return (f'<article class="page gpage" data-page="guide" lang="{article_language(g)}">'
             f'<nav class="crumb" aria-label="Breadcrumb"><a href="/guides">Guides</a> › <a href="/guides?topic={esc(g["cat"])}">{esc(CAT_NAME[g["cat"]])}</a></nav>'
             f'<h1>{esc(g["title"])}</h1>'
             f'<div class="byline"><span class="bav" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 14c3-6 6-6 9 0s6 6 9 0"/></svg></span>'
@@ -202,7 +209,7 @@ def index_html():
         f'<button type="button" class="gf" data-cat="{c}" aria-pressed="false">{esc(n)}</button>' for c, n in CATS)
     cards = [card_html(g) for g in list_guides()]
     grid = "".join(cards[:2]) + '<div class="adanchor gwide" data-ad="guides"></div>' + "".join(cards[2:])
-    return (f'<article class="page gpage gindex" data-page="guide"><h1>Guides</h1>'
+    return (f'<article class="page gpage gindex" data-page="guide" lang="en"><h1>Guides</h1>'
             f'<p class="lead">Step-by-step help for forms, photos and WhatsApp, written by the WaveRise team.</p>'
             f'<div class="gfilt" role="group" aria-label="Topics">{chips}</div><div class="ggrid">{grid}</div></article>')
 
@@ -226,7 +233,7 @@ def article_ld(g, base):
         {"@type": "Article", "headline": g["title"], "description": g["desc"], "datePublished": g.get("_published", UPDATED), "dateModified": g.get("_updated", UPDATED),
          "author": {"@type": "Organization", "name": AUTHOR, "url": base + "/about"},
          "publisher": {"@type": "Organization", "name": "WaveRise", "logo": {"@type": "ImageObject", "url": base + "/icon-512.png"}},
-         "mainEntityOfPage": url, "inLanguage": "en"},
+         "mainEntityOfPage": url, "inLanguage": article_language(g)},
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Guides", "item": base + "/guides"},
             {"@type": "ListItem", "position": 2, "name": g["title"], "item": url}]}]}

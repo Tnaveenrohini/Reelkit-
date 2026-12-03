@@ -388,3 +388,32 @@ def test_redis_pipeline_wire_format_and_error_handling():
     store.c = httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=[{"error": "unavailable"}])))
     with pytest.raises(StoreError): store.batch([("PING",)])
     store.c.close()
+
+
+def test_desktop_banner_is_home_only_and_respects_ads_switch(monkeypatch):
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    site = TestClient(backend.app, base_url="https://www.waverise.in")
+    ad_host = TestClient(backend.app, base_url=NATIVE_FRAME_ORIGIN)
+    route = "/api/ads/desktop"
+    page = site.get("/").text
+    assert '<aside id="wr-desktop-ad" hidden' in page
+    assert f'data-src="{NATIVE_FRAME_ORIGIN}{route}"' in page
+    assert page.index('id="hub"') < page.index('id="wr-desktop-ad"') < page.index("<footer>")
+    assert "bellnewyork.org/22/" not in page
+    for path in ("/pdf-to-jpg", "/ringtones", "/wallpapers", "/guides", "/chat"):
+        assert 'id="wr-desktop-ad"' not in site.get(path).text
+    assert site.get(route).status_code == 404
+    frame = ad_host.get(route)
+    assert frame.status_code == 200
+    assert 'format:"iframe",height:90,width:728' in frame.text
+    assert "bellnewyork.org/22/" in frame.text
+    policy = frame.headers["content-security-policy"]
+    assert policy.endswith("; sandbox allow-scripts")
+    assert "allow-popups" not in policy and "allow-top-navigation" not in policy
+    assert "allow-same-origin" not in policy
+
+    for changed in ({"enabled": False}, {"provider": "adsense"}, {"pages": ["guides"]}, {"placements": ["side"]}):
+        STORE.hset("management", "ads", {"provider": "adsterra", "enabled": True,
+                   "pages": ["home"], "placements": ["hub"], **changed})
+        assert 'id="wr-desktop-ad"' not in site.get("/").text
+        assert ad_host.get(route).status_code == 404

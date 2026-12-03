@@ -10,7 +10,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from wr_store import STORE, StoreError
 import wr_guides as WG
 import wr_manage as MG
-from wr_ads import (COMMUNITY_PAGES, NATIVE_FRAME_PATH, NativeFrameHost, direct_ad,
+from wr_ads import (COMMUNITY_PAGES, DESKTOP_FRAME_PATH, NATIVE_FRAME_PATH, NativeFrameHost,
+                    desktop_enabled, desktop_frame, direct_ad,
                     is_native_frame_host, native_embed, native_frame, native_frame_origin)
 import wr_local as LC
 
@@ -297,7 +298,7 @@ def render(key, request: Request, lang=None):
                     f"<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments)}}gtag('js',new Date());gtag('config','{ga}',{{anonymize_ip:true}});</script>")
     ads_enabled = key not in COMMUNITY_PAGES and key in MG.config()["ads"]["pages"]
     page = page.replace("</head>", "\n".join(head + ads_head(ads_enabled)) + "\n</head>", 1)
-    page = ads_body(page, request)
+    page = ads_body(page, request, key)
     return MG.inject(page), eff["noindex"]
 
 
@@ -409,12 +410,20 @@ def ads_head(on_this_page):
     return out
 
 
-def ads_body(page, request):
+def ads_body(page, request, key=""):
     ads = MG.config()["ads"]
     provider = ads["provider"]
     c, sl = adsense()
     native = provider == "adsterra" and bool(native_embed(ads["native_code"]))
     direct = direct_ad(ads["direct_url"])
+    origin = native_frame_origin(request) if request else ""
+    if key == "home" and origin and desktop_enabled(ads):
+        label = {"te": "ప్రకటన", "hi": "विज्ञापन", "ta": "விளம்பரம்"}.get(
+            (request.url.path.strip("/").split("/") or [""])[0], "Advertisement")
+        slot = (f'<aside id="wr-desktop-ad" hidden data-src="{origin}{DESKTOP_FRAME_PATH}" '
+                'style="width:min(728px,calc(100% - 32px));margin:28px auto;clear:both">'
+                f'<small>{label}</small></aside><script defer src="/desktop-ad.js?v=1"></script>')
+        page = page.replace("<footer>", slot + "<footer>", 1)
     if not ads["enabled"] or not (native or direct or (provider == "adsense" and c)):
         return page
     cfg = json.dumps({"provider": provider, "c": c if provider == "adsense" else "",
@@ -712,6 +721,12 @@ def install(app, taken_paths):
             embed = native_embed(ads["native_code"])
             if embed:
                 return native_frame(embed, isolated=is_native_frame_host(request.url.hostname))
+        return Response(status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+    @app.get(DESKTOP_FRAME_PATH, include_in_schema=False)
+    def adsterra_desktop(request: Request):
+        if is_native_frame_host(request.url.hostname) and desktop_enabled(MG.config()["ads"]):
+            return desktop_frame()
         return Response(status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     @app.get("/sitemap.xml", include_in_schema=False)

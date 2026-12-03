@@ -13,6 +13,8 @@ COMMUNITY_PAGES = {"ringtones", "wallpapers"}
 NATIVE_FRAME_HOST = "reelkit-1oi4.vercel.app"
 NATIVE_FRAME_ORIGIN = "https://" + NATIVE_FRAME_HOST
 NATIVE_FRAME_PATH = "/api/ads/native"
+DESKTOP_FRAME_PATH = "/api/ads/desktop"
+DESKTOP_KEY = "a3d63024358c4eeaeb904fbd58e87754"
 SITE_HOST = "www.waverise.in"
 SITE_HOSTS = {SITE_HOST, "waverise.in"}
 NATIVE_PATH = re.compile(r"/(?:21/([a-f0-9]{32})|([a-f0-9]{32})/invoke\.js)", re.I | re.ASCII)
@@ -124,7 +126,7 @@ class NativeFrameHost:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and is_native_frame_host(URL(scope=scope).hostname):
             method = scope["method"]
-            if scope["path"] != NATIVE_FRAME_PATH or method != "GET":
+            if scope["path"] not in {NATIVE_FRAME_PATH, DESKTOP_FRAME_PATH} or method != "GET":
                 headers = {"Cache-Control": "no-store"}
                 destination = Headers(scope=scope).get("sec-fetch-dest")
                 if method in {"GET", "HEAD"} and destination in {None, "document"}:
@@ -161,4 +163,26 @@ addEventListener('load', reportSize);
         "Content-Security-Policy": "default-src https:; script-src https: 'unsafe-inline'; style-src https: 'unsafe-inline'; "
         "img-src https: data:; font-src https: data:; worker-src 'none'; object-src 'none'; base-uri 'none'; "
         f"form-action 'none'; frame-ancestors {ancestors}; sandbox {sandbox}",
+    })
+
+
+def desktop_enabled(ads):
+    return (ads["enabled"] and ads["provider"] == "adsterra"
+            and "home" in ads["pages"] and "hub" in ads["placements"])
+
+
+def desktop_frame():
+    """Load the fixed publisher unit only inside an opaque, no-popup frame."""
+    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Advertisement</title><style>html,body{{margin:0;overflow:hidden}}</style></head>
+<body><script>window.atOptions={{key:"{DESKTOP_KEY}",format:"iframe",height:90,width:728,params:{{}}}};</script>
+<script data-cfasync="false" src="https://bellnewyork.org/22/{DESKTOP_KEY}"></script>
+</body></html>"""
+    return HTMLResponse(page, headers={
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Referrer-Policy": "strict-origin",
+        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline' https://bellnewyork.org; "
+        "style-src 'unsafe-inline'; frame-src https:; img-src https: data:; form-action 'none'; "
+        "base-uri 'none'; frame-ancestors https://www.waverise.in https://waverise.in; sandbox allow-scripts",
     })

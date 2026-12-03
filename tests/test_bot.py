@@ -174,3 +174,21 @@ def test_casual_reply_does_not_take_over_wave_rise_requests():
     assert "/photo-mb-to-kb" in technical["answer"] and technical["go"] == ["reduce"]
     isolated = c.post("/api/help", json={"q": "Chesa"}).json()
     assert "Em tinnaavu" not in isolated["answer"]
+
+
+def test_owner_can_publish_only_an_active_notice_theme():
+    owner = login()
+    c = TestClient(backend.app, base_url="https://testserver")
+    path = "/api/admin/bot"
+    command = {"q": "publish banner theme blue"}
+    assert c.post(path, json=command).status_code == 401
+    assert owner.post(path, json=command).status_code == 409
+    notice = {"enabled": True, "text": "Keep the warning", "pause_downloads": False, "start": 0, "end": 0}
+    assert owner.post("/api/admin/manage/config/announcement", json=notice).status_code == 200
+    response = owner.post(path, json=command)
+    assert "Published the blue banner theme" in response.json()["answer"]
+    assert 'background-color:#eaf3ff;color:#102a56' in c.get("/").text
+    assert c.get("/api/site-config").json()["announcement"] == notice
+    assert login("support@example.com", "support").post(path, json={"q": "publish banner theme rose"}).status_code == 403
+    assert owner.post(path, json={"q": "publish banner theme amber"}).status_code == 200
+    assert c.get("/api/site-config").json()["notice_theme"] == "amber"

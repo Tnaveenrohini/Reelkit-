@@ -323,7 +323,7 @@ def owner_reply(turns):
     if q.strip().casefold() in {"developer mode", "wavi developer", "dev mode", "డెవలపర్ మోడ్"}:
         return ("Wavi Developer: GitHub → Actions → Wavi Developer → Run workflow. "
                 "Choose Telugu chat, batch tools, or notice style. Enter one small bug or feature. "
-                "Download wavi-code-proposal to review the patch. Nothing goes live automatically.\n\n"
+                "Wavi tests the draft and returns a report; review before publishing code. For preset notice colors only, type publish banner theme blue, rose, or amber here.\n\n"
                 "https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml")
     hist = [{"me": r == "user", "t": t} for r, t in turns[:-1]]
     if casual := wr_friend.reply(q, hist):
@@ -425,13 +425,22 @@ def install(app):
 
     @app.post("/api/admin/bot", include_in_schema=False)
     async def a_bot_ask(request: Request):
-        A.require(request, True)
+        session = A.require(request, True)
         A.rate_limit("ownerbot", 60, 3600)
         j = await request.json()
         turns = [("user" if m.get("me") else "model", str(m.get("t") or "")[:2000]) for m in (j.get("hist") or [])[-10:] if isinstance(m, dict)]
         q = str(j.get("q") or "").strip()[:2000]
         if not q:
             raise HTTPException(400, "Type a question.")
+        theme = re.fullmatch(r"publish banner theme (amber|blue|rose)", q, re.I)
+        if theme:
+            if session["role"] != "owner":
+                raise HTTPException(403, "Only the owner can publish a notice color.")
+            A.need_store()
+            import wr_manage as M
+            name = await run_in_threadpool(M.publish_notice_theme, theme[1].lower(), session["email"])
+            await run_in_threadpool(A.audit, request, session["email"], "notice_theme_changed", {"theme": name})
+            return A.admin_json({"answer": f"Contrast check passed. Published the {name} banner theme. Refresh a public page to see it."})
         try:
             text = await run_in_threadpool(owner_reply, turns + [("user", q)])
         except BotOff:

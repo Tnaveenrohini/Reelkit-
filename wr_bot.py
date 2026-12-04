@@ -405,7 +405,9 @@ async def client_error(request: Request):
 
 def install(app):
     import wr_admin as A
+    import wr_dev_jobs
 
+    wr_dev_jobs.install(app, A)
     app.add_middleware(ErrorNotes)
     app.include_router(R)
 

@@ -38,6 +38,16 @@ casual replies while keeping its existing site-management features.
 This is light small talk and WaveRise tool help, not general-purpose ChatGPT.
 It does not connect to anyone's private ChatGPT account or copy ChatGPT memory.
 
+## Start a coding job from WaveRise Admin
+
+Once connected: **WaveRise Admin → Wavi → Ask Wavi to code**. Enter one bug fix or feature, then press the button. Choose an Area if Wavi cannot identify it. Check the status in WaveRise and open the linked GitHub run to download the artifact. Only the task and chosen area go to GitHub; do not enter private data in this public workflow. The chat, errors, and contact inbox are never attached.
+
+One-time owner setup:
+
+1. Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) under the repository owner's GitHub account. Set an expiration and choose **Only select repositories → Reelkit-**. Set **Repository permissions → Actions → Read and write**. Leave Contents and other optional permissions off. This permission applies to Actions in that one repository; WaveRise uses it only to submit and check its own workflow.
+2. In your WaveRise Vercel project's **Settings → Environment Variables**, add **WAVI_GITHUB_ACTIONS_TOKEN** as a **Production Secret** and redeploy. Paste the token only in Vercel, not in chat, GitHub code, or the WaveRise form. The existing shared Upstash store must be connected.
+3. Sign in to WaveRise as Owner, open **Wavi**, and send a harmless test task. The first successful run verifies the connection. Review code changes before publishing. Revoke the token in GitHub and remove it from Vercel if you no longer need this feature.
+
 ## Wavi Developer: draft a bug fix or feature from your phone
 
 1. Sign in to GitHub as the repository owner. Open **Actions → Wavi Developer → Run workflow**. Use the `main` branch.

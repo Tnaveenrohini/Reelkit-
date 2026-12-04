@@ -98,6 +98,7 @@ class PublicBodyLimits:
         "/api/info": 16 * 1024,
         "/help": 64 * 1024,
         "/api/help": 64 * 1024,
+        "/api/admin/bot/developer": 8 * 1024,
         "/api/batches": 256 * 1024,
         "/api/contact": 8000,
         "/api/err": 8 * 1024,

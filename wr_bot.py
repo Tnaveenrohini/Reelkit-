@@ -312,8 +312,10 @@ def owner_reply(turns):
     q = next((t for r, t in reversed(turns) if r == "user"), "")
     if q.strip().casefold() in {"developer mode", "wavi developer", "dev mode", "డెవలపర్ మోడ్"}:
         return ("Wavi Developer: GitHub → Actions → Wavi Developer → Run workflow. "
-                "Choose Telugu chat, batch tools, or notice style. Enter one small bug or feature. "
-                "Wavi tests the draft and returns a report; review before publishing code. For preset notice colors only, type publish banner theme blue, rose, or amber here.\n\n"
+                "Choose Telugu chat, batch tools, notice style, Creator tools, Reel preview, or Guides. "
+                "Describe one bug or feature and the expected behavior. Wavi can draft related changes "
+                "across files, runs the relevant tests, and returns a code proposal and a manual check. "
+                "Review it before publishing. For preset notice colors only, type publish banner theme blue, rose, or amber here.\n\n"
                 "https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml")
     hist = [{"me": r == "user", "t": t} for r, t in turns[:-1]]
     if casual := wr_friend.reply(q, hist):

@@ -31,6 +31,10 @@ SECTIONS.bot=async()=>{
     d?mdBox(d.text):h('p',{class:'muted'},'A report is written every morning after the daily site check. You can also write one now.'),
     st.ai?mb(d?'Write a fresh report':'Write the report now',async()=>{const r=await api('/api/admin/bot/daily',{});paintDaily(r.daily)},'ghost'):null));
   paintDaily(st.daily);out.append(daily);
+  out.append(card(h('h2',{},'Wavi Developer'),
+    h('p',{},'Ask for one bug fix or feature. Wavi drafts the code and runs the relevant tests, then gives you a proposal to review before publishing.'),
+    h('p',{class:'muted small'},'Areas: Telugu chat, batch downloads, notice styles, creator tools, Reel Safe Zone and Guides. Keep private details out of the public task.'),
+    h('a',{class:'btn',href:'https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml',target:'_blank',rel:'noopener'},'Open Wavi Developer on GitHub')));
   if(st.open_problems)out.append(h('p',{class:'note bad'},`${st.open_problems} problem(s) noted in the last 24 hours. `,h('a',{href:'#errors'},'Open the error log')));
   let hist=botHist();
   const log=h('div',{class:'botlog'});

@@ -9,7 +9,7 @@ git archive HEAD | tar -x -C "$work/source"
 chmod 755 "$work" "$work/source"
 git -C "$work/source" apply "$PWD/wavi-proposal/proposal.patch"
 case "${WAVI_AREA:?}" in
-  telugu-chat)
+  telugu-chat|guide-content)
     cp requirements.txt "$work/image/"
     cat >"$work/image/Dockerfile" <<'DOCKER'
 FROM python:3.12-slim-bookworm
@@ -17,9 +17,13 @@ COPY requirements.txt /tmp/requirements.txt
 RUN python -m pip install --no-cache-dir -r /tmp/requirements.txt pytest
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/project HOME=/tmp
 DOCKER
-    command=(python -m pytest -p no:cacheprovider -q tests/test_bot.py)
+    if [[ "$WAVI_AREA" == "guide-content" ]]; then
+      command=(python -m pytest -p no:cacheprovider -q tests/test_public_audit.py tests/test_seo_lang.py tests/test_admin_manage.py)
+    else
+      command=(python -m pytest -p no:cacheprovider -q tests/test_bot.py tests/test_bot_protection.py)
+    fi
     ;;
-  batch-tools|notice-style)
+  batch-tools|notice-style|creator-tools|reel-preview)
     cp tests/package.json tests/package-lock.json "$work/image/"
     cat >"$work/image/Dockerfile" <<'DOCKER'
 FROM node:24-bookworm-slim
@@ -28,7 +32,11 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
 ENV NODE_PATH=/tooling/node_modules HOME=/tmp
 DOCKER
-    command=(node --test tests/admin-ui.test.cjs tests/creator-core.test.cjs tests/creator-ui.test.cjs)
+    if [[ "$WAVI_AREA" == "reel-preview" ]]; then
+      command=(node --test tests/reel-safe-zone.test.cjs tests/creator-ui.test.cjs)
+    else
+      command=(node --test tests/admin-ui.test.cjs tests/creator-core.test.cjs tests/creator-ui.test.cjs tests/desktop-ad.test.cjs)
+    fi
     ;;
   *) echo "Unsupported test area."; exit 1 ;;
 esac

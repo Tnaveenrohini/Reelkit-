@@ -66,6 +66,7 @@ except Exception:
     GUIDE = {}
 DOWNLOADERS = ("video", "photo", "reels", "carousel", "facebook", "x")
 ADS_PAGES = ("home", "reduce", "passport", "signature", "namedate", "topdf", "pdfkb", "mergepdf", "pdfjpg", "daily", "festival", "bgremove")   # never the pages that save from a link
+ADS_VERIFICATION_CLIENT = "ca-pub-1656777927728387"  # public ID for site verification; does not activate ads
 ADS_CLIENT_RX, ADS_SLOT_RX = re.compile(r"^ca-pub-\d{10,20}$"), re.compile(r"^\d{6,14}$")
 
 
@@ -404,10 +405,9 @@ def body_for(page, key):
 
 def ads_head(on_this_page):
     c, _ = adsense()
-    if not c:
-        return []
-    out = [f'<meta name="google-adsense-account" content="{esc(c)}">']        # lets AdSense verify the site on every page
-    if on_this_page and MG.config()["ads"]["provider"] == "adsense":
+    verification_client = c or ADS_VERIFICATION_CLIENT
+    out = [f'<meta name="google-adsense-account" content="{esc(verification_client)}">']
+    if c and on_this_page and MG.config()["ads"]["provider"] == "adsense":
         out.append(f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(c)}" crossorigin="anonymous"></script>')
     return out
 

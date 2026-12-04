@@ -138,3 +138,13 @@ input[type=file]{max-width:100%;color:var(--mute);font:inherit;font-size:14px}
 input[type=file]::file-selector-button{min-height:42px;margin-right:12px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-weight:800;cursor:pointer}
 input[type=file]::file-selector-button:hover{border-color:var(--gold)}
 .sec .row:not(:first-child){margin-top:12px}
+
+/* Wavi Developer: live steps flow vertically on narrow admin screens. */
+.wavi-live{margin:12px 0 16px}
+.wavi-live[hidden]{display:none}
+.wavi-live h3{margin:0 0 8px;font-size:1rem}
+.wavi-steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.wavi-step{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;padding:8px 10px}
+.wavi-step[aria-current=step]{border-color:currentColor}
+.wavi-step-name{display:flex;align-items:center;gap:8px;font-weight:600}
+.wavi-step-number{font-size:.85em;min-width:1.5em;opacity:.8}

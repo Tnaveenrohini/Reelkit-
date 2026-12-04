@@ -40,7 +40,7 @@ It does not connect to anyone's private ChatGPT account or copy ChatGPT memory.
 
 ## Start a coding job from WaveRise Admin
 
-Once connected: **WaveRise Admin → Wavi → Ask Wavi to code**. Enter one bug fix or feature, then press the button. Choose an Area if Wavi cannot identify it. Check the status in WaveRise and open the linked GitHub run to download the artifact. Only the task and chosen area go to GitHub; do not enter private data in this public workflow. The chat, errors, and contact inbox are never attached.
+Once connected: **WaveRise Admin → Wavi → Ask Wavi to code**. Enter one bug fix or feature, then press the button. Choose an Area if Wavi cannot identify it. Watch the model, code, test, and draft steps in WaveRise. Status updates every 12 seconds while the panel is open. Open the linked GitHub run to download the artifact after tests pass. Only the task and chosen area go to GitHub; do not enter private data in this public workflow. The chat, errors, and contact inbox are never attached.
 
 One-time owner setup:
 

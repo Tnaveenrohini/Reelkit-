@@ -113,22 +113,73 @@ def test_reply_draft_for_contact_message(monkeypatch):
     assert row["draft"] == "edited" and row["replied"] and row["read"]
 
 
-def test_visitor_chat_talks_like_a_person(monkeypatch):
+def test_visitor_chat_stays_local_without_consent(monkeypatch):
     c = TestClient(backend.app, base_url="https://testserver")
+    monkeypatch.setenv("GEMINI_API_KEY", "admin-only")
+    fake = FakeGemini([])
+    monkeypatch.setattr(B.httpx, "post", fake)
     own = c.post("/api/help", json={"q": "photo size ela taggali", "lang": "en"}).json()
     assert "/photo-mb-to-kb" in own["answer"] and "andi" in own["answer"] and own["go"] == ["reduce"]
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    fake = FakeGemini([(200, "Sure! Open [Photo MB to KB](/photo-mb-to-kb) and pick 50 KB.")])
-    monkeypatch.setattr(B.httpx, "post", fake)
-    j = c.post("/api/help", json={"q": "photo size ela taggali", "lang": "te", "hist": []}).json()
-    assert j["answer"].startswith("Sure!")
-    sysmsg = fake.calls[0]["body"]["systemInstruction"]["parts"][0]["text"]
-    assert "English letters" in sysmsg and "Photo Editor" in sysmsg
-    # quota used up on every model: the visitor gets the normal fallback, and the problem is noted
-    monkeypatch.setattr(B.httpx, "post", FakeGemini([(429, "quota")] * 10))
-    fallback = c.post("/api/help", json={"q": "is it free?"}).json()
-    assert "free" in fallback["answer"].lower()                        # our own brain answered instead
-    assert any(r["source"] == "ai" for r in B.errors())
+    assert c.get("/api/help").json() == {"ai": True, "cloud": False}
+    assert not fake.calls
+
+
+def test_optional_wavi_ai_only_after_consent_and_uses_separate_history(monkeypatch):
+    import wr_wavi
+
+    c = TestClient(backend.app)
+    for name, value in {"WAVI_AI_ENABLED": "1", "WAVI_OPENAI_API_KEY": "test-key",
+                        "WAVI_OPENAI_MODEL": "test-model", "WAVI_AI_DAILY_LIMIT": "1"}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(STORE, "kind", "upstash")  # exercise real reservation logic with in-memory Redis stand-in
+    calls = []
+    def fake(url, **kwargs):
+        calls.append((url, kwargs))
+        payload = {"status": "completed", "output": [{"type": "message", "content": [
+            {"type": "output_text", "text": "Sare! [Contact](/contact) [Not allowed](/admin)"}]}]}
+        return httpx.Response(200, json=payload, request=httpx.Request("POST", url))
+    monkeypatch.setattr(wr_wavi.httpx, "post", fake)
+    assert c.get("/api/help").json()["cloud"] is True
+    assert c.post("/api/help", json={"q": "Tell me a secret"}).json()["answer"].endswith("hearts!")
+    assert c.post("/api/help", json={"q": "Tell me a secret", "ai_consent": "true"}).status_code == 422
+    assert not calls
+    q = {"q": "Any tips?", "ai_consent": True, "hist": [{"t": "Do not send this"}],
+         "ai_history": [{"t":"Tell me about tea", "me":1},{"t":"Which kind?"}]}
+    reply = c.post("/api/help", json=q).json()
+    assert reply["cloud"] and reply["answer"] == "Sare! [Contact](/contact) Not allowed"
+    url, sent = calls[0]
+    assert url == "https://api.openai.com/v1/responses"
+    assert sent["headers"] == {"Authorization":"Bearer test-key"} and not sent["follow_redirects"]
+    assert sent["json"]["store"] is False and "Do not send this" not in str(sent)
+    assert sent["json"]["input"] == [{"role":"user","content":"Tell me about tea"},
+                                      {"role":"assistant","content":"Which kind?"},
+                                      {"role":"user","content":"Any tips?"}]
+    assert "cloud" not in c.post("/api/help", json=q).json()  # strict daily budget
+    assert len(calls) == 1
+
+
+def test_optional_wavi_falls_back_without_shared_limits_or_provider(monkeypatch):
+    import wr_wavi
+    from wr_store import StoreError
+
+    monkeypatch.setenv("WAVI_AI_ENABLED", "1")
+    monkeypatch.setenv("WAVI_OPENAI_API_KEY", "test")
+    monkeypatch.setenv("WAVI_OPENAI_MODEL", "test-model")
+    monkeypatch.setenv("WAVI_AI_DAILY_LIMIT", "100")
+    c = TestClient(backend.app)
+    body = {"q": "Oka secret cheppu", "ai_consent": True}
+    assert c.get("/api/help").json()["cloud"] is False
+    assert "moodu gundelu" in c.post("/api/help", json=body).json()["answer"]
+    monkeypatch.setattr(STORE, "kind", "upstash")
+    def fail_network(*args, **kwargs):
+        raise httpx.ReadTimeout("test")
+    monkeypatch.setattr(wr_wavi.httpx, "post", fail_network)
+    assert "moodu gundelu" in c.post("/api/help", json=body).json()["answer"]
+    def fail_db(*args):
+        raise StoreError("test")
+    monkeypatch.setattr(STORE, "cmd", fail_db)
+    monkeypatch.setattr(wr_wavi.httpx, "post", lambda *a, **k: pytest.fail("must not call OpenAI"))
+    assert "moodu gundelu" in c.post("/api/help", json=body).json()["answer"]
 
 
 def test_support_role_sees_errors_but_not_owner_assistant():

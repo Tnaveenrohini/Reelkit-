@@ -50,6 +50,21 @@ _TURNS = {
         "tel": "Parledu 😊",
         "en": "Anytime 😊",
     },
+    "joke": {
+        "te": "ఫోన్‌కి సెలవు కావాలట. ఎందుకో తెలుసా? రోజంతా యాప్‌లను మోస్తోందట! 😄",
+        "tel": "Phone ki selavu kaavalata. Enduko telusa? Rojantha app-lanni mosthondanta! 😄",
+        "en": "My phone asked for a day off. Turns out it was tired of carrying all those apps. 😄",
+    },
+    "secret": {
+        "te": "ఒక సరదా రహస్యం 🤫 ఆక్టోపస్‌కి మూడు గుండెలు ఉంటాయి!",
+        "tel": "Oka sarada rahasyam 🤫 Octopus ki moodu gundelu untayi!",
+        "en": "A little secret 🤫 An octopus has three hearts!",
+    },
+    "longday": {
+        "te": "పని అయిపోయిందా? కాసేపు కూర్చో, నీళ్లు తాగు. ఇవాళ రోజు ఎలా గడిచింది?",
+        "tel": "Pani aipoyindaa? Kaasepu koorcho, neellu thaagu. Ivvala roju ela gadichindi?",
+        "en": "Done with work? Take a breath and get a glass of water. How did today go?",
+    },
     "identity": {
         "te": "నా పేరు Wavi. నేను WaveRiseలోని చాట్ అసిస్టెంట్‌ని. మనం సరదాగా మాట్లాడుకోవచ్చు, సైట్ టూల్స్ వాడటంలోనూ సాయం చేస్తా.",
         "tel": "Naa peru Wavi. Nenu WaveRise chat assistant ni. Saradaaga maatlaadukovachu, site tools vaadatamlo kuda help chestaa.",
@@ -67,6 +82,9 @@ _PHRASES = {
               "alasipoyanu|baaga alasipoyanu|chala alasipoyanu|chaala alasipoyaanu",
               "i am tired|i m tired|i am exhausted"),
     "thanks": ("థాంక్స్|థాంక్యూ", "thanks andi|tq andi", "thanks|thank you|thx|tq"),
+    "joke": ("ఒక జోక్ చెప్పు|జోక్ చెప్పు", "oka joke cheppu|joke cheppu", "tell me a joke"),
+    "secret": ("ఒక రహస్యం చెప్పు|ఒక సీక్రెట్ చెప్పు", "oka secret cheppu|oka rahasyam cheppu", "tell me a secret"),
+    "longday": ("డ్యూటీ అయిపోయింది|పని అయిపోయింది", "duty aipoyindi|duty ayyindi|duty ayyindhi|pani aipoyindi", "i finished work|just got home from work"),
     "identity": ("నీ పేరు ఏంటి|నీ పేరేంటి|నువ్వు ఎవరు|నువ్వు మనిషివా",
                  "nee peru enti|nee peru emiti|nuvvu evaru|nuvvu manishiva",
                  "who are you|what is your name|are you human|are you a bot"),

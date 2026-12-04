@@ -67,8 +67,10 @@ def _local_retry(keys, rules, now):
         return 0
 
 
-def check_rate_limits(*limits):
+def check_rate_limits(*limits, require_shared=False):
     """Reserve all budgets for one request, or return the longest wait if any is full."""
+    if require_shared and STORE.kind != "upstash":
+        raise StoreError("Shared rate limiter is required")
     now = time.time()
     keys, rules = [], []
     for bucket, limit, window in limits:
@@ -78,6 +80,8 @@ def check_rate_limits(*limits):
     try:
         retry = int(STORE.cmd("EVAL", RATE_LIMIT, len(keys), *keys, *(arg for rule in rules for arg in rule)))
     except StoreError:
+        if require_shared:
+            raise
         retry = _local_retry(keys, rules, now)
     if retry:
         raise HTTPException(429, "Too many requests. Wait a moment and try again.",

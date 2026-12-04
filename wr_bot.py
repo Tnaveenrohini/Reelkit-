@@ -231,7 +231,7 @@ MORE THAT IS NEW ON WAVERISE:
 - Ringtones (/ringtones) and Wallpapers (/wallpapers): free downloads shared by the community. People can sign in
   (email + password, or Google) to upload their own, like, follow and share. Uploads are checked by the community: wrong
   uploads can be reported.
-- WaveRise Chat (/chat): paste a link or ask anything; the search box at the top of every page finds any tool.
+- WaveRise Chat (/chat): paste a public link or ask for help; the search box at the top of every page finds any tool.
 """
 
 
@@ -243,16 +243,6 @@ def visitor_system(lang):
 def visitor_reply(q, hist, lang):
     if casual := wr_friend.reply(q, hist, lang):
         return casual, []
-    turns = []
-    for m in (hist or [])[-8:]:
-        if isinstance(m, dict) and m.get("t"):
-            turns.append(("user" if m.get("me") else "model", str(m["t"])[:700]))
-    turns.append(("user", q))
-    if ai_key():                                   # optional: Gemini, when a key was added
-        try:
-            return gemini(visitor_system(lang), turns, temperature=0.75, max_tokens=500, where="visitor chat")[:1500], []
-        except (BotOff, BotBusy):
-            pass
     import wr_brain
     return wr_brain.visitor(q, hist, lang)       # WaveRise's own brain: no key needed
 

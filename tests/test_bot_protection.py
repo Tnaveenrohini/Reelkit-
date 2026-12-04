@@ -102,7 +102,7 @@ def test_chat_daily_budget_is_shared_across_visitors(monkeypatch):
     response = another.post("/api/help", json={"q": "Can you help me?"})
     assert response.status_code == 429
     assert response.json() == {"ai": True, "answer": None, "busy": True}
-    assert another.get("/api/help").json() == {"ai": True}
+    assert another.get("/api/help").json()["ai"] is True
 
 
 def test_oversized_payloads_are_rejected_with_or_without_content_length():

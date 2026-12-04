@@ -21,6 +21,66 @@ const setupNote=()=>card(h('h2',{},'Switch on the assistant (free)'),
     h('li',{},'Deployments → newest → ⋯ → ',h('b',{},'Redeploy'),'. The visitor chat, this page and reply drafts then work.')),
   h('p',{class:'muted small'},'The error log below works without the key.'));
 
+const developerCard=()=>{
+  const endpoint='/api/admin/bot/developer';
+  const github='https://github.com/Tnaveenrohini/Reelkit-/actions';
+  const link=(url,text,cls='')=>h('a',{class:cls,href:url,target:'_blank',rel:'noopener noreferrer'},text);
+  const boxes=[['auto','Auto-detect'],['creator-tools','Creator tools'],['reel-preview','Reel Safe Zone'],
+    ['guide-content','Guides'],['notice-style','Notice styles'],['telugu-chat','Telugu chat'],['batch-tools','Batch links']];
+  const field=h('textarea',{id:'wavi-dev-task',rows:3,minlength:12,maxlength:1200,required:true,
+    placeholder:'Example: Reel Safe Zone lo Reset button phone lo easy ga kanipinchela cheyyi.'});
+  const area=h('select',{id:'wavi-dev-area'},...boxes.map(([v,t])=>h('option',{value:v},t)));
+  const btn=h('button',{class:'btn',type:'submit',disabled:true},'Ask Wavi to code');
+  const check=h('button',{class:'btn ghost',type:'button'},'Check status');
+  const status=h('div',{class:'note',role:'status','aria-live':'polite'});
+  const error=h('p',{class:'note bad',role:'alert',hidden:true});
+  const form=h('form',{class:'stack',style:'display:grid;gap:8px;margin-bottom:8px','aria-describedby':'wavi-dev-privacy'},h('label',{for:'wavi-dev-task'},'What should Wavi build or fix?'),field,
+    h('label',{for:'wavi-dev-area'},'Area'),area,h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},btn,check));
+  let connected=false,active=false,sending=false,refreshing=false,timer;
+  const panel=card(h('h2',{},'Wavi Developer'),
+    h('p',{},'Tell Wavi what to change. It starts a coding job, runs tests and returns a draft for review. Nothing is published automatically.'),
+    h('p',{id:'wavi-dev-privacy',class:'muted small'},'Only the coding request goes to a public GitHub workflow. Do not include passwords, phone numbers, private links or customer data.'),
+    form,error,status,link(github+'/workflows/wavi-developer.yml','All coding runs on GitHub'));
+  const names={queued:'Queued on GitHub',running:'Wavi is writing or testing the code',
+    passed:'Tests passed. Open GitHub and download wavi-code-proposal for review.',
+    failed:'The run did not pass. Check the details before using any draft.',
+    unknown:'GitHub did not confirm whether a run was created. Check GitHub before retrying.',
+    'status-unavailable':'GitHub status is temporarily unavailable. Check the run before retrying.'};
+  function display(job) {
+    active=!!job&&['queued','running','unknown','status-unavailable'].includes(job.state);
+    btn.disabled=!connected||active||sending;
+    if(!connected)status.replaceChildren(h('p',{},'One-time GitHub setup needed before Wavi can run jobs here.'),
+      link('https://github.com/Tnaveenrohini/Reelkit-/blob/main/ASSISTANT-SETUP.md#start-a-coding-job-from-waverise-admin','See secure setup steps'));
+    else if(!job)status.textContent='Ready. Give Wavi one bug or feature.';
+    else{
+      const safe=typeof job.url==='string'&&(job.url===github+'/workflows/wavi-developer.yml'||
+        /^https:\/\/github\.com\/Tnaveenrohini\/Reelkit-\/actions\/runs\/\d+$/.test(job.url));
+      status.replaceChildren(h('p',{},names[job.state]||'Check the latest run on GitHub.'),safe?link(job.url,'Open coding run'):null);
+    }
+  }
+  async function refresh(){
+    if(refreshing||sending)return;
+    refreshing=true;clearTimeout(timer);
+    try{const r=await api(endpoint);connected=r.connected===true;display(r.job)}
+    catch(e){error.textContent=e.message;error.hidden=false}
+    finally{
+      refreshing=false;
+      if(panel.isConnected&&active)timer=setTimeout(refresh,12000);
+    }
+  }
+  check.addEventListener('click',()=>{error.hidden=true;refresh()});
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();if(!connected||active||sending)return;
+    sending=true;btn.disabled=true;error.hidden=true;
+    try{const r=await api(endpoint,{task:field.value.trim(),area:area.value});display(r.job);if(r.job.id)field.value=''}
+    catch(e){error.textContent=e.message;error.hidden=false}
+    finally{sending=false;btn.disabled=!connected||active;if(panel.isConnected&&active)timer=setTimeout(refresh,12000)}
+  });
+  status.textContent='Checking the GitHub connection…';
+  refresh();
+  return panel;
+};
+
 SECTIONS.bot=async()=>{
   const st=await api('/api/admin/bot');
   const out=sec('Wavi','Your WaveRise assistant while you are away. It reads the error log, messages, downloads and the daily site check, and tells you what matters. Ask in Telugu (English letters are fine) or English.');
@@ -31,10 +91,7 @@ SECTIONS.bot=async()=>{
     d?mdBox(d.text):h('p',{class:'muted'},'A report is written every morning after the daily site check. You can also write one now.'),
     st.ai?mb(d?'Write a fresh report':'Write the report now',async()=>{const r=await api('/api/admin/bot/daily',{});paintDaily(r.daily)},'ghost'):null));
   paintDaily(st.daily);out.append(daily);
-  out.append(card(h('h2',{},'Wavi Developer'),
-    h('p',{},'Ask for one bug fix or feature. Wavi drafts the code and runs the relevant tests, then gives you a proposal to review before publishing.'),
-    h('p',{class:'muted small'},'Areas: Telugu chat, batch downloads, notice styles, creator tools, Reel Safe Zone and Guides. Keep private details out of the public task.'),
-    h('a',{class:'btn',href:'https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-developer.yml',target:'_blank',rel:'noopener'},'Open Wavi Developer on GitHub')));
+  out.append(developerCard());
   if(st.open_problems)out.append(h('p',{class:'note bad'},`${st.open_problems} problem(s) noted in the last 24 hours. `,h('a',{href:'#errors'},'Open the error log')));
   let hist=botHist();
   const log=h('div',{class:'botlog'});

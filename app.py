@@ -12,7 +12,8 @@ import yt_dlp
 from fastapi import APIRouter, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool
+import wr_wavi
 from wr_limits import PublicBodyLimits, check_rate_limits, client_key
 
 IG_URL = re.compile(r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv)/", re.I)
@@ -1525,7 +1526,9 @@ wr_seo.install(app, {getattr(r, "path", "") for r in r_.routes})
 class HelpReq(BaseModel):
     q: str
     lang: str = "en"
-    hist: list = []
+    hist: list = Field(default_factory=list)
+    ai_consent: StrictBool = False
+    ai_history: list = Field(default_factory=list, max_length=4)
 
 
 HELP_FACTS = """You are "WaveRise Help", the support assistant of WaveRise (waverise.in), a free website made in India.
@@ -1556,7 +1559,7 @@ HELP_PER_IP, HELP_WINDOW, HELP_PER_DAY = 40, 600, int(os.getenv("HELP_DAILY_LIMI
 
 @r_.get("/help")
 def help_status():
-    return {"ai": True}                     # WaveRise's own assistant always answers; Gemini is optional
+    return JSONResponse({"ai": True, "cloud": bool(wr_wavi.settings())}, headers={"Cache-Control": "no-store"})
 
 
 @r_.post("/help")
@@ -1571,11 +1574,24 @@ def help_ask(b: HelpReq, request: Request):
     except HTTPException as exc:
         return JSONResponse({"ai": True, "answer": None, "busy": True}, status_code=exc.status_code, headers=exc.headers)
     try:
+        if b.ai_consent:
+            prompt = wr_bot.visitor_system(b.lang).replace(
+                "Answer only questions about WaveRise and how to use it.",
+                "Answer questions about WaveRise and how to use it.") + (
+                "\nYou can also help with everyday conversation, learning and creative ideas, in the visitor's language. "
+                "Keep WaveRise facts accurate. You do not browse, run code, or make site changes. "
+                "Do not ask for or repeat sensitive personal information. For current news, say you cannot verify it."
+            )
+            reply = wr_wavi.answer(q, b.ai_history, prompt, visitor)
+            if reply:
+                return JSONResponse({"ai": True, "answer": reply, "go": [], "cloud": True},
+                                    headers={"Cache-Control": "no-store"})
         answer, go = wr_bot.visitor_reply(q, b.hist, b.lang)
     except Exception as e:                    # never leave the visitor without a reply
         wr_bot.note("server", "/api/help", f"{type(e).__name__}: {e}", "", 500)
         return {"ai": True, "answer": None}
-    return {"ai": True, "answer": answer, "go": [k for k in (go or []) if isinstance(k, str)][:3]}
+    return JSONResponse({"ai": True, "answer": answer, "go": [k for k in (go or []) if isinstance(k, str)][:3]},
+                        headers={"Cache-Control": "no-store"})
 
 
 @r_.get("/health")

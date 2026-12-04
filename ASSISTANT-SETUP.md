@@ -16,9 +16,16 @@ It understands English, Telugu, Hindi and Tamil (in their own script or typed in
 from the site itself: the help answers, every tool's steps and FAQ, and the tool list. When you add a tool's
 steps or FAQ in the Guide editor, the assistant knows them too.
 
-Optional: if you ever add a Google Gemini key as `GEMINI_API_KEY` in Vercel, free-form questions are answered
-by Gemini, and WaveRise's own assistant takes over whenever Gemini is busy.
+## Optional visitor AI
 
+The built-in Wavi works independent of any ChatGPT subscription and stays available without a model provider. For more open-ended replies, a site owner can separately enable the OpenAI API. It is metered separately from ChatGPT. Never paste an API key into chat, a browser script or a GitHub commit.
+
+1. Confirm the site's shared Upstash Redis is configured.
+2. Create a dedicated OpenAI API project/key for this site. Set provider billing alerts; the site budget below caps requests, not rupees.
+3. In Vercel's **production** Environment Variables, add `WAVI_OPENAI_API_KEY` (mark it sensitive), `WAVI_OPENAI_MODEL` (a Responses-compatible text model available to the project), `WAVI_AI_ENABLED=1`, and optionally `WAVI_AI_DAILY_LIMIT=100` (1–500 requests per UTC day; and 8/hour per visitor network). Then redeploy.
+4. Visit `/chat`. The visitor must opt in before sending any message to OpenAI. Check a real reply. Turn the feature off with `WAVI_AI_ENABLED=0` and redeploy if needed.
+
+AI mode receives only new text and the latest few AI turns, with API response storage set to false. No Contact inbox, admin records or private ChatGPT history is linked to this integration. The built-in chat remains available on quota, network or database errors. Optional `GEMINI_API_KEY` remains an admin-only integration, separate from this visitor chat setup.
 
 ## Friendly Telugu chat
 

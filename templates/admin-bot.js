@@ -34,28 +34,56 @@ const developerCard=()=>{
   const check=h('button',{class:'btn ghost',type:'button'},'Check status');
   const status=h('div',{class:'note',role:'status','aria-live':'polite'});
   const error=h('p',{class:'note bad',role:'alert',hidden:true});
+  const live=h('div',{class:'wavi-live',hidden:true});
+  const phases=[['prepare','Prepare the coding model'],['code','Write the code draft'],['test','Run automated tests'],['draft','Package the draft']];
+  const progressTxt={waiting:'Waiting',running:'In progress',passed:'Done',failed:'Failed',
+    skipped:'Skipped',stopped:'Stopped',unavailable:'Not reported'};
+  const progressCss={waiting:'',running:'warn',passed:'ok',failed:'bad',skipped:'',stopped:'warn',unavailable:''};
+  const stepList=h('ol',{class:'wavi-steps','aria-label':'Live coding stages'});
+  const stamp=h('p',{class:'muted small'});
+  live.append(h('h3',{},'Live coding progress'),stepList,stamp);
   const form=h('form',{class:'stack',style:'display:grid;gap:8px;margin-bottom:8px','aria-describedby':'wavi-dev-privacy'},h('label',{for:'wavi-dev-task'},'What should Wavi build or fix?'),field,
     h('label',{for:'wavi-dev-area'},'Area'),area,h('div',{class:'row',style:'gap:8px;flex-wrap:wrap'},btn,check));
-  let connected=false,active=false,sending=false,refreshing=false,timer;
+  let connected=false,active=false,sending=false,refreshing=false,timer,announcement="";
   const panel=card(h('h2',{},'Wavi Developer'),
     h('p',{},'Tell Wavi what to change. It starts a coding job, runs tests and returns a draft for review. Nothing is published automatically.'),
     h('p',{id:'wavi-dev-privacy',class:'muted small'},'Only the coding request goes to a public GitHub workflow. Do not include passwords, phone numbers, private links or customer data.'),
-    form,error,status,link(github+'/workflows/wavi-developer.yml','All coding runs on GitHub'));
+    form,error,status,live,link(github+'/workflows/wavi-developer.yml','All coding runs on GitHub'));
   const names={queued:'Queued on GitHub',running:'Wavi is writing or testing the code',
     passed:'Tests passed. Open GitHub and download wavi-code-proposal for review.',
-    failed:'The run did not pass. Check the details before using any draft.',
+    failed:'The run did not pass. Check the stage below before using any draft.',
+    stopped:'GitHub stopped or skipped this run. No draft was published.',
     unknown:'GitHub did not confirm whether a run was created. Check GitHub before retrying.',
     'status-unavailable':'GitHub status is temporarily unavailable. Check the run before retrying.'};
   function display(job) {
-    active=!!job&&['queued','running','unknown','status-unavailable'].includes(job.state);
+    const now=Math.floor(Date.now()/1000);
+    active=!!job&&(['queued','running'].includes(job.state)||
+      (['unknown','status-unavailable'].includes(job.state)&&now-Number(job.at||now)<1200));
     btn.disabled=!connected||active||sending;
+    live.hidden=!connected||!job;
     if(!connected)status.replaceChildren(h('p',{},'One-time GitHub setup needed before Wavi can run jobs here.'),
       link('https://github.com/Tnaveenrohini/Reelkit-/blob/main/ASSISTANT-SETUP.md#start-a-coding-job-from-waverise-admin','See secure setup steps'));
-    else if(!job)status.textContent='Ready. Give Wavi one bug or feature.';
+    else if(!job){status.textContent='Ready. Give Wavi one bug or feature.';announcement=''}
     else{
       const safe=typeof job.url==='string'&&(job.url===github+'/workflows/wavi-developer.yml'||
         /^https:\/\/github\.com\/Tnaveenrohini\/Reelkit-\/actions\/runs\/\d+$/.test(job.url));
-      status.replaceChildren(h('p',{},names[job.state]||'Check the latest run on GitHub.'),safe?link(job.url,'Open coding run'):null);
+      const current=phases.find(([id])=>job.progress?.[id]==='running')?.[1]||'';
+      const message=job.state==='running'&&current?current+'…':names[job.state]||'Check the latest run on GitHub.';
+      const next=[job.id,job.state,current,job.url].join('|');
+      if(next!==announcement){
+        status.replaceChildren(h('p',{},message),safe?link(job.url,job.state==='passed'?'Open run and download the draft':'Open coding run'):null);
+        announcement=next;
+      }
+      stepList.replaceChildren(...phases.map(([id,name],i)=>{
+        const reported=job.progress?.[id];
+        const state=Object.hasOwn(progressTxt,reported)?reported:job.state==='queued'?'waiting':'unavailable';
+        return h('li',{class:'wavi-step',...(state==='running'?{'aria-current':'step'}:{})},
+          h('span',{class:'wavi-step-name'},h('span',{class:'wavi-step-number','aria-hidden':'true'},i+1),name),
+          tag(progressTxt[state],progressCss[state]));
+      }));
+      stamp.textContent=(job.checked_at?'Last checked '+when(job.checked_at)+'. ':'')+
+        (active?'Refreshes automatically every 12 seconds while this panel is open.':
+          'Status comes from GitHub. Drafts are not published automatically.');
     }
   }
   async function refresh(){

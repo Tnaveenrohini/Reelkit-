@@ -87,6 +87,6 @@ def test_large_source_excerpt_picks_relevant_code_within_its_budget():
 
     source = ("/* filler */\n" * 70 + "function updateCaptionReset() { return true; }\n"
               + "/* filler */\n" * 90)
-    snippets = excerpts(source, "Improve updateCaptionReset behavior on mobile.", 460)
+    snippets = excerpts(source, "Make the caption reset easier to find on mobile.", 460)
     assert any("function updateCaptionReset()" in block for block in snippets)
     assert sum(len(block.encode()) for block in snippets) <= 460

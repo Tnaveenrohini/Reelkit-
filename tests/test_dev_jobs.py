@@ -99,3 +99,43 @@ def test_bad_status_not_treated_as_passed(monkeypatch):
     owner = login()
     assert owner.get(URL).json()["job"]["state"] == "status-unavailable"
     assert owner.post(URL, json={"task": TASK}).status_code == 409
+
+
+def test_status_reports_observed_steps_without_disclosing_logs(monkeypatch):
+    monkeypatch.setenv("WAVI_GITHUB_ACTIONS_TOKEN", TOKEN)
+    STORE.set_json(D.JOB_KEY, {"id": 111, "area": "reel-preview", "at": int(time.time()), "state": "queued"})
+    submitted = []
+    def fake(method, path, token, payload=None):
+        submitted.append(path)
+        if "/jobs?" not in path:
+            return httpx.Response(200, json={"id": 111, "path": ".github/workflows/wavi-developer.yml@main",
+                 "head_branch": "main", "status": "in_progress"})
+        return httpx.Response(200, json={"jobs": [
+            {"name": "different-job", "run_id": 111, "steps": [{"name": D.STEPS[2][1], "status": "in_progress"}]},
+            {"name": "draft", "run_id": 111, "steps": [
+                {"name": D.STEPS[0][1], "status": "completed", "conclusion": "success"},
+                {"name": D.STEPS[1][1], "status": "in_progress"},
+                {"name": D.STEPS[2][1], "status": "queued"},
+                {"name": "Never surface this raw log", "status": "in_progress"},
+            ]},
+        ]})
+    monkeypatch.setattr(D, "github", fake)
+    r = login().get(URL)
+    job = r.json()["job"]
+    assert job["state"] == "running" and job["checked_at"] > 0
+    assert job["progress"] == {"prepare": "passed", "code": "running", "test": "waiting"}
+    assert submitted == ["/runs/111", "/runs/111/jobs?filter=latest&per_page=10"]
+    assert "Never surface" not in r.text and TOKEN not in r.text
+
+
+def test_job_api_failure_preserves_known_run_state_without_steps(monkeypatch):
+    monkeypatch.setenv("WAVI_GITHUB_ACTIONS_TOKEN", TOKEN)
+    STORE.set_json(D.JOB_KEY, {"id": 222, "area": "guide-content", "at": int(time.time()), "state": "queued"})
+    def fake(method, path, token, payload=None):
+        if "jobs?" in path:
+            raise httpx.ReadTimeout("test")
+        return httpx.Response(200, json={"id": 222, "path": ".github/workflows/wavi-developer.yml",
+                             "head_branch": "main", "status": "completed", "conclusion": "failure"})
+    monkeypatch.setattr(D, "github", fake)
+    job = login().get(URL).json()["job"]
+    assert job["state"] == "failed" and "progress" not in job

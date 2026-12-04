@@ -61,13 +61,20 @@ def syntax_check(path, code):
                        capture_output=True, timeout=10)
 
 
+def context_words(text):
+    # Split common identifier formats so a request for
+    # "reset" finds both rs-reset and updateCaptionReset on a large page.
+    text = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text).casefold()
+    return set(re.findall(r"[a-z0-9]{3,}", text))
+
+
 def excerpts(source, brief, budget):
     if len(source.encode()) <= budget:
         return [source]
     lines = source.splitlines(keepends=True)
-    words = set(re.findall(r"[a-z0-9_-]{3,}", brief.casefold())) - {
+    words = context_words(brief) - {
         "the", "this", "with", "change", "current", "existing", "make", "add", "for", "and", "when"}
-    ranked = sorted(((len(words & set(re.findall(r"[a-z0-9_-]{3,}", line.casefold()))), i)
+    ranked = sorted(((len(words & context_words(line)), i)
                      for i, line in enumerate(lines)), key=lambda x: (-x[0], x[1]))
     selected, used = [], 0
     for center in [0] + [i for score, i in ranked if score][:60]:
@@ -217,8 +224,8 @@ def generate(brief, area):
         "temperature": 0.05, "seed": 17, "max_tokens": 1800,
     }
     for attempt in range(2):
-        raw = model_reply(payload)
         try:
+            raw = model_reply(payload)
             if area in FEATURES:
                 value = proposed_file(raw, path, originals[path])
                 updated, patch = {path: value}, build_patch(originals[path], value, path)
@@ -229,10 +236,12 @@ def generate(brief, area):
         except (ValueError, SyntaxError, subprocess.CalledProcessError):
             if attempt:
                 raise
-            payload["messages"] += [
-                {"role": "assistant", "content": raw},
-                {"role": "user", "content": "The edit was invalid. Copy shorter exact substrings that occur "
-                 "once in their shown source and keep valid syntax. Return only the required JSON."},
+            # Retry without the invalid draft, which can anchor the model on the
+            # exact invented text the validator rejected. Keep the original task.
+            payload["messages"] = payload["messages"][:2] + [
+                {"role": "user", "content": "Use the smallest working change. One exact edit is enough if it meets the task. "
+                 "Copy each find string exactly as shown, including indentation and newlines, and choose only the paths above. "
+                 "If you cannot make that limited change safely, return an empty edit, not guessed source. JSON only."},
             ]
     subprocess.run(["git", "apply", "--check", "-"], input=patch, text=True,
                    cwd=ROOT, check=True, capture_output=True, timeout=10)

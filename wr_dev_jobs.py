@@ -61,6 +61,47 @@ def github(method, path, token, payload=None):
                          timeout=9, follow_redirects=False)
 
 
+STEPS = (
+    ("prepare", "Fetch and verify the local coding model and runtime"),
+    ("code", "Generate a review-only patch"),
+    ("test", "Test the draft without credentials or network"),
+    ("draft", "Attach the code proposal"),
+)
+
+
+def get_progress(run_id, token):
+    """Read only the four known workflow steps; do not pull logs or task contents."""
+    try:
+        r = github("GET", f"/runs/{run_id}/jobs?filter=latest&per_page=10", token)
+        if r.status_code != 200:
+            return None
+        jobs = r.json().get("jobs")
+        draft = next((job for job in jobs if isinstance(job, dict)
+                      and job.get("run_id") == run_id and job.get("name") == "draft"), None)
+        if not draft or not isinstance(draft.get("steps"), list):
+            return None
+        steps = {step["name"]: step for step in draft["steps"] if isinstance(step, dict)
+                 and isinstance(step.get("name"), str)}
+        result = {}
+        for phase, name in STEPS:
+            step = steps.get(name)
+            if step is None:
+                continue
+            if step.get("status") == "in_progress":
+                result[phase] = "running"
+            elif step.get("status") == "completed":
+                conclusion = step.get("conclusion")
+                result[phase] = {
+                    "success": "passed", "failure": "failed", "skipped": "skipped",
+                    "cancelled": "stopped", "timed_out": "failed", "action_required": "stopped",
+                }.get(conclusion, "unavailable") if isinstance(conclusion, str) else "unavailable"
+            elif step.get("status") in ("queued", "pending", "waiting", "requested"):
+                result[phase] = "waiting"
+        return result or None
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def get_last(token):
     job = STORE.get_json(JOB_KEY)
     if not isinstance(job, dict):
@@ -76,11 +117,21 @@ def get_last(token):
             if (data.get("id") != i or data.get("head_branch") != "main"
                     or data.get("path", "").split("@")[0] != f".github/workflows/{WORKFLOW}"):
                 return {**job, "state": "status-unavailable"}
-            if data.get("status") == "completed":
-                return {**job, "state": "passed" if data.get("conclusion") == "success" else "failed"}
-            if data.get("status") == "in_progress":
-                return {**job, "state": "running"}
-            return {**job, "state": "queued"}
+            job["checked_at"] = int(time.time())
+            status = data.get("status")
+            if status == "completed":
+                job["state"] = {
+                    "success": "passed", "cancelled": "stopped", "skipped": "stopped",
+                }.get(data.get("conclusion"), "failed")
+            elif status == "in_progress":
+                job["state"] = "running"
+            else:
+                job["state"] = "queued"
+            if status in ("in_progress", "completed"):
+                progress = get_progress(i, token)
+                if progress:
+                    job["progress"] = progress
+            return job
         except (httpx.HTTPError, ValueError, TypeError, AttributeError):
             return {**job, "state": "status-unavailable"}
     return job if job.get("state") == "unknown" else None
@@ -99,7 +150,7 @@ def start(brief, token):
     if not STORE.cmd("SET", STORE.k("wavi:dev:submit-lock"), "1", "NX", "EX", 25):
         raise HTTPException(409, "A recent request is still being processed. Check the job status before sending again.")
     latest = get_last(token)
-    if latest and latest.get("state") not in {"passed", "failed"} and now - latest.get("at", now) < 1200:
+    if latest and latest.get("state") not in {"passed", "failed", "stopped"} and now - latest.get("at", now) < 1200:
         raise HTTPException(409, "A job is running or its status is unconfirmed. Check the workflow before starting another.")
     check_rate_limits(("wavi:dev:start", 5, 3600), require_shared=True)
     uncertain = {"state": "unknown", "area": area, "at": now, "url": f"{ACTION_WEB}/workflows/{WORKFLOW}"}

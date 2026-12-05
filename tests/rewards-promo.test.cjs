@@ -12,6 +12,7 @@ function open(view, state, { offline = false, seen = false } = {}) {
   const dom = new JSDOM(markup, { url: 'https://www.waverise.in/', runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, root = w.document.documentElement, fetches = [];
   root.dataset.view = view;
+  w.document.getElementById('home2').hidden = view !== 'home';
   if (seen) w.localStorage.setItem('wr_rewards_popup_seen_v1', '1');
   let sequence = 0;
   const timers = new Map();
@@ -81,8 +82,10 @@ test('popup waits for typing, then shows once without taking focus and closes wi
   try {
     await flush();
     assert.equal(popup.hidden, true);
-    const input = w.document.getElementById('h2u');
+    const input = w.document.createElement('input');
+    w.document.body.append(input);
     input.focus();
+    assert.equal(w.document.activeElement, input);
     tick();
     assert.equal(popup.hidden, true);
     input.blur();

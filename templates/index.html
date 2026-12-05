@@ -105,7 +105,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--mute);font-si
 <script>try{if(sessionStorage.getItem("wr_intro")&&!/[?&]intro/.test(location.search))document.documentElement.classList.add("wr-seen")}catch(e){}</script>
 <link rel="stylesheet" href="/glass.css?v=66">
 <link rel="stylesheet" href="/creator.css?v=2">
-<link rel="stylesheet" href="/community-rewards.css?v=2">
+<link rel="stylesheet" href="/community-rewards.css?v=3">
 <script>(()=>{let n=0;const seen=new Set();const send=(msg,src,stack)=>{msg=String(msg||'').slice(0,300);if(!msg||n>=5||seen.has(msg))return;seen.add(msg);n++;
 try{const b=new Blob([JSON.stringify({msg,src:String(src||'').slice(0,200),stack:String(stack||'').slice(0,700),page:location.href})],{type:'application/json'});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/err',b)))fetch('/api/err',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
 addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.tagName){return}send(e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0),e.error&&e.error.stack)});
@@ -2380,7 +2380,7 @@ $('#lang').onchange=e=>{lang=e.target.value;store.set('rk_lang',lang);applyLang(
 <script type="application/json" id="wr-management">{}</script>
 <script src="/management.js?v=1"></script>
 <script src="/community-rewards.js?v=1"></script>
-<script defer src="/rewards-promo.js?v=1"></script>
+<script defer src="/rewards-promo.js?v=2"></script>
 <script>applyLang();document.documentElement.classList.add('wrjs');</script>
 </body>
 </html>

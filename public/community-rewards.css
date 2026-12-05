@@ -55,3 +55,56 @@
 @media (max-width: 640px) {
   .reward-grid { grid-template-columns: 1fr; gap: 0; }
 }
+
+.wr-rewards-promo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 3vw, 30px);
+  margin: 16px 0 29px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #6ca4f9;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #0c3893, #0d53bf);
+  color: #fff;
+}
+.wr-rewards-promo p { margin: 0; }
+.wr-rewards-promo .wr-rewards-promo-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: #e1eeff;
+}
+.wr-rewards-promo h2 {
+  margin: 5px 0;
+  font-size: clamp(20px, 3vw, 32px);
+  line-height: 1.23;
+  color: #fff;
+}
+.wr-rewards-promo .wr-rewards-promo-desc {
+  color: #eef5ff;
+  font-size: clamp(13px, 1.65vw, 15px);
+}
+.wr-rewards-promo a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: #fff;
+  color: #123c88;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.wr-rewards-promo a:hover { background: #e4efff; text-decoration: underline; }
+.wr-rewards-promo a:focus-visible { outline: 3px solid #ffe18e; outline-offset: 3px; }
+.wr-rewards-promo-art { display: block; width: clamp(100px, 23vw, 240px); height: auto; }
+@media (max-width: 520px) {
+  .wr-rewards-promo { gap: 8px; }
+  .wr-rewards-promo-art { width: 78px; }
+}
+@media (max-width: 340px) {
+  .wr-rewards-promo { grid-template-columns: minmax(0, 1fr); }
+  .wr-rewards-promo-art { display: none; }
+}

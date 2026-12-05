@@ -63,3 +63,24 @@ def test_contact_has_persistent_labels_and_input_instructions(monkeypatch):
     for key in ("ctopic", "cmsg", "cname", "creply"):
         assert f'<label for="{key}">' in html and f'id="{key}"' in html
     assert 'aria-describedby="cmsg-help" required' in html
+
+
+def test_public_favicons_and_install_icons_are_available(monkeypatch):
+    c = client(monkeypatch)
+    icons = None
+    for path in ("/", "/te", "/contact"):
+        page = c.get(path)
+        assert page.status_code == 200
+        paths = set(re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]+href="([^"]+)"', page.text))
+        assert paths
+        if icons is None:
+            icons = paths
+        assert paths == icons
+    manifest = c.get("/manifest.json").json()
+    assert {i["sizes"] for i in manifest["icons"] if i["purpose"] == "any"} >= {"192x192", "512x512"}
+    icons.update(i["src"] for i in manifest["icons"])
+    icons.update(i["src"] for shortcut in manifest["shortcuts"] for i in shortcut["icons"])
+    for path in icons:
+        r = c.get(path)
+        assert r.status_code == 200, path
+        assert r.headers["content-type"].startswith("image/"), path

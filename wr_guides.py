@@ -19,6 +19,74 @@ ICONS = {
 }
 
 GUIDES = [
+    {'slug': 'make-ringtone-from-video-android',
+     'cat': 'whatsapp',
+     'icon': 'whatsapp',
+     'read': 4,
+     'tool': ('Reel to Ringtone', '/reel-to-ringtone'),
+     'title': 'How to Make a Ringtone From Your Own Video on Android',
+     'desc': 'Turn a video you recorded into an MP3 ringtone on Android. Trim the part you want, preview it, '
+             'download it, and set it as your call sound.',
+     'lead': 'You don’t need to upload a video or paste a social media link to make a ringtone. If the clip is '
+             'already on your Android phone and you own the audio or have permission to use it, WaveRise can '
+             'trim the sound in your browser and save it as an MP3. Then you can set that MP3 as your call '
+             'ringtone.',
+     'sections': [('pick-a-file',
+                   'Start with a video you already have',
+                   '<p>Pick a recording with a clear sound: your own tune, a voice recording with everyone’s '
+                   'permission, or a short clip of something you recorded yourself. Play it once in your '
+                   'gallery so you know roughly where the useful sound begins. A clip with a few seconds of '
+                   'silence before the good part still works: you’ll skip that silence with the start slider. '
+                   'If all you have is a social media link, this guide doesn’t use it. You need an actual file '
+                   'saved on your phone.</p>'),
+                  ('open-the-tool',
+                   'Open the local file option',
+                   '<p>Open WaveRise’s <a href="/reel-to-ringtone">Reel to Ringtone tool</a> in your Android '
+                   'browser. Skip the link box and find the card that says “Or make a ringtone from your own '
+                   'video or song.” Tap “Choose video or song” and select your recording from the Android file '
+                   'picker. The tool reads the audio in the browser instead of uploading your file. If you '
+                   'already have a sound file instead of a video, you can pick that file using the same '
+                   'button.</p>'),
+                  ('trim-and-preview',
+                   'Choose a short section and listen to it',
+                   '<p>Under Length, pick 20, 30 or 40 seconds. Move “Where it starts” to the point just before '
+                   'the sound you want. The timestamps below the slider show what will be kept. Tap “Play this '
+                   'part” and listen for words clipped at the beginning or an awkward silence at the end. If '
+                   'the recording ends before the selected length, the export stops when the recording stops. '
+                   'For a sharp ending, leave “Fade out at the end” checked to soften it. If you want the last '
+                   'note or word to stay clear, turn the fade off and preview your selection again.</p>'),
+                  ('download-mp3',
+                   'Make and download the MP3',
+                   '<p>Tap “Make ringtone.” When the result appears, tap “Download ringtone.” Look in your '
+                   'browser’s Downloads or the Downloads folder in your file manager for a name ending in '
+                   '-ringtone.mp3. Play the downloaded file before changing any settings. A clip that sounds '
+                   'fine in headphones may be too quiet on the phone speaker, so give it one listen at an '
+                   'ordinary ring volume. If you export another take, check the filename or download time '
+                   'before choosing which one to keep.</p>'),
+                  ('set-android-ringtone',
+                   'Set it as your call ringtone',
+                   '<p>One route is Files by Google: open Audio, find and play the MP3, then use More → Set as '
+                   'ringtone. If Android prompts for permission to modify system settings, only grant it to the '
+                   'file manager if you’re comfortable. Another route is Settings → Sound &amp; vibration → '
+                   'Ringtone. Select your audio file if the picker offers it and save. Menu names vary by '
+                   'phone; search Settings for “ringtone” if you don’t see that path. If the picker still '
+                   'doesn’t list the MP3, copy it into the Ringtones folder and reopen the picker. On a '
+                   'dual-SIM phone, check which SIM you changed if your phone shows two ringtone settings.</p>'),
+                  ('troubleshooting',
+                   'If the file will not open or your phone stays silent',
+                   '<p>Start by playing the original recording. A silent video can’t produce a ringtone, and '
+                   'some files use audio the browser can’t read. Try a short MP4 recorded by your phone or a '
+                   'standard MP3 if you get a read error. If the MP3 downloaded but the phone doesn’t ring, '
+                   'check ringtone volume, silent mode and Do Not Disturb. Make a test call from another phone '
+                   'to hear what a real call sounds like. Keep your ringtone local unless you made the audio '
+                   'yourself or have permission to share it; making an MP3 does not give you the right to '
+                   'upload someone else’s music.</p><p>Android references: <a '
+                   'href="https://support.google.com/files/answer/10018943">Set a ringtone in Files by '
+                   'Google</a> and <a href="https://support.google.com/android/answer/9082609">Change Android '
+                   'sound settings</a>.</p>')],
+     'related': ['adobe-premiere-android-export-9-16-reel', 'long-video-whatsapp-status'],
+     '_updated': '2026-12-05'},
+
     {"slug": "resize-photo-20-50-kb-exam-forms", "cat": "forms", "icon": "forms", "read": 4, "tool": ("Photo MB to KB", "/photo-mb-to-kb"),
      "title": "How to resize a photo to 20–50 KB for exam forms",
      "desc": "Make your photo the size an online exam or job form asks for, on your phone, without losing a clear face. Free, no upload.",

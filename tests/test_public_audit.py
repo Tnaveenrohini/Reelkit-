@@ -98,3 +98,16 @@ def test_android_ringtone_guide_is_public_and_links_to_the_tool(monkeypatch):
     assert 'support.google.com/files/answer/10018943' in guide.text
     assert f'<loc>http://testserver{path}</loc>' in c.get("/sitemap.xml").text
     assert f'href="{path}"' in c.get("/guides").text
+
+
+def test_ringtone_tool_links_to_android_guide_on_direct_navigation(monkeypatch):
+    c = client(monkeypatch)
+    guide = "/guides/make-ringtone-from-video-android"
+    for prefix in ("", "/te", "/hi", "/ta"):
+        page = c.get(prefix + "/reel-to-ringtone")
+        assert page.status_code == 200
+        assert f'id="ringtone-android-guide"><a href="{guide}"' in page.text
+        assert page.text.index('id="ringtone-android-guide"') < page.text.index('id="out"')
+    for path in ("/", "/video-to-mp3"):
+        assert 'id="ringtone-android-guide" hidden' in c.get(path).text
+    assert c.get(guide).status_code == 200

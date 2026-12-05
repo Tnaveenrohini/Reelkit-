@@ -2,6 +2,27 @@
 (() => {
   const banner = document.getElementById('wr-rewards-promo');
   if (!banner) return;
+  const root = document.documentElement;
+  const seenKey = 'wr_rewards_popup_seen_v1';
+  const closeCopy = {en: 'Close rewards popup', te: 'రివార్డ్స్ పాపప్ మూసివేయండి',
+    hi: 'रिवॉर्ड पॉपअप बंद करें', ta: 'வெகுமதிகள் பாப்அப்பை மூடுங்கள்'};
+  const popup = document.createElement('aside');
+  popup.id = 'wr-rewards-popup';
+  popup.className = 'wr-rewards-popup';
+  popup.hidden = true;
+  popup.setAttribute('aria-labelledby', 'wr-rewards-popup-title');
+  const title = document.createElement('h2');
+  title.id = 'wr-rewards-popup-title';
+  const desc = document.createElement('p');
+  const link = document.createElement('a');
+  link.href = banner.querySelector('a').getAttribute('href');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'wr-popup-close';
+  close.textContent = '×';
+  popup.append(title, desc, link, close);
+  document.body.append(popup);
+
   const copy = {
     en: ['WaveRise Creator Rewards', 'Upload your next favorite.', 'Share original ringtones or wallpapers. Approved uploads earn points.', 'View rewards'],
     te: ['WaveRise క్రియేటర్ రివార్డ్స్', 'మీ సొంత క్రియేషన్‌ని షేర్ చేయండి.', 'మీ సొంత రింగ్‌టోన్స్ లేదా వాల్‌పేపర్స్ అప్‌లోడ్ చేయండి. ఆమోదించిన అప్‌లోడ్‌లకు పాయింట్లు వస్తాయి.', 'రివార్డ్స్ చూడండి'],
@@ -11,13 +32,61 @@
   function localize() {
     const strings = copy[document.documentElement.lang] || copy.en;
     banner.querySelectorAll('[data-reward-copy]').forEach(el => { el.textContent = strings[Number(el.dataset.rewardCopy)]; });
+    title.textContent = strings[0];
+    desc.textContent = strings[2];
+    link.textContent = strings[3];
+    close.setAttribute('aria-label', closeCopy[root.lang] || closeCopy.en);
   }
+  let timer = 0;
+  let shown = false;
+  function closePopup(restoreFocus = false) {
+    clearTimeout(timer);
+    timer = 0;
+    const hadFocus = popup.contains(document.activeElement);
+    popup.hidden = true;
+    if (restoreFocus && hadFocus && !banner.hidden) banner.querySelector('a').focus({preventScroll: true});
+  }
+  function alreadySeen() {
+    try { return window.localStorage.getItem(seenKey) === '1'; }
+    catch { return true; } // With storage blocked, only show the inline banner.
+  }
+  function queuePopup() {
+    if (timer || shown || alreadySeen() || !active || root.dataset.view !== 'home' || document.hidden) return;
+    timer = window.setTimeout(() => {
+      timer = 0;
+      if (!active || root.dataset.view !== 'home' || document.hidden || alreadySeen()) return;
+      if (root.classList.contains('wr-lock') || document.body.classList.contains('sheet-open') ||
+          document.activeElement?.matches('input, textarea, select, [contenteditable=true]')) {
+        queuePopup(); // Wait for the intro, open menus or typing to finish.
+        return;
+      }
+      try { window.localStorage.setItem(seenKey, '1'); }
+      catch { return; }
+      shown = true;
+      popup.hidden = false;
+    }, 2400);
+  }
+  close.addEventListener('click', () => closePopup(true));
+  link.addEventListener('click', () => closePopup());
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !popup.hidden) closePopup(true);
+  });
+  window.addEventListener('storage', event => {
+    if (event.key === seenKey && event.newValue === '1') closePopup();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && timer) closePopup();
+    else if (!document.hidden) queuePopup();
+  });
+
   let checked = false;
   let active = false;
   let pending = false;
   function showOnHome() {
     const onHome = document.documentElement.dataset.view === 'home';
     banner.hidden = !onHome || !active;
+    if (banner.hidden) closePopup();
+    else queuePopup();
     return onHome;
   }
   async function refresh() {

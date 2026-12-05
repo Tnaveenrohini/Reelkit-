@@ -24,7 +24,7 @@ GUIDES = [
      'icon': 'whatsapp',
      'read': 4,
      'tool': ('Reel to Ringtone', '/reel-to-ringtone'),
-     'title': 'How to Make a Ringtone From Your Own Video on Android',
+     'title': 'Make a Ringtone From a Video on Android',
      'desc': 'Turn a video you recorded into an MP3 ringtone on Android. Trim the part you want, preview it, '
              'download it, and set it as your call sound.',
      'lead': 'You don’t need to upload a video or paste a social media link to make a ringtone. If the clip is '

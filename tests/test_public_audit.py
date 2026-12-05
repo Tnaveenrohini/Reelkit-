@@ -92,7 +92,7 @@ def test_android_ringtone_guide_is_public_and_links_to_the_tool(monkeypatch):
     guide = c.get(path)
     assert guide.status_code == 200
     assert f'<link rel="canonical" href="http://testserver{path}">' in guide.text
-    assert '<h1>How to Make a Ringtone From Your Own Video on Android</h1>' in guide.text
+    assert '<h1>Make a Ringtone From a Video on Android</h1>' in guide.text
     assert 'href="/reel-to-ringtone">Open Reel to Ringtone' in guide.text
     assert 'href="#set-android-ringtone"' in guide.text
     assert 'support.google.com/files/answer/10018943' in guide.text

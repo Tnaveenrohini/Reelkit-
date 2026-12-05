@@ -140,6 +140,7 @@ addEventListener('unhandledrejection',e=>{const r=e.reason;send('Unhandled: '+(r
   <div class="hero tool chat" id="chat">
     <div class="msg bot hi"><div><h1 id="h"></h1><p id="p"></p><p class="greet" data-i="greet">Namaste! Paste a link from Instagram, Facebook or X and I'll save it in HD.</p></div></div>
     <div class="msg me" id="mine" hidden></div>
+    <p class="note" id="ringtone-android-guide" hidden><a href="/guides/make-ringtone-from-video-android" lang="en" hreflang="en">How to make and set an Android ringtone</a></p>
     <div id="out" aria-live="polite"></div>
     <div class="qr" id="qr" hidden></div>
     <form id="f"><input id="u" type="text" inputmode="url" placeholder="Paste an Instagram or X link" data-ip="ph" aria-label="Instagram link" autocomplete="off">
@@ -512,7 +513,7 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 addEventListener('popstate',route);
 function route(){if(window.WRTools)WRTools.leave();delete document.documentElement.dataset.creator;setTimeout(()=>dispatchEvent(new Event('wr-route')),0);chatReset();const path=pathKey();let raw=path==='guide'?'':location.hash.slice(1);
  if(raw&&(M[raw]||PG.includes(raw))){history.replaceState(null,'',keyHref(raw)+location.search);raw=''}
- if(!raw||/^(ringtones|wallpapers)$/.test(path))raw=path;{const cm=/^(ringtones|wallpapers)$/.test(raw)&&!!window.wrComm,cb=$('#community');document.documentElement.classList.toggle('cmg',cm);if(cb&&!cm&&!cb.hidden){cb.hidden=true;window.wrComm&&wrComm.stop()}}{const cp=$('#cpage');if(cp)cp.hidden=raw!=='chat'||!window.wrChat;document.documentElement.classList.toggle('cpg',raw==='chat'&&!!window.wrChat)}if(window.WRManagement&&WRManagement.blockRoute(raw))return;if(window.WRTools&&WRTools.has(raw))return WRTools.open(raw);if(raw==='guide'&&!document.querySelector('.page[data-page=guide]')){location.reload();return}
+ if(!raw||/^(ringtones|wallpapers)$/.test(path))raw=path;{const help=$('#ringtone-android-guide');if(help)help.hidden=raw!=='ringtone'}{const cm=/^(ringtones|wallpapers)$/.test(raw)&&!!window.wrComm,cb=$('#community');document.documentElement.classList.toggle('cmg',cm);if(cb&&!cm&&!cb.hidden){cb.hidden=true;window.wrComm&&wrComm.stop()}}{const cp=$('#cpage');if(cp)cp.hidden=raw!=='chat'||!window.wrChat;document.documentElement.classList.toggle('cpg',raw==='chat'&&!!window.wrChat)}if(window.WRManagement&&WRManagement.blockRoute(raw))return;if(window.WRTools&&WRTools.has(raw))return WRTools.open(raw);if(raw==='guide'&&!document.querySelector('.page[data-page=guide]')){location.reload();return}
  const R0=document.documentElement;R0.dataset.view=raw==='guide'?'guide':raw==='home'?'home':'';$('#hub').hidden=raw!=='home';{const h2=$('#home2');if(h2){h2.hidden=raw!=='home';if(raw==='home'&&window.wrHome)wrHome()}}
  if(raw==='guide'){document.querySelectorAll('.tool').forEach(e=>e.hidden=true);document.querySelectorAll('.page').forEach(e=>e.hidden=e.dataset.page!=='guide');document.querySelectorAll('#nav a,.dd>button').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='/guides'));closeAll();chatHead(true);R0.classList.add('tpg');$('#htt').textContent=L('nav_guides');$('#hts').textContent='';$('.hback').href=/^\/guides\/./.test(location.pathname)?'/guides':'/';sideFor(null);adsFor(true);return}
  $('.hback').href='/';

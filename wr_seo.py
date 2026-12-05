@@ -390,6 +390,8 @@ def body_for(page, key):
         page = page.replace('<section id="hub" class="hub" hidden', '<section id="hub" class="hub"', 1)
         page = page.replace('<html lang="en"', '<html lang="en" data-view="home"', 1)
         page = page.replace('<section class="tool tguide" id="tguide">', '<section class="tool tguide" id="tguide" hidden>', 1)
+    if key == "ringtone":
+        page = page.replace('id="ringtone-android-guide" hidden', 'id="ringtone-android-guide"', 1)
     g = GUIDE.get(key)
     if g and key in SEO:
         name = lambda k: SEO.get(k, {}).get("h") or k

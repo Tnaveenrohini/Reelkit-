@@ -23,3 +23,6 @@ AI Song includes Soft melody, Rising pallavi and Light classical touch. These ar
 compositional directions for the current generator, not exact raga or pitch controls.
 They do not replace lyrics or the Telugu pronunciation guide, and have no effect in
 Browser Beats or AI Instrumental. No extra music provider is used.
+
+### Telangana Dappu (Telugu AI song)
+Fast festival percussion, a slower vocal phrase over the beat, and flute responses in the gaps. Use a short pallavi first; the lyric-fit warning is advisory and never edits or blocks the input. The preset is only available for Telugu AI songs. The generation directions are suggestions to the model, not guaranteed tempo, diction, or mixing controls.

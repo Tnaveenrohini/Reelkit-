@@ -66,3 +66,29 @@ def test_pronunciation_is_not_sent_for_instrumentals_or_tamil(monkeypatch):
     assert payloads[1]["lyrics"] == "line"
     assert client.post("/api/music/jobs", json={"mode":"song","style":"folk","language":"te","seconds":15,"lyrics":"నా పాట","pronunciation_hint":"x"*181}).status_code == 422
     assert client.post("/api/music/jobs", json={"mode":"song","style":"folk","language":"te","seconds":15,"lyrics":"నా పాట","melody_direction":"invalid"}).status_code == 422
+
+
+def test_dappu_keeps_words_and_rejects_unsupported_modes(monkeypatch):
+    monkeypatch.setattr(wr_music, "config", lambda: ("https://test.invalid", "test-key", b"s" * 32))
+    monkeypatch.setattr(wr_music, "budget", lambda *args: None)
+    payloads = []
+
+    async def fake_engine(config, path, payload):
+        assert path == "/release_task"
+        payloads.append(payload)
+        return {"data": {"task_id": "test-music-job"}}
+
+    monkeypatch.setattr(wr_music, "engine", fake_engine)
+    lyrics = "[Chorus]\nఊరువాడ ఊగాలె\nహోయ్!"
+    body = {"mode": "song", "style": "telangana-dappu", "language": "te",
+            "seconds": 30, "lyrics": lyrics, "pronunciation_hint": "ఊరువాడ తర్వాత విరామం"}
+    assert client.post("/api/music/jobs", json=body).status_code == 202
+    payload, = payloads
+    assert payload["lyrics"] == lyrics
+    assert payload["audio_duration"] == 30
+    assert "Keep the dappu fast" in payload["prompt"]
+    assert "relaxed half-time pace" in payload["prompt"]
+    assert "ఊరువాడ తర్వాత విరామం" in payload["prompt"]
+    for override in ({"language": "ta"}, {"mode": "instrumental"}):
+        assert client.post("/api/music/jobs", json={**body, **override}).status_code == 422
+    assert len(payloads) == 1

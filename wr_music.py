@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/music", include_in_schema=False)
 NO_STORE = {"Cache-Control": "no-store"}
 STYLES = {
     "folk": "Indian folk, hand drums and bamboo flute",
+    "telangana-dappu": "Upbeat Telangana village jathara folk, driving dappu groove, bamboo flute replies, native Telugu lead vocal",
     "melody": "soft acoustic melody with flute and strings",
     "mass": "energetic South Indian percussion and bass",
     "devotional": "gentle Indian devotional bells and drone",
@@ -83,7 +84,7 @@ def verify(token, owner, secret):
 
 class Song(BaseModel):
     mode: Literal["song", "instrumental"]
-    style: Literal["folk", "melody", "mass", "devotional", "indian-synth-folk"]
+    style: Literal["folk", "melody", "mass", "devotional", "indian-synth-folk", "telangana-dappu"]
     language: Literal["te", "ta"]
     seconds: Literal[15, 30]
     melody_direction: Literal["auto", "soft", "rising", "classical"] = "auto"
@@ -122,6 +123,8 @@ async def create(song: Song, request: Request):
     lyrics = song.lyrics.strip()
     if song.mode == "song" and not lyrics:
         raise HTTPException(422, "Add your own lyrics to create an AI song.", headers=NO_STORE)
+    if song.style == "telangana-dappu" and (song.mode != "song" or song.language != "te"):
+        raise HTTPException(422, "Telangana Dappu is for Telugu AI songs.", headers=NO_STORE)
     owner = client_key(request)
     budget(("music:start:global", 12, 3600), ("music:start:" + owner, 3, 3600))
     prompt = STYLES[song.style] + (", instrumental only, no vocals" if song.mode == "instrumental" else
@@ -133,6 +136,12 @@ async def create(song: Song, request: Request):
         prompt += " Keep the original lyric order and make every word audible."
     if song.mode == "song" and song.language == "te":
         prompt += ". Sing clear native Telugu with distinct words, natural vowel lengths, and brief spaces between phrases."
+        if song.style == "telangana-dappu":
+            prompt += (
+                " Keep the dappu fast but sing at a relaxed half-time pace. Use a close, dry solo lead"
+                " above the drums, brief breaths at lyric line breaks, and flute replies only between lines."
+                " Keep any group response on its own line, never over the lead. Do not add or repeat words."
+            )
         hint = " ".join(song.pronunciation_hint.split())
         if hint:
             prompt += f" Pronunciation direction (not sung lyrics): {hint}"

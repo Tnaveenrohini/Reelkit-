@@ -13,7 +13,7 @@ def test_studio_navigation_and_offline(monkeypatch):
     assert page.status_code == 200 and "Create beat" in page.text
     assert "connect-src 'self'" in page.headers["content-security-policy"]
     assert client.head("/music-studio").status_code == 200
-    js = client.get("/music-studio.js?v=2")
+    js = client.get("/music-studio.js?v=3")
     assert js.status_code == 200 and "function beat(" in js.text
     assert "Raagam" not in page.text and "Raagam" not in js.text
     assert client.get("/api/music/availability").json() == {"enabled": False}

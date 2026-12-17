@@ -2,13 +2,17 @@
 const $=id=>document.getElementById(id);
 const presets={folk:[108,[0,2,5,7,9],'Indian folk hand drums, bamboo flute'],melody:[78,[0,2,4,7,9],'gentle acoustic melody, flute and strings'],mass:[132,[0,3,5,7,10],'energetic South Indian percussion and bass'],devotional:[86,[0,2,4,7,11],'calm Indian devotional instrumental, bells and drone']};
 let current=null, url='', aiReady=false;
+let lastBeatStyle='folk';
+const synthFolk=() => Array.from($('style').options).find(o=>o.value==='indian-synth-folk');
 function clearAudio(){if(url)URL.revokeObjectURL(url);url='';$('player').removeAttribute('src');$('player').load();$('player').hidden=true;$('save').hidden=true;$('save').removeAttribute('href');$('wave').setAttribute('d','M0 32H240');$('trackInfo').textContent='No track yet';$('emptyTrack').hidden=false;}
 function result(blob,ext,info,wave){clearAudio();$('emptyTrack').hidden=true;$('trackInfo').textContent=info;if(wave)$('wave').setAttribute('d',wave);url=URL.createObjectURL(blob);$('player').src=url;$('player').hidden=false;$('save').href=url;$('save').download='waverise-'+Date.now()+'.'+ext;$('save').textContent='Download '+ext.toUpperCase();$('save').hidden=false;}
-function mode(){const m=$('mode').value, local=m==='beat';$('ai').hidden=local;$('tempoBox').hidden=!local;$('lyricsBox').hidden=m!=='song';$('go').textContent=local?'Create beat':'Generate AI music';$('modeInfo').textContent=local?'Browser beats are synthesized on your device. They are not AI-generated.':'Generate new audio on WaveRise. No separate account or server key is needed.';}
+function mode(){const m=$('mode').value, local=m==='beat';const aiStyle=synthFolk();if(aiStyle){aiStyle.hidden=local;aiStyle.disabled=local;}if(local&&!Object.hasOwn(presets,$('style').value)){ $('style').value=lastBeatStyle; $('tempo').value=presets[lastBeatStyle][0];syncTempo(); }$('ai').hidden=local;$('tempoBox').hidden=!local;$('lyricsBox').hidden=m!=='song';syncPronunciation();$('go').textContent=local?'Create beat':'Generate AI music';$('modeInfo').textContent=local?'Browser beats are synthesized on your device. They are not AI-generated.':'Generate new audio on WaveRise. No separate account or server key is needed.';}
+function syncPronunciation(){const active=$('mode').value==='song'&&$('language').value==='te';$('pronunciationBox').hidden=!active;$('pronunciation').disabled=!active;}
+$('language').onchange=syncPronunciation;
 $('mode').onchange=()=>{clearAudio();mode();$('status').textContent='Ready.';};
 function syncTempo(){ $('bpm').textContent=$('tempo').value+' BPM'; }
 $('tempo').oninput=syncTempo;
-$('style').onchange=()=>{$('tempo').value=presets[$('style').value][0];syncTempo();};
+$('style').onchange=()=>{const style=$('style').value;if($('mode').value!=='beat'||!Object.hasOwn(presets,style))return;lastBeatStyle=style;$('tempo').value=presets[style][0];syncTempo();};
 function beat(style,seconds,tempo){
  const [,scale]=presets[style],rate=24000,total=rate*seconds,out=new Float32Array(total), step=60/tempo/2;
  let seed=new Uint32Array(1);crypto.getRandomValues(seed);let z=seed[0]||123;
@@ -45,7 +49,10 @@ async function song(m,style,length,signal){
  const idea=$('idea').value.trim(),lyrics=$('lyrics').value.trim();
  if(m==='song'&&!lyrics)throw Error('Add your own lyrics first.');
  $('status').textContent='Submitting to WaveRise…';
- const j=await(await post('jobs',{mode:m,style,seconds:length,language:$('language').value,idea,lyrics},signal)).json();
+ const language=$('language').value, data={mode:m,style,seconds:length,language,idea,lyrics};
+ const pronunciation=m==='song'&&language==='te'?$('pronunciation').value.trim():'';
+ if(pronunciation)data.pronunciation_hint=pronunciation;
+ const j=await(await post('jobs',data,signal)).json();
  if(!j.token)throw Error('WaveRise did not return a job.');
  for(let i=0;i<180;i++){
   $('status').textContent='Waiting for music… '+(i*4)+'s';

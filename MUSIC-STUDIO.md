@@ -10,3 +10,10 @@ Public route: /music-studio. Browser beats are local synthesized audio and expor
 Use a dedicated audio worker that supports /release_task, /query_result and /v1/audio as documented by ACE-Step. No engine is provisioned by a Vercel build. Test availability, one 15-second Telugu song and one 15-second Tamil song from original lyrics, and the MP3 download on Android before enabling for visitors. When enabled, update the privacy notice to describe prompt/lyrics transfer and generated file retention; configure the worker to expire generated files. Keep AI disabled until these checks are complete.
 
 The frontend communicates with WaveRise only, and it never asks users for worker credentials. Turn off AI without affecting browser beats by removing the engine configuration.
+
+### Telugu pronunciation guide
+AI Song → Telugu shows an optional 180-character pronunciation field.
+For example: `మౌనమూ తర్వాత చిన్న విరామం, ఆపై సంగీతం`.
+The existing generation API accepts it as `pronunciation_hint`; it is added to the singer direction,
+not to the lyrics. It is ignored outside Telugu song mode. The generator may still mispronounce words,
+so listen to the result before using it. This does not enable AI or change browser beats.

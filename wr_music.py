@@ -23,6 +23,7 @@ STYLES = {
     "melody": "soft acoustic melody with flute and strings",
     "mass": "energetic South Indian percussion and bass",
     "devotional": "gentle Indian devotional bells and drone",
+    "indian-synth-folk": "modern Indian synth-folk, airy synth pads, bamboo flute replies, subtle tabla groove, steady 80 BPM feel",
 }
 JOB = re.compile(r"[a-zA-Z0-9_-]{1,120}\Z")
 MAX_AUDIO = 4_000_000
@@ -77,9 +78,10 @@ def verify(token, owner, secret):
 
 class Song(BaseModel):
     mode: Literal["song", "instrumental"]
-    style: Literal["folk", "melody", "mass", "devotional"]
+    style: Literal["folk", "melody", "mass", "devotional", "indian-synth-folk"]
     language: Literal["te", "ta"]
     seconds: Literal[15, 30]
+    pronunciation_hint: str = Field(default="", max_length=180)
     idea: str = Field(default="", max_length=350)
     lyrics: str = Field(default="", max_length=1600)
 
@@ -120,6 +122,11 @@ async def create(song: Song, request: Request):
                                    (", clear Telugu vocals" if song.language == "te" else ", clear Tamil vocals"))
     if song.idea.strip():
         prompt += ", " + song.idea.strip()
+    if song.mode == "song" and song.language == "te":
+        prompt += ". Sing clear native Telugu with distinct words, natural vowel lengths, and brief spaces between phrases."
+        hint = " ".join(song.pronunciation_hint.split())
+        if hint:
+            prompt += f" Pronunciation direction (not sung lyrics): {hint}"
     result = await engine(c, "/release_task", {
         "prompt": prompt, "lyrics": lyrics if song.mode == "song" else "[Instrumental]",
         "vocal_language": song.language, "audio_duration": song.seconds,

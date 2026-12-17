@@ -11,6 +11,7 @@ def test_studio_navigation_and_offline(monkeypatch):
     assert client.get("/").text.count('href="/music-studio"') == 3
     page = client.get("/music-studio")
     assert page.status_code == 200 and "Create beat" in page.text
+    assert 'value="indian-synth-folk" hidden disabled' in page.text
     assert "connect-src 'self'" in page.headers["content-security-policy"]
     assert client.head("/music-studio").status_code == 200
     js = client.get("/music-studio.js?v=3")
@@ -29,13 +30,35 @@ def test_song_job_contract(monkeypatch):
         assert c == config
         if path == "/release_task":
             assert payload["vocal_language"] == "te"
+            assert "bamboo flute replies" in payload["prompt"]
+            assert "subtle tabla groove" in payload["prompt"]
+            assert "clear Telugu vocals" in payload["prompt"]
+            assert "మౌనమూ తర్వాత చిన్న విరామం" in payload["prompt"]
+            assert payload["lyrics"] == "నా పాట"
             assert payload["audio_duration"] == 15
             return {"data":{"task_id":"test-music-job"}}
         assert payload == {"task_id_list":["test-music-job"]}
         return {"data":[{"status":1,"result":'[{"file":"/v1/audio?path=test.mp3"}]'}]}
     monkeypatch.setattr(wr_music, "engine", fake_engine)
-    r = client.post("/api/music/jobs", json={"mode":"song","style":"folk","language":"te","seconds":15,"lyrics":"నా పాట"})
+    r = client.post("/api/music/jobs", json={"mode":"song","style":"indian-synth-folk","language":"te","seconds":15,"lyrics":"నా పాట","pronunciation_hint":"మౌనమూ తర్వాత చిన్న విరామం"})
     assert r.status_code == 202
     assert "server-only-key" not in r.text
     assert client.post("/api/music/status", json=r.json()).json() == {"state":"ready"}
     assert client.post("/api/music/status", json={"token":r.json()["token"]+"x"}).status_code == 404
+
+
+def test_pronunciation_is_not_sent_for_instrumentals_or_tamil(monkeypatch):
+    monkeypatch.setattr(wr_music, "config", lambda: ("https://test.invalid", "test-key", b"s" * 32))
+    monkeypatch.setattr(wr_music, "budget", lambda *args: None)
+    payloads = []
+    async def fake_engine(config, path, payload):
+        payloads.append(payload)
+        return {"data": {"task_id": "test-music-job"}}
+    monkeypatch.setattr(wr_music, "engine", fake_engine)
+    for mode, lang in (("instrumental", "te"), ("song", "ta")):
+        response = client.post("/api/music/jobs", json={"mode": mode, "style": "folk", "language": lang, "seconds": 15, "lyrics": "line", "pronunciation_hint": "do not send this hint"})
+        assert response.status_code == 202
+        assert "do not send this hint" not in payloads[-1]["prompt"]
+    assert payloads[0]["lyrics"] == "[Instrumental]"
+    assert payloads[1]["lyrics"] == "line"
+    assert client.post("/api/music/jobs", json={"mode":"song","style":"folk","language":"te","seconds":15,"lyrics":"నా పాట","pronunciation_hint":"x"*181}).status_code == 422

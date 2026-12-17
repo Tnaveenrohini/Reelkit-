@@ -6,7 +6,7 @@ let lastBeatStyle='folk';
 const synthFolk=() => Array.from($('style').options).find(o=>o.value==='indian-synth-folk');
 function clearAudio(){if(url)URL.revokeObjectURL(url);url='';$('player').removeAttribute('src');$('player').load();$('player').hidden=true;$('save').hidden=true;$('save').removeAttribute('href');$('wave').setAttribute('d','M0 32H240');$('trackInfo').textContent='No track yet';$('emptyTrack').hidden=false;}
 function result(blob,ext,info,wave){clearAudio();$('emptyTrack').hidden=true;$('trackInfo').textContent=info;if(wave)$('wave').setAttribute('d',wave);url=URL.createObjectURL(blob);$('player').src=url;$('player').hidden=false;$('save').href=url;$('save').download='waverise-'+Date.now()+'.'+ext;$('save').textContent='Download '+ext.toUpperCase();$('save').hidden=false;}
-function mode(){const m=$('mode').value, local=m==='beat';const aiStyle=synthFolk();if(aiStyle){aiStyle.hidden=local;aiStyle.disabled=local;}if(local&&!Object.hasOwn(presets,$('style').value)){ $('style').value=lastBeatStyle; $('tempo').value=presets[lastBeatStyle][0];syncTempo(); }$('ai').hidden=local;$('tempoBox').hidden=!local;$('lyricsBox').hidden=m!=='song';syncPronunciation();$('go').textContent=local?'Create beat':'Generate AI music';$('modeInfo').textContent=local?'Browser beats are synthesized on your device. They are not AI-generated.':'Generate new audio on WaveRise. No separate account or server key is needed.';}
+function mode(){const m=$('mode').value, local=m==='beat';const aiStyle=synthFolk();if(aiStyle){aiStyle.hidden=local;aiStyle.disabled=local;}if(local&&!Object.hasOwn(presets,$('style').value)){ $('style').value=lastBeatStyle; $('tempo').value=presets[lastBeatStyle][0];syncTempo(); }$('ai').hidden=local;$('tempoBox').hidden=!local;$('lyricsBox').hidden=m!=='song';$('melodyBox').hidden=m!=='song';$('melodyDirection').disabled=m!=='song';syncPronunciation();$('go').textContent=local?'Create beat':'Generate AI music';$('modeInfo').textContent=local?'Browser beats are synthesized on your device. They are not AI-generated.':'Generate new audio on WaveRise. No separate account or server key is needed.';}
 function syncPronunciation(){const active=$('mode').value==='song'&&$('language').value==='te';$('pronunciationBox').hidden=!active;$('pronunciation').disabled=!active;}
 $('language').onchange=syncPronunciation;
 $('mode').onchange=()=>{clearAudio();mode();$('status').textContent='Ready.';};
@@ -52,6 +52,8 @@ async function song(m,style,length,signal){
  const language=$('language').value, data={mode:m,style,seconds:length,language,idea,lyrics};
  const pronunciation=m==='song'&&language==='te'?$('pronunciation').value.trim():'';
  if(pronunciation)data.pronunciation_hint=pronunciation;
+ const melody=$('melodyDirection').value;
+ if(m==='song'&&['soft','rising','classical'].includes(melody))data.melody_direction=melody;
  const j=await(await post('jobs',data,signal)).json();
  if(!j.token)throw Error('WaveRise did not return a job.');
  for(let i=0;i<180;i++){

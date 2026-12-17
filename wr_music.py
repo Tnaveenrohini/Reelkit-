@@ -25,6 +25,11 @@ STYLES = {
     "devotional": "gentle Indian devotional bells and drone",
     "indian-synth-folk": "modern Indian synth-folk, airy synth pads, bamboo flute replies, subtle tabla groove, steady 80 BPM feel",
 }
+MELODY_DIRECTIONS = {
+    "soft": "Use a gentle, narrow-range vocal tune with a singable recurring hook and smooth phrase endings.",
+    "rising": "Start the verse in a comfortable lower register. Let the pallavi (chorus) rise in pitch and energy, repeat one short memorable motif, then resolve softly.",
+    "classical": "Use a lyrical Indian classical touch, with light ornamentation only after the important words, a stable melodic center, and natural rests between phrases.",
+}
 JOB = re.compile(r"[a-zA-Z0-9_-]{1,120}\Z")
 MAX_AUDIO = 4_000_000
 
@@ -81,6 +86,7 @@ class Song(BaseModel):
     style: Literal["folk", "melody", "mass", "devotional", "indian-synth-folk"]
     language: Literal["te", "ta"]
     seconds: Literal[15, 30]
+    melody_direction: Literal["auto", "soft", "rising", "classical"] = "auto"
     pronunciation_hint: str = Field(default="", max_length=180)
     idea: str = Field(default="", max_length=350)
     lyrics: str = Field(default="", max_length=1600)
@@ -122,6 +128,9 @@ async def create(song: Song, request: Request):
                                    (", clear Telugu vocals" if song.language == "te" else ", clear Tamil vocals"))
     if song.idea.strip():
         prompt += ", " + song.idea.strip()
+    if song.mode == "song" and song.melody_direction != "auto":
+        prompt += " " + MELODY_DIRECTIONS[song.melody_direction]
+        prompt += " Keep the original lyric order and make every word audible."
     if song.mode == "song" and song.language == "te":
         prompt += ". Sing clear native Telugu with distinct words, natural vowel lengths, and brief spaces between phrases."
         hint = " ".join(song.pronunciation_hint.split())

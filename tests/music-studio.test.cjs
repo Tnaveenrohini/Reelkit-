@@ -34,6 +34,7 @@ test('only Telugu songs submit the optional direction separately from lyrics',as
  const els=new Map(), jobs=[];
  function el(id){if(!els.has(id))els.set(id,{value:'',hidden:false,options:[],selectedOptions:[{textContent:'Folk percussion'}],load(){},removeAttribute(){},setAttribute(k,v){this[k]=v;}});return els.get(id);}
  el('mode').value='song';el('style').value='folk';el('seconds').value='15';el('language').value='te';
+ el('melodyDirection').value='rising';el('mode').value='song';
  el('lyrics').value='నువ్వు పక్కనుంటే మౌనమూ సంగీతం';el('pronunciation').value='మౌనమూ తర్వాత చిన్న విరామం';
  const sandbox={document:{getElementById:el},URL,Blob,crypto:globalThis.crypto,AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
    if(url.endsWith('/availability'))return {ok:true,json:async()=>({enabled:true})};
@@ -44,8 +45,12 @@ test('only Telugu songs submit the optional direction separately from lyrics',as
  await el('go').onclick();
  assert.equal(jobs[0].lyrics,el('lyrics').value);
  assert.equal(jobs[0].pronunciation_hint,el('pronunciation').value);
+ assert.equal(jobs[0].melody_direction,'rising');
+ assert.equal(el('melodyBox').hidden,false);
  el('language').value='ta';el('language').onchange();await el('go').onclick();
  assert.equal(Object.hasOwn(jobs[1],'pronunciation_hint'),false);
  el('language').value='te';el('mode').value='instrumental';el('mode').onchange();await el('go').onclick();
  assert.equal(Object.hasOwn(jobs[2],'pronunciation_hint'),false);
+ assert.equal(Object.hasOwn(jobs[2],'melody_direction'),false);
+ assert.equal(el('melodyDirection').disabled,true);
 });

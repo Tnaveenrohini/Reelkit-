@@ -17,3 +17,9 @@ For example: `మౌనమూ తర్వాత చిన్న విరామ
 The existing generation API accepts it as `pronunciation_hint`; it is added to the singer direction,
 not to the lyrics. It is ignored outside Telugu song mode. The generator may still mispronounce words,
 so listen to the result before using it. This does not enable AI or change browser beats.
+
+### Vocal melody
+AI Song includes Soft melody, Rising pallavi and Light classical touch. These are
+compositional directions for the current generator, not exact raga or pitch controls.
+They do not replace lyrics or the Telugu pronunciation guide, and have no effect in
+Browser Beats or AI Instrumental. No extra music provider is used.

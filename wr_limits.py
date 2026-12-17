@@ -96,6 +96,9 @@ class PublicBodyLimits:
     limits = {
         "/info": 16 * 1024,
         "/api/info": 16 * 1024,
+        "/api/music/jobs": 12 * 1024,
+        "/api/music/status": 1024,
+        "/api/music/download": 1024,
         "/help": 64 * 1024,
         "/api/help": 64 * 1024,
         "/api/admin/bot/developer": 8 * 1024,

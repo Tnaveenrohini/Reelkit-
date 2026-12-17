@@ -733,6 +733,17 @@ def install(app, taken_paths):
         app.add_api_route(path + "/", (lambda url: (lambda: RedirectResponse(url, status_code=301)))(path),
                           methods=["GET", "HEAD"], include_in_schema=False)
 
+    @app.api_route("/music-studio", methods=["GET", "HEAD"], include_in_schema=False)
+    def music_studio():
+        page = (ROOT / "templates" / "music-studio.html").read_text(encoding="utf-8")
+        return HTMLResponse(page, headers={
+            "Cache-Control": "public, max-age=300",
+            "X-Robots-Tag": "noindex",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; "
+                                       "media-src blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        })
+
     def guide_page(slug, request):
         try:
             r = render_guide(slug, request)

@@ -1599,6 +1599,8 @@ def health():
     return {"ok": True, "version": 14, "coming_soon": sorted(SOON), "youtube_engine": next(iter(js_runtime()), None)}
 
 
+import wr_music
+app.include_router(wr_music.router)
 app.include_router(r_, prefix="/api")
 app.include_router(r_)
 app.add_middleware(PublicBodyLimits)

@@ -236,3 +236,9 @@ th,.tag,.steps li::before,.toast { background:#1b2232; }
   .quick-grid { grid-template-columns:1fr; gap:8px; }
 }
 @media(max-width:370px) { .who .role-badge:not([hidden]) { display:none; } }
+/* Adjacent cards in a grid share one baseline; the grid sets their spacing. */
+.grid > .card { margin-top:0; }
+.visit-site .arrow-icon,.quick-link .arrow-icon {
+  width:14px; height:14px; padding:0; border-radius:0; background:none;
+  fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+}

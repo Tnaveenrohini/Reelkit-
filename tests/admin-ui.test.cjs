@@ -110,3 +110,47 @@ test('guide editor previews text safely and submits a publish action',async()=>{
     const call=calls.find(c=>c.url==='/api/admin/manage/guides'&&c.body);assert.equal(call.body.action,'publish');assert.equal(call.body.guide.slug,'new-guide');assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });
+
+test('workspace overview exposes useful shortcuts only to the allowed roles',async()=>{
+  for(const role of ['owner','editor','support']){
+    const {dom,w,errors}=await adminPage('overview',role);
+    try{
+      const d=w.document;
+      assert.equal(d.querySelector('#roleBadge').textContent,role);
+      assert.equal(d.querySelector('[aria-current="page"]').dataset.s,'overview');
+      assert.deepEqual([...d.querySelectorAll('.quick-link')].map(a=>a.hash),
+        role==='owner'?['#health','#guides','#messages','#tools']:role==='editor'?['#health','#guides']:[]);
+      assert.deepEqual(errors,[]);
+    }finally{dom.window.close();}
+  }
+});
+
+test('section search respects roles, resets after navigation and works from the mobile menu',async()=>{
+  const {dom,w,errors}=await adminPage('overview','editor');
+  try{
+    const d=w.document, menu=d.querySelector('#menuBtn'), field=d.querySelector('#navSearch');
+    const search=value=>{field.value=value;field.dispatchEvent(new w.Event('input'));};
+    menu.click();
+    assert.equal(menu.getAttribute('aria-expanded'),'true');
+    assert.equal(d.activeElement.id,'sideClose');
+    search('roles');
+    assert.equal(d.querySelector('#navEmpty').hidden,false);
+    assert.equal(d.querySelector('[data-s="roles"]').hidden,true);
+    search('guIDE');
+    assert.equal(d.querySelector('#navEmpty').hidden,true);
+    assert.deepEqual([...d.querySelectorAll('.side a:not([hidden])')].map(a=>a.dataset.s),['guides']);
+    field.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    await wait();
+    assert.equal(w.location.hash,'#guides');
+    assert.equal(d.querySelector('#main h1').textContent,'Guide editor');
+    assert.equal(menu.getAttribute('aria-expanded'),'false');
+    assert.equal(field.value,'');
+    assert.equal(d.activeElement.id,'main');
+    assert.equal(d.querySelector('[data-s="roles"]').hidden,true);
+    menu.click();
+    w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape'}));
+    assert.equal(d.activeElement.id,'menuBtn');
+    assert.equal(menu.getAttribute('aria-expanded'),'false');
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
+});

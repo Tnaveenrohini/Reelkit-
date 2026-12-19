@@ -1,0 +1,161 @@
+/* ============ WaveRise · Neon Creator theme ============
+   Loaded after every other stylesheet. Dark mode only (light mode keeps its own look).
+   Ads: nothing in this file styles .adanchor, .adlab, AdSense <ins> or native ad slots. */
+
+/* ---- old navy / gold / blue colours moved to the Neon palette (same selectors, same weight) ---- */
+:where(html:not([data-theme=light])) button.go,:where(html:not([data-theme=light])) .btn,:where(html:not([data-theme=light])) .nv.on,:where(html:not([data-theme=light])) .menu a.on .i{background:linear-gradient(135deg,rgba(255,77,141,.96),rgba(255,140,30,.92));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -7px 14px rgba(74,20,137,.32),0 8px 26px rgba(255,154,61,.36)}
+:where(html:not([data-theme=light])) body{background:#07040A}
+:where(html:not([data-theme=light])) .menu::before{background:radial-gradient(120% 90% at var(--mx,18%) var(--my,0%),rgba(255,255,255,.12),transparent 46%),linear-gradient(135deg,rgba(24,26,40,.7),rgba(14,10,17,.6))}
+:where(html:not([data-theme=light])) .menu a.on{background:linear-gradient(135deg,rgba(255,154,61,.18),rgba(255,154,61,.07))}
+:where(html:not([data-theme=light])) .nv.on{background:linear-gradient(135deg,rgba(255,154,61,.55),rgba(255,154,61,.3));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 12px rgba(255,154,61,.14),0 6px 22px rgba(255,154,61,.22)}
+:where(html:not([data-theme=light])) .menu a.on .i{background:linear-gradient(135deg,rgba(255,154,61,.5),rgba(255,154,61,.28))}
+:where(html:not([data-theme=light])) form{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 60px rgba(255,154,61,.05),0 18px 50px rgba(0,0,0,.4)}
+:where(html:not([data-theme=light])) form:focus-within{border-color:rgba(255,154,61,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 3px rgba(255,154,61,.1),0 18px 50px rgba(0,0,0,.4)}
+:where(html:not([data-theme=light])) #u:focus{border-color:rgba(255,154,61,.55);box-shadow:inset 0 2px 10px rgba(0,0,0,.35),0 0 0 3px rgba(255,154,61,.14),0 0 22px rgba(255,154,61,.16)}
+:where(html:not([data-theme=light])) button.go,:where(html:not([data-theme=light])) .btn{background:linear-gradient(135deg,rgba(140,205,255,.96),rgba(255,154,61,.9));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -6px 12px rgba(66,17,121,.22),0 8px 28px rgba(255,154,61,.26)}
+:where(html:not([data-theme=light])) input[type=checkbox]:checked{background:linear-gradient(135deg,#FF9A3D,#FF9A3D)}
+:where(html:not([data-theme=light])) .dsh-wash{background:radial-gradient(ellipse 70% 60% at 72% 40%,rgba(36,32,78,.55),transparent 65%),radial-gradient(ellipse 60% 50% at 6% 96%,rgba(56,38,86,.3),transparent 60%),linear-gradient(180deg,#070509,#0B080E 45%,#0F0B13)}
+:where(html:not([data-theme=light])) .dsh-av svg{stroke:#FF4D8D;filter:drop-shadow(0 0 14px rgba(255,77,141,.45))}
+:where(html:not([data-theme=light])) .dsh-av img{filter:drop-shadow(0 0 36px rgba(255,77,141,.35))}
+:where(html:not([data-theme=light])) .dsh-ch svg{stroke:#FF4D8D}
+:where(html:not([data-theme=light])) .dsh-p{box-shadow:0 0 6px rgba(255,77,141,.6)}
+:where(html:not([data-theme=light])) .dsh-wash{background:radial-gradient(ellipse 60% 50% at 16% 10%,rgba(255,154,61,.30),transparent 65%),radial-gradient(ellipse 70% 60% at 74% 42%,rgba(51,22,85,.5),transparent 65%),radial-gradient(ellipse 55% 45% at 94% 94%,rgba(255,77,141,.11),transparent 60%),linear-gradient(180deg,#07040A,#0C0713 45%,#110A1A)}
+:where(html:not([data-theme=light])) button.go,:where(html:not([data-theme=light])) .btn{text-shadow:0 1px 6px rgba(39,10,72,.4);background:linear-gradient(135deg,rgba(255,154,61,.97),rgba(255,154,61,.95));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -6px 12px rgba(66,17,121,.3),0 8px 28px rgba(255,154,61,.35),6px 10px 26px rgba(255,77,141,.12)}
+:where(html:not([data-theme=light])) .vp-tip{background:rgba(18,12,25,.92)}
+:where(html:not([data-theme=light])) .vp-menu{background:rgba(21,14,29,.94)}
+:where(html:not([data-theme=light])) .rbar i{box-shadow:0 0 12px rgba(255,154,61,.55)}
+:where(html:not([data-theme=light])) .nav-ind{background:linear-gradient(135deg,rgba(255,154,61,.62),rgba(255,154,61,.42));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 14px rgba(61,16,113,.25),0 8px 26px rgba(255,154,61,.35),0 0 0 4px rgba(255,154,61,.08)}
+:where(html:not([data-theme=light])) .nav-scrim{background:rgba(6,3,10,.45)}
+@media (max-width:900px){
+:where(html:not([data-theme=light])) #nav::before{background:linear-gradient(180deg,rgba(41,28,55,.82),rgba(15,9,22,.9))!important}
+:where(html:not([data-theme=light])) #nav .nav-ind::before{background:radial-gradient(50% 60% at 50% 100%,rgba(150,210,255,.95),rgba(255,154,61,.35) 55%,transparent 72%)}
+:where(html:not([data-theme=light])) #nav .nav-ind::before{background:radial-gradient(50% 55% at 50% 100%,rgba(170,220,255,1),rgba(255,154,61,.45) 55%,transparent 74%)}
+}
+:where(html:not([data-theme=light])) .row .btn.hd{background:linear-gradient(135deg,rgba(255,77,141,.95),rgba(255,77,141,.92))}
+:where(html:not([data-theme=light])) #nav .nv .soon{background:linear-gradient(135deg,#FF4D8D,#FF4D8D);box-shadow:0 2px 8px rgba(255,77,141,.45)}
+:where(html:not([data-theme=light])) .soon-card{border-color:rgba(255,77,141,.35)!important}
+:where(html:not([data-theme=light])) .soon-ic{background:linear-gradient(135deg,rgba(255,77,141,.25),rgba(255,154,61,.18))}
+:where(html:not([data-theme=light])) .soon-ic .i{color:#FF4D8D}
+:where(html:not([data-theme=light])) .soon-pill{background:linear-gradient(135deg,#FF4D8D,#FF4D8D)}
+:where(html:not([data-theme=light])) .sw input:checked+.kn{background:linear-gradient(135deg,#FF9A3D,#FF9A3D)}
+:where(html:not([data-theme=light])) .card .tin:focus{border-color:rgba(255,77,141,.8);box-shadow:0 0 0 3px rgba(255,77,141,.22)}
+:where(html:not([data-theme=light])) .sw1 i.bl{background:radial-gradient(circle at 35% 35%,#9cc7ff,#593F76 70%)}
+:where(html:not([data-theme=light])) .sw1[aria-checked=true]{border-color:rgba(255,77,141,.9);box-shadow:0 0 0 2px rgba(255,77,141,.35)}
+:where(html:not([data-theme=light])) .crop img{background:#130D1B}
+:where(html:not([data-theme=light])) #nav .menu{background:radial-gradient(120% 90% at var(--mx,18%) var(--my,0%),rgba(255,255,255,.12),transparent 46%),linear-gradient(135deg,rgba(24,26,40,.86),rgba(14,10,17,.8))}
+:where(html:not([data-theme=light])) .av{background:linear-gradient(135deg,#FF9A3D,#FF4D8D)}
+:where(html:not([data-theme=light])) .seg button[aria-selected=true]{background:linear-gradient(135deg,rgba(255,77,141,.95),rgba(255,140,30,.9))}
+:where(html:not([data-theme=light])) .cchips button[aria-pressed=true]{border-color:rgba(255,77,141,.9);background:rgba(255,77,141,.16)}
+:where(html:not([data-theme=light])) .play{background:linear-gradient(135deg,#FF9A3D,#5fd0ff);box-shadow:0 6px 18px rgba(255,154,61,.35)}
+:where(html:not([data-theme=light])) .wcard{background:#130D1B}
+:where(html:not([data-theme=light])) .whero{background:#130D1B}
+:where(html:not([data-theme=light])) .rhero{background:linear-gradient(135deg,rgba(255,154,61,.25),rgba(255,77,141,.18))}
+:where(html:not([data-theme=light])) .gbtn .g{background:conic-gradient(#ea4335 0 25%,#FF4D8D 0 50%,#34a853 0 75%,#FF9A3D 0)}
+:where(html:not([data-theme=light])) .toast{background:rgba(18,12,25,.92)}
+:where(html:not([data-theme=light])) .comm .tin:focus{border-color:rgba(255,77,141,.8);box-shadow:0 0 0 3px rgba(255,77,141,.22)}
+:where(html:not([data-theme=light])) .dsfest{background:rgba(255,77,141,.1);border:1px solid rgba(255,77,141,.35)}
+:where(html:not([data-theme=light])) .bar{background:rgba(22,11,35,.97)!important}
+:where(html:not([data-theme=light])) #lang option{background:#221235}
+:where(html:not([data-theme=light])) .chips span{background:#2A183E!important}
+:where(html:not([data-theme=light])) .menu a{background:#1C0E2B!important}
+:where(html:not([data-theme=light])) .menu a.on{background:#2A183E!important}
+:where(html:not([data-theme=light])) .menu a .i{background:#2A183E!important}
+:where(html:not([data-theme=light])) .nav-scrim{background:rgba(10,5,16,.6)}
+:where(html:not([data-theme=light])) .kbres,:where(html:not([data-theme=light])) .ppsheet,:where(html:not([data-theme=light])) .pdfi,:where(html:not([data-theme=light])) .gridi,:where(html:not([data-theme=light])) .dsi,:where(html:not([data-theme=light])) .stp{background:#1C0E2B!important}
+@media (max-width:900px){
+:where(html:not([data-theme=light])) .chat #f{box-shadow:0 -10px 28px rgba(10,5,16,.55)!important}
+}
+:where(html:not([data-theme=light])) .brand .bav svg{stroke:#160B23}
+:where(html:not([data-theme=light])) .tsbar{background:#1C0E2B}
+:where(html:not([data-theme=light])) .tsl a{background:#331A4F}
+@media (max-width:900px){
+:where(html:not([data-theme=light])) .chat #f{background:#1C0E2B!important}
+:where(html:not([data-theme=light])) .bar{background:#1C0E2B!important}
+}
+:where(html:not([data-theme=light])) .kbme img{background:#331A4F}
+:where(html:not([data-theme=light])) .kbbar{background:#331A4F}
+:where(html:not([data-theme=light])) .hsheet .hav .live{border:2px solid #1C0E2B}
+:where(html:not([data-theme=light])) .hcomp{background:#1C0E2B!important}
+:where(html:not([data-theme=light])) .hnote{background:#1C0E2B}
+:where(html:not([data-theme=light])) .hsheet .hav svg{stroke:#160B23}
+:where(html:not([data-theme=light])) .hubl a{background:#331A4F}
+:where(html:not([data-theme=light])) .gimg{background:#331A4F}
+:where(html:not([data-theme=light])) .byline .bav svg{stroke:#160B23}
+:where(html:not([data-theme=light])) .cropbox{box-shadow:0 0 0 9999px rgba(11,5,18,.62)}
+:where(html:not([data-theme=light])) #out .crop-shapes .btn{border:1px solid var(--line,#412E57)!important}
+:where(html:not([data-theme=light])) .cprobot .rf{fill:#1B0E2A}
+:where(html:not([data-theme=light])) .av{background:linear-gradient(135deg,#FF9A3D,#FF4D8D)}
+:where(html:not([data-theme=light])) .seg button[aria-selected=true]{background:linear-gradient(135deg,rgba(255,77,141,.95),rgba(255,140,30,.9))}
+:where(html:not([data-theme=light])) .cchips button[aria-pressed=true]{border-color:rgba(255,77,141,.9);background:rgba(255,77,141,.16)}
+:where(html:not([data-theme=light])) .play{background:linear-gradient(135deg,#FF9A3D,#5fd0ff);box-shadow:0 6px 18px rgba(255,154,61,.35)}
+:where(html:not([data-theme=light])) .wcard{background:#130D1B}
+:where(html:not([data-theme=light])) .whero{background:#130D1B}
+:where(html:not([data-theme=light])) .rhero{background:linear-gradient(135deg,rgba(255,154,61,.25),rgba(255,77,141,.18))}
+:where(html:not([data-theme=light])) .gbtn .g{background:conic-gradient(#ea4335 0 25%,#FF4D8D 0 50%,#34a853 0 75%,#FF9A3D 0)}
+:where(html:not([data-theme=light])) .toast{background:rgba(18,12,25,.92)}
+:where(html:not([data-theme=light])) .comm .tin:focus{border-color:rgba(255,77,141,.8);box-shadow:0 0 0 3px rgba(255,77,141,.22)}
+:where(html:not([data-theme=light])) .hsug{background:var(--card,#1D102B);border:1px solid var(--line,#352249)}
+@media (min-width:901px){
+:where(html:not([data-theme=light])) .bar{border-bottom:1px solid var(--line,#28183B)!important;background:rgba(22,11,35,.94)!important}
+:where(html:not([data-theme=light])) .hsearch{background:var(--card,#1D102B);border:1px solid var(--line,#352249)}
+:where(html:not([data-theme=light])) .hsign{color:#160B23!important}
+}
+@media (max-width:900px){
+:where(html:not([data-theme=light])) .hsearch.open{background:var(--card,#1D102B);border:1px solid var(--line,#352249)}
+html:where(:not([data-theme=light])).bnon .bnav{background:rgba(22,11,35,.97);border-top:1px solid var(--line,#28183B)}
+}
+:where(html:not([data-theme=light])) #beatbg .bbn{color:#FF4D8D}
+:where(html:not([data-theme=light])) .creator-card progress{accent-color:#FF9A3D}
+:where(html:not([data-theme=light])) .site-notice{border:1px solid #FF4D8D}
+:where(html:not([data-theme=light])) .wr-rewards-promo{border:1px solid #FF9A3D;background:linear-gradient(110deg, #461B78, #5A209B)}
+:where(html:not([data-theme=light])) .wr-rewards-promo a{color:#441E70}
+:where(html:not([data-theme=light])) .wr-rewards-promo a:focus-visible{outline:3px solid #FF4D8D}
+:where(html:not([data-theme=light])) .wr-rewards-popup{background:#481E79}
+:where(html:not([data-theme=light])) .wr-rewards-popup a{color:#441E70}
+:where(html:not([data-theme=light])) .wr-rewards-popup a:focus-visible,:where(html:not([data-theme=light])) .wr-rewards-popup .wr-popup-close:focus-visible{outline:3px solid #FF4D8D}
+
+/* ---- colours ---- */
+html:not([data-theme=light]){--bg:#0A0612;--card:#140D22;--line:#2A1F3D;--text:#FFFFFF;--mute:#B6A9CC;--muted:#B6A9CC;--field:#0A0612;--fline:#2A1F3D}
+html:not([data-theme=light]):not([data-ac]){--ac:#FF4D8D;--ac2:#FF9A3D;--gold:#FF5C8A;--ink:#0A0612;--gdk:#FF4D8D;--gmid:#FF9A3D}
+html:not([data-theme=light]),html:not([data-theme=light]) body{background:#0A0612}
+html:not([data-theme=light]) .bar{background:rgba(10,6,18,.92)!important;border-color:#2A1F3D!important}
+
+/* ---- headings: heavy and tight ---- */
+:where(html:not([data-theme=light])) .h2h1{font-weight:800;letter-spacing:-.045em;text-transform:uppercase;line-height:.98}
+:where(html:not([data-theme=light])) .h2h1 em{color:#FF9A3D}
+:where(html:not([data-theme=light])) h2,:where(html:not([data-theme=light])) .h2h2{letter-spacing:-.02em}
+
+/* ---- main buttons: pink → orange gradient ---- */
+html:not([data-theme=light]):not([data-ac]) .h2go,
+html:not([data-theme=light]):not([data-ac]) button.go,
+html:not([data-theme=light]):not([data-ac]) .btn:not(.hd){background:linear-gradient(90deg,#FF4D8D,#FF9A3D)!important;color:#0A0612!important;border:0!important;box-shadow:0 10px 28px rgba(255,77,141,.35)!important}
+html:not([data-theme=light]):not([data-ac]) .h2go{letter-spacing:.04em;text-transform:uppercase}
+
+/* ---- link box on the home page ---- */
+html:not([data-theme=light]):not([data-ac]) .h2f{background:linear-gradient(#140D22,#140D22) padding-box,linear-gradient(90deg,#FF4D8D,#FF9A3D) border-box!important;border:2px solid transparent!important}
+
+/* ---- cards ---- */
+html:not([data-theme=light]) .h2tile,
+html:not([data-theme=light]) .steps div,
+html:not([data-theme=light]) .feat div{background:#140D22!important;border-color:#2A1F3D!important}
+
+/* ---- bottom nav (phones): floating bar with a raised Download button in the middle ---- */
+@media (max-width:900px){
+ html.bnon .bnav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:70px;padding:0 6px;align-items:center;justify-content:space-between;border:1px solid #2A1F3D;border-radius:24px;box-shadow:0 18px 40px rgba(0,0,0,.55);overflow:visible}
+ html.bnon:not([data-theme=light]) .bnav{background:#140D22}
+ html[data-theme=light].bnon .bnav{border-color:#E4E0EC}
+ html.bnon body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+ html.bnon #promo{bottom:calc(96px + env(safe-area-inset-bottom))}
+ .bnav [data-k=ringtones]{display:none!important}
+ .bnav>a,.bnav>button{gap:4px;padding:4px 2px;font-size:11px}
+ .bnav>a .i,.bnav>button .i{box-sizing:content-box;width:20px;height:20px;padding:5px 10px;border-radius:12px;transition:background .2s,box-shadow .2s}
+ .bnav .on{color:#FFFFFF}
+ html[data-theme=light] .bnav .on{color:#0A0612}
+ .bnav .on .i{background:linear-gradient(135deg,#FF4D8D,#FF9A3D);color:#0A0612;box-shadow:0 6px 18px rgba(255,77,141,.45)}
+ .bnav>a.bnfab{flex:0 0 62px;width:62px;height:62px;margin:-34px 4px 0;padding:0;gap:0;border-radius:50%;background:linear-gradient(135deg,#FF4D8D,#FF9A3D);border:4px solid #0A0612;box-shadow:0 10px 28px rgba(255,77,141,.5);color:#0A0612;justify-content:center}
+ html[data-theme=light] .bnav>a.bnfab{border-color:#FFFFFF}
+ .bnav>a.bnfab .i{width:26px;height:26px;padding:0;background:none;box-shadow:none}
+ .bnav>a.bnfab:focus-visible{outline:3px solid #FFFFFF!important;outline-offset:2px}
+}
+@media (prefers-reduced-motion:reduce){.bnav .i{transition:none}}
+

@@ -595,6 +595,7 @@ def sitemap_urls(base):
         if alts:
             out += [(base + path_of(k, l), lm, "0.9" if k == "home" else "0.7", alts) for l in LC.langs_for(k)]
     if settings().get("visibility", True):
+        out.append((base + "/motion-studio", BUILT, "0.8", []))
         reel = reel_alternates(base)
         out.extend((url, BUILT, "0.8", reel) for lang, url in reel if lang != "x-default")
         out.append((base + "/guides", WG.UPDATED, "0.7", []))
@@ -745,14 +746,33 @@ def install(app, taken_paths):
         })
 
     @app.api_route("/motion-studio", methods=["GET", "HEAD"], include_in_schema=False)
-    def motion_studio():
+    def motion_studio(request: Request):
         page = (ROOT / "templates" / "motion-studio.html").read_text(encoding="utf-8")
-        return HTMLResponse(page, headers={
+        base = site_base(request)
+        url = base + "/motion-studio"
+        title = "Motion Studio: Browser Video Editor | WaveRise"
+        desc = "Animate text, photos and clips with layers and keyframes. Export your short video right in the browser."
+        structured = json.dumps({"@context": "https://schema.org", "@type": "WebApplication",
+                                 "name": "WaveRise Motion Studio", "description": desc, "url": url,
+                                 "applicationCategory": "MultimediaApplication",
+                                 "operatingSystem": "Web browser", "isAccessibleForFree": True}).replace("<", "\\u003c")
+        tags = [f'<link rel="canonical" href="{esc(url)}">',
+                f'<meta property="og:title" content="{esc(title)}">',
+                f'<meta property="og:description" content="{esc(desc)}">',
+                f'<meta property="og:image" content="{esc(base + "/og-image.jpg?v=12")}">',
+                f'<meta property="og:url" content="{esc(url)}">',
+                '<meta name="twitter:card" content="summary_large_image">',
+                f'<script type="application/ld+json">{structured}</script>']
+        page = page.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+        headers = {
             "Cache-Control": "public, max-age=300",
             "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
                                        "media-src blob:; img-src blob:; base-uri 'none'; frame-ancestors 'none'",
-        })
+        }
+        if not settings().get("visibility", True):
+            headers["X-Robots-Tag"] = "noindex, nofollow"
+        return HTMLResponse(page, headers=headers)
 
     def guide_page(slug, request):
         try:

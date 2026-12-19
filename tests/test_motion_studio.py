@@ -15,4 +15,4 @@ def test_editor_and_assets():
     assert client.get("/motion-studio.css").status_code == 200
     home = client.get("/")
     assert home.status_code == 200
-    assert home.text.count('href="/motion-studio"') == 3
+    assert home.text.count('href="/motion-studio"') == 4

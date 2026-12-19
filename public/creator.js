@@ -1,6 +1,8 @@
 /* Batch downloads integrate with WaveRise's existing router and UI helpers. */
 (function () {
   'use strict';
+  // The public shell handles recovery if the main application script did not load.
+  if (typeof M === 'undefined') return;
   const C=window.WRCreatorCore;
   const TOOLS={
     batch:['Batch downloads','Paste public post links. Download them together and retry individual failures.']

@@ -46,3 +46,8 @@ test('offline startup shows manual recovery without trying to navigate',()=>{
   assert.deepEqual(r.retries,[]);
   assert.equal(r.elements.wrRecovery.hidden,false);
 });
+
+test('the batch-download extension waits for the main router to exist',()=>{
+  const creator=readFileSync(join(__dirname,'../public/creator.js'),'utf8');
+  assert.doesNotThrow(()=>vm.runInNewContext(creator,{window:{}}));
+});

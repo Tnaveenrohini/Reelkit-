@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<title>Caption position comparison</title>
+<rect width="640" height="400" rx="20" fill="#0b1530"/>
+<g font-family="system-ui,sans-serif" text-anchor="middle">
+  <g transform="translate(139 44)">
+    <rect width="162" height="288" rx="8" fill="#202d4b" stroke="#52617a" stroke-width="2"/>
+    <path d="M0 29H162 M0 219H162 M11 29V219 M138 29V219" fill="none" stroke="#b1bccf" stroke-dasharray="4 5"/>
+    <rect y="219" width="162" height="69" rx="8" fill="#7a3438" fill-opacity=".8"/>
+    <rect x="25" y="214" width="112" height="32" rx="6" fill="#100c15" stroke="#fc9d94" stroke-width="2"/>
+    <text x="81" y="235" fill="#fff4ee" font-size="13" font-weight="700">Watch this part</text>
+  </g>
+  <g transform="translate(339 44)">
+    <rect width="162" height="288" rx="8" fill="#202d4b" stroke="#52617a" stroke-width="2"/>
+    <path d="M0 29H162 M0 219H162 M11 29V219 M138 29V219" fill="none" stroke="#b1bccf" stroke-dasharray="4 5"/>
+    <rect y="219" width="162" height="69" rx="8" fill="#7a3438" fill-opacity=".8"/>
+    <rect x="22" y="151" width="112" height="32" rx="6" fill="#071b1e" stroke="#80e4ae" stroke-width="2"/>
+    <text x="78" y="172" fill="#fff" font-size="13" font-weight="700">Watch this part</text>
+  </g>
+  <text x="220" y="367" fill="#ffd1cb" font-size="16" font-weight="700">80% · Too low</text>
+  <text x="420" y="367" fill="#a5edc6" font-size="16" font-weight="700">58% · Inside guides</text>
+</g>
+</svg>

@@ -405,10 +405,16 @@ def body_for(page, key):
     return page
 
 
+def adsense_verification_client():
+    # Google must be able to verify this site before ads are switched on.
+    ads = MG.config()["ads"]
+    c = (ads["client"] or os.getenv("ADSENSE_CLIENT") or "").strip()
+    return c if ADS_CLIENT_RX.fullmatch(c) else ADS_VERIFICATION_CLIENT
+
+
 def ads_head(on_this_page):
     c, _ = adsense()
-    verification_client = c or ADS_VERIFICATION_CLIENT
-    out = [f'<meta name="google-adsense-account" content="{esc(verification_client)}">']
+    out = [f'<meta name="google-adsense-account" content="{esc(adsense_verification_client())}">']
     if c and on_this_page and MG.config()["ads"]["provider"] == "adsense":
         out.append(f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(c)}" crossorigin="anonymous"></script>')
     return out
@@ -814,11 +820,9 @@ def install(app, taken_paths):
             },
         }], headers={"Cache-Control": "public, max-age=300"})
 
-    @app.get("/ads.txt", include_in_schema=False)
-    def ads_txt(request: Request):
-        c, _ = adsense()
-        if not c:
-            return not_found(request)
+    @app.api_route("/ads.txt", methods=["GET", "HEAD"], include_in_schema=False)
+    def ads_txt():
+        c = adsense_verification_client()
         return Response(f"google.com, {c[3:]}, DIRECT, f08c47fec0942fa0\n", media_type="text/plain", headers=CACHE)
 
     app.add_middleware(NativeFrameHost)

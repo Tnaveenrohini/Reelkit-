@@ -8,9 +8,10 @@ UPDATED = "2026-11-02"
 UPDATED_TXT = "2 November 2026"
 AUTHOR = "WaveRise Team"
 
-CATS = [("forms", "Exam & job forms"), ("photos", "Photos"), ("whatsapp", "WhatsApp"), ("festivals", "Festivals")]
+CATS = [("forms", "Exam & job forms"), ("photos", "Photos"), ("whatsapp", "WhatsApp"), ("video", "Video & Reels"), ("festivals", "Festivals")]
 CAT_NAME = dict(CATS)
 ICONS = {
+    "video": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
     "forms": '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.6"/><path d="M8 18c.8-2 2.2-3 4-3s3.2 1 4 3"/>',
     "sign": '<path d="M4 17c3-1 4-4 6-4s3 3 6 3 3-2 4-3"/><path d="M4 7h16"/>',
     "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
@@ -19,6 +20,60 @@ ICONS = {
 }
 
 GUIDES = [
+    {
+        "slug": "animate-a-reel-title-on-android", "cat": "video", "icon": "video", "read": 4,
+        "tool": ("Motion Studio", "/motion-studio"),
+        "title": "Make a Five-Second Reel Title on Android",
+        "desc": "Try a five-second vertical project with two text keyframes, then check the finished title against Reel overlays.",
+        "lead": "Start with one short title, not a pile of effects. Follow this five-second example to move a line of text into place, give people time to read it, and check that the Reel buttons won’t cover it.",
+        "_updated": "2026-12-19", "_published": "2026-12-19",
+        "sections": [
+            ("setup", "Set up a five-second canvas",
+             '<p>Open <a href="/motion-studio">Motion Studio</a> and choose <b>Load sample</b> if you want to see a finished example first. '
+             'For your own version, choose <b>New project</b>, set <b>Frame</b> to <b>9:16</b> and <b>Length</b> to <b>5 s</b>. '
+             'Tap <b>+ Text</b>. On a narrow phone, scroll down from the preview to the layers and inspector. Use a title that fits on one line, such as <b>My morning ride</b>. '
+             'Set the text layer’s <b>End s</b> to 5 if it doesn’t already reach the end.</p>'),
+            ("keys", "Make the title rise, then hold it",
+             '<ol><li>Move the playhead to <b>0.00 s</b>. Set <b>X</b> to <b>50</b>, <b>Y</b> to <b>72</b> and <b>Opacity %</b> to <b>0</b>. '
+             'Tap <b>Set keyframe</b>.</li><li>Move the playhead to about <b>0.80 s</b>. With the same text layer selected, leave X at 50, set Y to <b>58</b> '
+             'and opacity to <b>100</b>. Choose <b>Smooth</b> easing and set the second keyframe.</li><li>Tap <b>Play</b>. '
+             'The line should rise as it fades in, then stay still. If it stays invisible, check that the second keyframe is on the same layer and has opacity 100.</li></ol>'),
+            ("readability", "Check legibility on the smallest screen",
+             '<p>Keep the longest word away from the right edge. If the title looks cramped, shorten it before making the font smaller. '
+             'For footage that alternates between light and dark, add a shape behind the text on a lower layer or switch to a frame with more consistent contrast. '
+             'Pause on the brightest frame and again when the title stops moving. If a word disappears in either, fix the contrast before export.</p>'),
+            ("export", "Export and check where the Reel controls go",
+             '<p>Use <b>Export</b> and keep the browser tab open during export. If your browser outputs WebM rather than MP4, check whether your posting app '
+             'accepts it before committing to the final edit. Open the saved clip in <a href="/reel-safe-zone">Reel Safe Zone</a> and scrub to the title’s widest frame. '
+             'If the text touches the guide markings, return to Motion Studio and move it inward. The safe-zone marks are planning guides, not guaranteed Instagram dimensions.</p>'),
+        ],
+        "related": ["check-reel-caption-placement", "make-ringtone-from-video-android"],
+    },
+    {
+        "slug": "check-reel-caption-placement", "cat": "video", "icon": "video", "read": 4,
+        "tool": ("Reel Safe Zone", "/reel-safe-zone"),
+        "title": "Check Reel Caption Placement Before Posting",
+        "desc": "Check a vertical video with a three-frame review, then move captions away from bottom controls and right-hand buttons.",
+        "lead": "A caption can look centred in your editor and still run underneath the buttons in a Reel. Use this three-frame check to catch the first, widest and lowest caption positions before you post.",
+        "_updated": "2026-12-19", "_published": "2026-12-19",
+        "sections": [
+            ("sample", "See what the controls can cover",
+             '<p>Open <a href="/reel-safe-zone">Reel Safe Zone</a> and tap <b>Use sample</b>. The tinted edges mark where you should avoid placing important text. '
+             'Try the sample caption at <b>80%</b> vertical position, then move it back to <b>58%</b>. At 80% its centre is below the default lower boundary (76% from the top). '
+             'At 58% it has more room. The whole caption needs to fit, not just its centre.</p>'
+             '<figure><img src="/reel-caption-layout.svg" width="640" height="400" alt="Two vertical frames: a caption at 80 percent overlaps the tinted bottom area; a caption at 58 percent sits within the guide." loading="lazy" style="width:100%;height:auto;border-radius:16px"><figcaption>Default WaveRise guides in an illustrative preview. Platform layouts vary.</figcaption></figure>'),
+            ("three-frames", "Check three moments in your own clip",
+             '<ol><li><b>First appearance:</b> pause when the text enters. A slide-in can briefly take a word into the right-hand controls even if it ends in the centre.</li>'
+             '<li><b>Widest line:</b> scrub to the most characters on screen. If it crosses a side guide, split it into two short lines or move the text left.</li>'
+             '<li><b>Lowest line:</b> pause on any subtitle or end card near the bottom. Raise it if the guide touches it, then check that it isn’t covering someone’s face.</li></ol>'
+             '<p>Choose a video from your device to preview it. The checker doesn’t rewrite your video or move baked-in text. Make those changes in your editor and check the new export.</p>'),
+            ("options", "Keep room for the real interface",
+             '<p>The default top, bottom, left and right margins are adjustable. If your posting account shows a longer description or different controls, leave more '
+             'space rather than assuming these margins are fixed. Try the platform’s own draft preview before posting. Check again with the sound off: '
+             'a viewer should still be able to read the first line without pausing.</p>'),
+        ],
+        "related": ["animate-a-reel-title-on-android", "long-video-whatsapp-status"],
+    },
     {'slug': 'make-ringtone-from-video-android',
      'cat': 'whatsapp',
      'icon': 'whatsapp',
@@ -205,7 +260,7 @@ GUIDES = [
      ], "related": ["passport-photo-size-print", "diwali-greeting-own-photo"]},
 ]
 BY_SLUG = {g["slug"]: g for g in GUIDES}
-HOME_PICKS = ["resize-photo-20-50-kb-exam-forms", "clean-signature-online-application", "long-video-whatsapp-status"]
+HOME_PICKS = ["animate-a-reel-title-on-android", "resize-photo-20-50-kb-exam-forms", "check-reel-caption-placement"]
 
 
 def list_guides():
@@ -278,7 +333,7 @@ def index_html():
     cards = [card_html(g) for g in list_guides()]
     grid = "".join(cards[:2]) + '<div class="adanchor gwide" data-ad="guides"></div>' + "".join(cards[2:])
     return (f'<article class="page gpage gindex" data-page="guide" lang="en"><h1>Guides</h1>'
-            f'<p class="lead">Step-by-step help for forms, photos and WhatsApp, written by the WaveRise team.</p>'
+            f'<p class="lead">Step-by-step help for forms, photos, Reels and WhatsApp, written by the WaveRise team.</p>'
             f'<div class="gfilt" role="group" aria-label="Topics">{chips}</div><div class="ggrid">{grid}</div></article>')
 
 

@@ -10,7 +10,7 @@
 .wl-search input::placeholder{color:var(--mute)}
 .wl-filters{display:flex;flex-wrap:wrap;gap:6px;margin:15px 0 12px}
 .wr-launch .wl-filters button,.wr-launch .wl-clear{border:1px solid var(--line);border-radius:999px;min-height:44px;padding:4px 13px;background:transparent;color:var(--text);font:inherit;font-size:.82rem;cursor:pointer}
-.wr-launch .wl-filters [aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:700}
+#wr-launch .wl-filters button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
 .wl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .wr-launch .wl-card{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:75px;padding:10px;border:1px solid var(--line);background:var(--bg);border-radius:14px;color:var(--text);text-decoration:none}
 .wl-card:hover,.wl-card:focus-visible{border-color:var(--mute)}

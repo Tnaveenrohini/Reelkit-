@@ -118,3 +118,15 @@ def test_indexnow_sends_once_per_deploy_and_only_in_production(monkeypatch):
     assert wr_seo.indexnow_once("https://example.in") == 200
     assert wr_seo.indexnow_once("https://example.in") is None
     assert len(sent) == 1 and sent[0]["host"] == "example.in" and "https://example.in/te" in sent[0]["urlList"]
+
+
+def test_public_bootstrap_marks_runtime_errors_and_delivers_uncached_retry(c):
+    normal = c.get("/te")
+    recovered = c.get("/te?_wr_retry=123")
+    assert normal.status_code == recovered.status_code == 200
+    assert recovered.headers["cache-control"] == "no-store"
+    assert 'rel="canonical" href="http://testserver/te"' in recovered.text
+    assert 'id="wr-bootstrap"' in recovered.text
+    names = re.findall(r'<script src="(/assets/wr-[a-f0-9]+\.js)" onerror="document\.documentElement\.dataset\.wrScriptFailed=1"></script>', recovered.text)
+    assert len(names) == 2
+    assert all(c.get(name).status_code == 200 for name in names)

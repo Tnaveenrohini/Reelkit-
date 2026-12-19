@@ -2407,6 +2407,39 @@ $('#lang').onchange=e=>{lang=e.target.value;store.set('rk_lang',lang);applyLang(
 <script src="/community-rewards.js?v=1"></script>
 <script defer src="/rewards-promo.js?v=2"></script>
 <script defer src="/home-launcher.js?v=1"></script>
-<script>applyLang();document.documentElement.classList.add('wrjs');</script>
+<section id="wrRecovery" role="status" hidden style="position:fixed;inset:auto 14px 14px;z-index:2147483647;max-width:560px;margin:auto;padding:14px;border:1px solid #e2bb65;border-radius:12px;background:#111824;color:#fff">
+  <span id="wrRecoveryText"></span>
+  <a id="wrRetryLink" style="color:#ffdb87;text-decoration:underline"></a>
+</section>
+<script id="wr-bootstrap">
+(()=>{
+  const root=document.documentElement, retryKey='_wr_retry', url=new URL(location.href);
+  const retrying=url.searchParams.has(retryKey);
+  function recover(auto){
+    const copy={
+      en:['WaveRise could not load all its files.','Try again'],
+      te:['WaveRise ఫైళ్లు పూర్తిగా లోడ్ కాలేదు.','మళ్లీ ప్రయత్నించండి'],
+      hi:['WaveRise की सभी फ़ाइलें लोड नहीं हो सकीं।','फिर कोशिश करें'],
+      ta:['WaveRise கோப்புகள் முழுமையாக ஏற்றப்படவில்லை.','மீண்டும் முயலுங்கள்']
+    }[root.lang]||['WaveRise could not load all its files.','Try again'];
+    const link=document.getElementById('wrRetryLink');
+    url.searchParams.set(retryKey,String(Date.now()));
+    link.href=url.href;
+    link.textContent=copy[1];
+    document.getElementById('wrRecoveryText').textContent=copy[0]+' ';
+    document.getElementById('wrRecovery').hidden=false;
+    if(auto&&!retrying&&navigator.onLine!==false)location.replace(url.href);
+  }
+  if(root.dataset.wrScriptFailed||typeof applyLang!=='function'){recover(true);return}
+  try{
+    applyLang();
+    root.classList.add('wrjs');
+    if(retrying){url.searchParams.delete(retryKey);history.replaceState(history.state,'',url.href)}
+  }catch(error){
+    recover(false);
+    throw error;
+  }
+})();
+</script>
 </body>
 </html>

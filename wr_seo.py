@@ -744,6 +744,16 @@ def install(app, taken_paths):
                                        "media-src blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
         })
 
+    @app.api_route("/motion-studio", methods=["GET", "HEAD"], include_in_schema=False)
+    def motion_studio():
+        page = (ROOT / "templates" / "motion-studio.html").read_text(encoding="utf-8")
+        return HTMLResponse(page, headers={
+            "Cache-Control": "public, max-age=300",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                       "media-src blob:; img-src blob:; base-uri 'none'; frame-ancestors 'none'",
+        })
+
     def guide_page(slug, request):
         try:
             r = render_guide(slug, request)

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Animate text, photos and video with layers and keyframes. Edit clips on your device with WaveRise Motion Studio.">
+<title>Motion Studio · WaveRise</title>
+<link rel="stylesheet" href="/motion-studio.css">
+<script defer src="/motion-studio.js"></script>
+</head>
+<body>
+<header class="top"><div><a href="/" class="brand"><span class="mark" aria-hidden="true">◈</span> WaveRise</a><span class="crumb">/ Motion Studio</span></div><button class="primary" id="export">Export <span id="format">video</span></button></header>
+<main>
+<section class="intro"><div><p class="eyebrow">WAVERISE TOOLS / 01</p><h1>Motion Studio</h1><p class="subtitle">Layer clips. Animate anything. Export in your browser.</p></div><div class="introaside"><span class="badge"><i></i> ON-DEVICE EDITING</span><button id="clear">New project</button><button id="demo">Load sample</button></div></section>
+<div class="desk">
+<section class="card stage" aria-label="Preview"><div class="cardhead"><strong>Preview</strong><label class="inline">Frame <select id="ratio" aria-label="Aspect ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option></select></label></div>
+<div class="viewport"><canvas id="canvas" width="720" height="1280" aria-label="Composition preview"></canvas></div>
+<div class="transport"><button id="restart" aria-label="Go to start">↤</button><button id="play" aria-label="Play preview">▶ Play</button><output id="clock">0.00 / 5.00 s</output><label class="inline duration">Length <input id="duration" type="number" min="1" max="30" step="0.5" value="5" aria-label="Project length in seconds"> s</label></div>
+<label class="sr" for="scrub">Timeline playhead</label><input id="scrub" type="range" min="0" max="5" step="0.01" value="0"></section>
+<section class="card layers" aria-label="Layers"><div class="cardhead"><strong>Layers</strong><span class="faint" id="count"></span></div>
+<div class="add"><button id="media">+ Media</button><button id="text">+ Text</button><button id="shape">+ Shape</button><input id="files" type="file" accept="image/*,video/*" multiple hidden></div>
+<ul id="layers" aria-label="Composition layers"></ul>
+<div class="layer-actions"><button id="raise" aria-label="Move selected layer up">↑</button><button id="lower" aria-label="Move selected layer down">↓</button><button id="remove">Delete layer</button></div>
+<div class="smallnote">Top layer is visible in front. Media stays on this device. Keep this tab open while working.</div>
+</section>
+<section class="card inspector" aria-label="Layer properties"><div class="cardhead"><strong>Inspector</strong><span class="faint" id="active"></span></div>
+<fieldset id="editor"><legend class="sr">Layer properties</legend>
+<div id="text-fields"><label>Text <textarea data-static="text" maxlength="80" rows="2"></textarea></label></div>
+<div id="color-field"><label class="inline">Color <input data-static="color" type="color" value="#ffffff"></label></div>
+<div class="grid">
+<label>X <input type="number" data-transform="x" min="-200" max="300" step="1"></label><label>Y <input type="number" data-transform="y" min="-200" max="300" step="1"></label>
+<label>Scale % <input type="number" data-transform="scale" min="1" max="400" step="1"></label><label>Rotation ° <input type="number" data-transform="rotation" min="-720" max="720" step="1"></label>
+<label>Opacity % <input type="number" data-transform="opacity" min="0" max="100" step="1"></label><label>Start s <input type="number" data-static="start" min="0" max="30" step="0.1"></label>
+<label>End s <input type="number" data-static="end" min="0" max="30" step="0.1"></label><label id="in-field">Clip in s <input type="number" data-static="source" min="0" max="3600" step="0.1"></label>
+</div>
+<div class="keys"><div class="keytop"><button class="primary" id="key">◆ Set keyframe</button><label>Ease <select id="ease"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="hold">Hold</option></select></label></div><p id="keyhint">Set a keyframe at two different times to animate.</p><div id="markers" aria-label="Keyframes"></div><button id="remove-key">Remove keyframe at playhead</button></div>
+</fieldset></section>
+</div>
+<section class="feedback" aria-label="Export status"><p id="status" role="status" aria-live="polite"></p><a id="download" hidden>Download again</a><button id="cancel-export" hidden>Cancel export</button></section>
+<footer>WaveRise Motion Studio <span>·</span> Files are not uploaded <span>·</span> Up to 30 seconds per export</footer>
+</main>
+</body></html>

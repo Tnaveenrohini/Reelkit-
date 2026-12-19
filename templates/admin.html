@@ -7,20 +7,29 @@
 <title>WaveRise Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/app.css?v=3">
+<link rel="stylesheet" href="/admin/app.css?v=4">
 <link rel="icon" href="/favicon-32.png?v=12">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <header class="top">
-  <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <a class="logo" href="#overview">Wave<b>Rise</b> <span>Admin</span></a>
+  <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="logo" href="#overview">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19h4l4-8 5 12 4-8h5"/></svg>
+    <span class="logo-name">Wave<b>Rise</b><small>ADMIN WORKSPACE</small></span>
+  </a>
   <div class="status" id="topStatus" aria-live="polite"></div>
-  <div class="who"><span id="who"></span><button type="button" class="btn ghost sm" id="logout">Sign out</button></div>
+  <div class="who"><span class="role-badge" id="roleBadge" hidden></span><span id="who"></span><button type="button" class="btn ghost sm" id="logout">Sign out</button></div>
 </header>
 <div class="shell">
   <div class="side-bd" id="sideBd" hidden></div>
   <nav class="side" id="side" aria-label="Admin sections">
     <button type="button" class="side-close" id="sideClose"><span aria-hidden="true">✕</span> Close menu</button>
+    <label class="nav-search" for="navSearch">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="5.8"/><path d="m15 15 4 4"/></svg>
+      <input id="navSearch" type="search" placeholder="Find a section" aria-label="Find an admin section" autocomplete="off" disabled>
+    </label>
+    <p id="navEmpty" class="nav-empty" role="status" hidden>No matching sections.</p>
     <a href="#overview" data-s="overview">Overview</a>
     <a href="#bot" data-s="bot">Wavi (assistant)</a>
     <p class="grp">SEO Management</p>
@@ -54,7 +63,7 @@
   <main id="main" tabindex="-1"><p class="muted pad">Loading…</p></main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="/admin/app.js"></script>
+<script src="/admin/app.js?v=4"></script>
 <script src="/admin/manage.js"></script>
 <script src="/admin/bot.js"></script>
 </body>

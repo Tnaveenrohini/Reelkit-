@@ -68,7 +68,9 @@ function topStatus() {
     h('span', { class: 'pill' }, h('span', { class: 'dot ' + (st.visibility ? 'ok' : 'bad') }), st.visibility ? 'Visible to search engines' : 'Hidden from search engines'),
     h('span', { class: 'pill' }, h('span', { class: 'dot ' + (g.connected ? 'ok' : 'warn') }), g.connected ? 'Google connected' : 'Google not connected'),
     h('span', { class: 'pill' }, h('span', { class: 'dot ' + (S.store.ok ? 'ok' : 'bad') }), S.store.ok ? 'Database connected' : 'No database'));
-  $('#who').textContent = S.email + ' · ' + S.role;
+  $('#who').textContent = S.email;
+  $('#roleBadge').textContent = S.role;
+  $('#roleBadge').hidden = !S.role;
 }
 
 /* ---------- sections ---------- */
@@ -111,12 +113,37 @@ const SECTIONS = {
       ['Watch Search Console reports', S.google.connected, S.google.connected ? 'Connected' : 'Connect Google in Settings']];
     const flow = card(h('h2', {}, 'Google indexing checklist'), h('p', { class: 'muted small' }, 'Google decides when to index pages. These steps help it find and trust WaveRise; there is no instant indexing.'),
       h('ol', { class: 'steps' }, steps.map(([t, ok, d]) => h('li', {}, h('div', {}, h('b', {}, t), ' ', ok === true ? tag('Done', 'ok') : ok === false ? tag('To do', 'warn') : tag('Check'), h('div', { class: 'muted small' }, d))))));
-    const actions = card(h('h2', {}, 'Quick actions'), h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: () => go('health', true) }, 'Run SEO check'),
-      h('a', { class: 'btn ghost', href: '#sitemap' }, 'Sitemap'),
-      h('a', { class: 'btn ghost', href: 'https://search.google.com/search-console', target: '_blank', rel: 'noopener' }, 'Open Search Console ↗')),
-      !S.store.ok ? h('div', { class: 'note bad', style: 'margin-top:12px' }, 'No database is connected, so settings can’t be saved. Add KV_REST_API_URL and KV_REST_API_TOKEN from your Upstash database to the hosting settings, then deploy again.') : null);
-    return sec('Overview', 'Live status of WaveRise in Google search. Everything here is private to admins.', box, h('div', { class: 'grid g2', style: 'margin-top:14px' }, gsc, flow), h('div', { style: 'margin-top:14px' }, actions));
+    const actions = [
+      ['health', 'SEO Health', 'Review crawl and indexing checks'],
+      ['guides', 'Guide editor', 'Manage your how-to content'],
+      ['messages', 'Messages', 'Open visitor feedback'],
+      ['tools', 'Tool manager', 'Review tool availability'],
+    ].filter(([key]) => canOpen(key));
+    const marks = {
+      health: 'M3 12h4l3-7 4 14 3-7h4',
+      guides: 'M5 4h9l5 5v11H5z M14 4v5h5 M8 13h8 M8 16h6',
+      messages: 'M4 5h16v12H9l-5 4z M8 9h8 M8 12h6',
+      tools: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
+    };
+    return h('section', { class: 'sec overview' },
+      h('div', { class: 'overview-hero' },
+        h('div', { class: 'hero-copy' },
+          h('p', { class: 'eyebrow' }, 'WAVERISE / CONTROL ROOM'),
+          h('h1', {}, 'Overview'),
+          h('p', { class: 'lead' }, 'Manage your site, check search visibility, and get to the work that needs attention.')),
+        h('a', { class: 'btn ghost visit-site', href: '/', target: '_blank', rel: 'noopener' }, 'View public site ↗')),
+      !S.store.ok ? h('div', { class: 'note bad' }, 'No database is connected, so settings can’t be saved.') : null,
+      h('div', { class: 'overview-block' }, h('h2', {}, 'Site at a glance'), box),
+      actions.length ? h('div', { class: 'overview-block' }, h('h2', {}, 'Quick access'),
+        h('div', { class: 'quick-grid' }, actions.map(([key, title, hint]) =>
+          h('a', { class: 'quick-link', href: '#' + key },
+            s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: marks[key] })),
+            h('span', {}, h('b', {}, title), h('small', {}, hint)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '↗'))))) : null,
+      h('div', { class: 'grid g2 overview-detail' }, gsc, flow),
+      h('div', { class: 'row overview-footer' },
+        canOpen('health') ? h('button', { class: 'btn', onclick: () => go('health', true) }, 'Run SEO check') : null,
+        canOpen('sitemap') ? h('a', { class: 'btn ghost', href: '#sitemap' }, 'Sitemap') : null,
+        canOpen('gsc') ? h('a', { class: 'btn ghost', href: 'https://search.google.com/search-console', target: '_blank', rel: 'noopener' }, 'Open Search Console ↗') : null));
   },
 
   async gsc() {
@@ -411,41 +438,99 @@ function editMeta(p) {
 }
 
 /* ---------- router ---------- */
+const canOpen = key => Boolean(S && (S.sections.includes('*') || S.sections.includes(key)));
+let renderSeq = 0;
 async function render(arg) {
-  const key = (location.hash.slice(1) || 'overview'); CUR = SECTIONS[key] ? key : 'overview';
+  const seq = ++renderSeq;
+  if (!S) return;
+  const key = (location.hash.slice(1) || 'overview'); CUR = Object.hasOwn(SECTIONS, key) ? key : 'overview';
   if(S&&!S.sections.includes('*')&&!S.sections.includes(CUR)) { CUR='overview'; location.hash='overview'; return; }
-  document.querySelectorAll('.side a').forEach(a => a.classList.toggle('on', a.dataset.s === CUR));
+  document.querySelectorAll('.side a[data-s]').forEach(a => {
+    const active = a.dataset.s === CUR;
+    a.classList.toggle('on', active);
+    if (active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
   setMenu(false);
-  const main = $('#main'); main.replaceChildren(h('p', { class: 'muted pad' }, h('span', { class: 'spin' }), ' Loading…'));
-  try { const node = await SECTIONS[CUR](arg); if ((location.hash.slice(1) || 'overview') === key || !SECTIONS[key]) main.replaceChildren(node); }
-  catch (e) { main.replaceChildren(sec('Something went wrong', null, errBox(e))); }
-  document.title = (document.querySelector('.side a.on') || {}).textContent + ' · WaveRise Admin';
+  if ($('#navSearch').value) { $('#navSearch').value = ''; filterNav(); }
+  const main = $('#main');
+  main.setAttribute('aria-busy', 'true');
+  main.replaceChildren(h('p', { class: 'muted pad' }, h('span', { class: 'spin' }), ' Loading…'));
+  try {
+    const node = await SECTIONS[CUR](arg);
+    if (seq === renderSeq) main.replaceChildren(node);
+  } catch (e) {
+    if (seq === renderSeq) main.replaceChildren(sec('Something went wrong', null, errBox(e)));
+  }
+  if (seq !== renderSeq) return;
+  main.removeAttribute('aria-busy');
+  document.title = (main.querySelector('h1')?.textContent || 'Workspace') + ' · WaveRise Admin';
 }
 function go(k, arg) { if (location.hash.slice(1) === k) render(arg); else { cache.arg = arg; location.hash = k; } }
+function filterNav() {
+  const query = $('#navSearch').value.trim().toLowerCase();
+  let matches = 0;
+  document.querySelectorAll('.side a[data-s]').forEach(a => {
+    const label = a.firstChild.textContent.trim().toLowerCase();
+    a.hidden = !canOpen(a.dataset.s) || !label.includes(query);
+    if (!a.hidden) matches += 1;
+  });
+  document.querySelectorAll('.side .grp').forEach(group => {
+    let sibling = group.nextElementSibling, visible = false;
+    while (sibling && !sibling.classList.contains('grp')) {
+      if (sibling.matches('a') && !sibling.hidden) visible = true;
+      sibling = sibling.nextElementSibling;
+    }
+    group.hidden = !visible;
+  });
+  $('#navEmpty').hidden = !query || matches > 0;
+}
 async function refresh() {
   S = await api('/api/admin/state'); topStatus();
-  const allowed=key=>S.sections.includes('*')||S.sections.includes(key);
-  document.querySelectorAll('.side a[data-s]').forEach(a=>a.hidden=!allowed(a.dataset.s));
-  document.querySelectorAll('.side .grp').forEach(group=>{
-    let sibling=group.nextElementSibling,visible=false;
-    while(sibling&&!sibling.classList.contains('grp')){if(sibling.matches('a')&&!sibling.hidden)visible=true;sibling=sibling.nextElementSibling;}
-    group.hidden=!visible;
-  });
+  $('#navSearch').disabled = false;
+  filterNav();
+  const allowed = canOpen;
   if(allowed('messages'))api('/api/admin/messages').then(d => { const b = $('#msgCount'); if (b) { b.textContent = d.unread || ''; b.hidden = !d.unread; } }).catch(() => {});
   if(allowed('alerts'))api('/api/admin/manage/alerts').then(d=>{const b=$('#alertCount'),count=d.rows.filter(a=>!a.acknowledged).length;b.textContent=count||'';b.hidden=!count;}).catch(()=>{});
   await render();
 }
-window.addEventListener('hashchange', () => { const a = cache.arg; cache.arg = undefined; render(a); });
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#main') return;
+  const a = cache.arg;
+  cache.arg = undefined;
+  render(a).then(() => {
+    $('#main').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
+});
+$('.skip-link').addEventListener('click', e => { e.preventDefault(); $('#main').focus(); });
+$('#navSearch').addEventListener('input', filterNav);
+$('#navSearch').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const first = $('#side a[data-s]:not([hidden])');
+  if (!first) return;
+  if (first.dataset.s !== CUR) location.hash = first.dataset.s;
+  else { setMenu(false); $('#navSearch').value = ''; filterNav(); $('#main').focus(); }
+});
 /* phone menu: a panel under the top bar, closed with ✕, by tapping outside, Escape or choosing a page */
 function setMenu(open) {
   $('#side').classList.toggle('open', open); $('#menuBtn').setAttribute('aria-expanded', String(open));
   $('#menuBtn').setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); document.body.classList.toggle('menu-open', open);
   const bd = $('#sideBd'); if (bd) bd.hidden = !open;
+  if (open) $('#sideClose').focus();
 }
 { const top = document.querySelector('.top'), fit = () => document.documentElement.style.setProperty('--top-h', top.getBoundingClientRect().height + 'px');
   fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(top, { box: 'border-box' }); addEventListener('resize', fit); }
 $('#menuBtn').addEventListener('click', () => setMenu(!$('#side').classList.contains('open')));
-$('#sideBd').addEventListener('click', () => setMenu(false));
-$('#sideClose').addEventListener('click', () => setMenu(false));
-addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side').classList.contains('open')) setMenu(false); });
+function dismissMenu() { setMenu(false); $('#menuBtn').focus(); }
+$('#sideBd').addEventListener('click', dismissMenu);
+$('#sideClose').addEventListener('click', dismissMenu);
+$('#side').addEventListener('click', e => {
+  if (e.target.closest('a[data-s]')?.dataset.s !== CUR) return;
+  setMenu(false);
+  $('#navSearch').value = ''; filterNav(); $('#main').focus();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#side').classList.contains('open')) dismissMenu(); });
+if (window.matchMedia) matchMedia('(max-width: 900px)').addEventListener?.('change', () => setMenu(false));
 $('#logout').addEventListener('click', async () => { try { await api('/api/admin/logout', {}); } catch (e) { /* already signed out */ } location.href = '/admin'; });

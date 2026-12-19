@@ -15,7 +15,7 @@ def client():
 def test_batch_page_and_sitemap(client):
     response = client.get("/batch-downloads")
     assert response.status_code == 200
-    assert '<script src="/creator.js?v=2">' in response.text
+    assert '<script src="/creator.js?v=3">' in response.text
     assert "http://testserver/batch-downloads" in response.text
     assert "batch-downloads" in client.get("/sitemap.xml").text
 

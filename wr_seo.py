@@ -49,7 +49,8 @@ def _split_scripts(page):
             return m.group(0)
         name = "wr-" + hashlib.sha256(code.encode("utf-8")).hexdigest()[:12] + ".js"
         ASSETS[name] = code.encode("utf-8")
-        return f'<script src="/assets/{name}"></script>'
+        return (f'<script src="/assets/{name}" '
+                'onerror="document.documentElement.dataset.wrScriptFailed=1"></script>')
     page = re.sub(r"<script>(.*?)</script>", cut, page, flags=re.S)
     pre = "".join(f'<link rel="preload" as="script" href="/assets/{n}">' for n in ASSETS)
     return page.replace("</head>", pre + "</head>", 1) if pre else page
@@ -538,7 +539,7 @@ def page_response(key, request: Request, lang=None):
     if body is None:
         return HTMLResponse("<!doctype html><title>WaveRise</title><p>WaveRise is updating. Please reload in a minute.</p>", status_code=503,
                             headers={"Cache-Control": "no-store", "Retry-After": "60"})
-    h = dict(CACHE)
+    h = {"Cache-Control": "no-store"} if "_wr_retry" in request.query_params else dict(CACHE)
     if not noindex:
         try:
             indexnow_once(site_base(request))

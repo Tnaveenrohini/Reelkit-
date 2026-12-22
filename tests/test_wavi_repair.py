@@ -73,3 +73,38 @@ def test_roles_csrf_and_sanitized_proposal(monkeypatch):
     assert seen==[{"task":repair.BRIEFS["reel-preview"],"area":"reel-preview"}]
     # Diagnostics and drafting never mark an error fixed.
     assert all(not r["fixed"] for r in wr_bot.errors())
+
+
+# Held-out synthetic reports; distinct from the authored training examples.
+@pytest.mark.parametrize("report,source,route,status,expected,eligible", [
+    ("Email window was closed; reply still marked as sent", "browser", "/admin#messages", None, "Possible admin reply-status defect", False),
+    ("Cancelled WhatsApp composer but the visitor says replied", "browser", "/admin#messages", None, "Possible admin reply-status defect", False),
+    ("HTTP 502", "server", "/api/info", 502, "Server/API failure", False),
+    ("Gateway timeout serving preview", "server", "/api/clip", 504, "Server/API failure", False),
+    ("HTTP 503", "server", "/admin", 503, "Admin configuration", False),
+    ("Uncaught ReferenceError: applyLang is not defined", "browser", "/te", None, "Startup regression", False),
+    ("Native postMessage failed: Java object is gone", "browser", "/", None, "Browser/client integration", False),
+    ("Clip beginning is later than the video ending", "visitor", "/api/clip", None, "Visitor input or media", False),
+    ("Instagram didn't share this post with WaveRise", "visitor", "/api/info", None, "External source limitation", False),
+    ("TypeError cannot read properties of null", "browser", "/reel-safe-zone", None, "Possible website code defect", True),
+    ("TypeError cannot read properties of null", "browser", "/admin#messages", None, "Possible website code defect", False),
+])
+def test_repair_v5_held_out_routing(report,source,route,status,expected,eligible):
+    result=repair.plan(row(report,route,source,status=status),now=1001)
+    assert result["category"]==expected
+    assert result["draftable"] is eligible
+    assert result["area"] is None or result["area"] in repair.BRIEFS
+
+
+def test_new_training_never_expands_publish_scope():
+    assert repair.SAMPLES==135
+    assert repair.VERSION=="wavi-repair-5"
+    assert set(repair.BRIEFS)=={"reel-preview","creator-tools"}
+    for report in ("HTTP 500 Internal Server Error", "email draft marked sent",
+                   "TypeError while resetting preview"):
+        assert not repair.plan(row(report,"/admin#messages","server"),now=1001)["draftable"]
+        assert not repair.plan(row(report,"/reel-safe-zone","visitor"),now=1001)["draftable"]
+    assert not repair.plan(row("TypeError cannot read properties of null","/reel-safe-zone",
+                               fixed=True),now=1001)["draftable"]
+    assert not repair.plan(row("TypeError cannot read properties of null","/reel-safe-zone"),
+                           now=1001+repair.FRESH)["draftable"]

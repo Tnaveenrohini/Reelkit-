@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from wr_mini import _features, _unit
 from wr_store import STORE, StoreError
 
-VERSION = "wavi-repair-4"
+VERSION = "wavi-repair-5"
 TRAIN = {
     "admin_configuration": [
         "server admin HTTP 503", "admin not set up yet", "admin sign in unavailable",
@@ -46,6 +46,62 @@ TRAIN = {
         "network request timeout", "authentication error", "security issue"],
 }
 
+# Regression curriculum: authored synthetic examples, never visitor records or raw
+# production traces. Keep the routing policy separate from the learned weights.
+MORE_TRAIN = {
+    "admin_configuration": [
+        "admin preview is missing OAuth setup", "session secret not configured",
+        "owner login configuration incomplete", "admin environment configuration error",
+        "Google OAuth callback not configured", "admin login service reports 503",
+        "preview deployment admin credentials absent", "admin setup page instead of login"],
+    "admin_workflow": [
+        "reply draft marked sent before email is sent", "opening mail composer marks message replied",
+        "WhatsApp draft open changes replied status", "cancel email draft but inbox shows replied",
+        "reply status updated without actual delivery", "visitor draft falsely marked sent",
+        "contact reply status not confirmed", "opening link marks message read and replied",
+        "message composer cancelled yet replied flag set", "reply says sent when user backed out"],
+    "startup": [
+        "language selector applyLang undefined at load", "creator init cannot find M",
+        "initial script bootstrap failed", "application entrypoint failed to initialize",
+        "router initialization missing dependency", "startup script load race",
+        "page init function not defined", "language bootstrap missing"],
+    "browser_bridge": [
+        "android webview native Java object was destroyed", "postMessage bridge target gone",
+        "browser extension denied access to DOM property", "embedded native bridge detached",
+        "Firefox access to closest denied", "window messaging bridge disconnected",
+        "WebView host object removed", "reader mode injected script permission error"],
+    "visitor_input": [
+        "clip start offset exceeds source duration", "ringtone source contains no audio track",
+        "missing video file before export", "malformed Instagram share URL",
+        "unsupported link hostname", "download source is a profile instead of a post",
+        "empty pasted link", "end time must exceed start time", "clip timing out of range",
+        "select local file first", "పాటలో ఆడియో లేదు", "వీడియో లింక్ తప్పుగా ఉంది"],
+    "upstream": [
+        "Instagram withheld media for this public post", "Facebook post removed by creator",
+        "remote platform returned rate limit", "source server did not return media",
+        "remote media is private or deleted", "external service temporarily unavailable",
+        "provider connection timed out", "upstream returned 429", "external media source refused request",
+        "platform requires account to view post"],
+    "web_bug": [
+        "TypeError reading undefined object during button event", "TypeError when resetting preview",
+        "ReferenceError missing local handler on click", "SyntaxError invalid JavaScript token",
+        "Uncaught TypeError while drawing canvas", "TypeError cannot set properties of undefined",
+        "JavaScript renderer exception", "client event listener throws TypeError"],
+    "server_failure": [
+        "server HTTP 500 response", "server API returned 502 bad gateway",
+        "server runtime exception during HTTP request", "production API request timed out",
+        "backend HTTP 504 gateway timeout", "application server returned 503",
+        "server request failed with internal error", "health endpoint unavailable",
+        "server upstream gateway error", "backend returned unexpected HTTP status"],
+    "unknown": [
+        "error occurred", "something went wrong", "cannot verify result", "connection lost",
+        "no stack trace available", "unclassified warning", "uncertain log origin",
+        "unexpected issue without reproduction"],
+}
+for _kind, _examples in MORE_TRAIN.items():
+    TRAIN.setdefault(_kind, []).extend(_examples)
+
+
 def _train():
     samples=[(label,_features(q)) for label,items in TRAIN.items() for q in items]
     df=Counter(k for _,f in samples for k in f)
@@ -70,6 +126,8 @@ def predict(q):
 
 LABELS={
     "admin_configuration":("Admin configuration", "Check the exact deployment and login page. An HTTP 503 from a preview with missing configuration does not justify changing production login secrets."),
+    "admin_workflow":("Possible admin reply-status defect", "Use synthetic inbox rows: open the email or WhatsApp composer, cancel, and check the message stays pending. A separate explicit confirmation after actual sending must update only that row. Do not send real visitor messages, alter login or expand permissions."),
+    "server_failure":("Server/API failure", "Check the current health endpoint and exact affected route; reproduce with a safe sample. Inspect the deployment and sanitized server error before proposing a fix. Never change secrets or infer a fix from the status alone."),
     "startup":("Startup regression", "Recheck the exact public page and browser. Existing startup recovery was released in PR #97; only its reviewed creator guard can be restored automatically if the exact old code returns."),
     "browser_bridge":("Browser/client integration", "Reproduce in an ordinary supported browser. An external Java bridge or reader/extension error alone is not evidence of a WaveRise source bug."),
     "visitor_input":("Visitor input or media", "Check that the file or link is valid, public and authorised. Do not publish a code change just because a visitor request was rejected."),
@@ -95,10 +153,17 @@ def plan(row, now=None):
         kind="upstream" if kind=="upstream" else "visitor_input"
     elif where.startswith("/admin") and ("503" in msg or row.get("status")==503):
         kind="admin_configuration"
+    elif where.startswith("/admin") and re.search(r"(?:reply|replied|composer|draft|whatsapp|email)",msg,re.I) and re.search(r"(?:sent|replied|cancel|mark|confirm|delivery)",msg,re.I):
+        kind="admin_workflow"
     elif re.search(r"java object is gone|permission denied to access property .?closest",msg,re.I):
         kind="browser_bridge"
     elif re.search(r"(?:applyLang|\bM\b) is not defined",msg,re.I):
         kind="startup"
+    elif source=="server" and (row.get("status") in (500,502,503,504)
+                               or re.search(r"\b(?:HTTP|status)\s*(?:500|502|503|504)\b|gateway timeout|internal server error",msg,re.I)):
+        kind="server_failure"
+    # Learned labels must never grant admin or server mutation privileges.
+    # Only the existing bounded web-bug route can draft a code patch.
     label,instruction=LABELS[kind]
     age=now-int(row.get("last") or 0)
     fresh=0<=age<=FRESH
@@ -115,6 +180,10 @@ def plan(row, now=None):
         state="Recheck known fix"
     elif kind=="admin_configuration":
         state="Configuration check only"
+    elif kind=="admin_workflow":
+        state="Admin review; synthetic reproduction only"
+    elif kind=="server_failure":
+        state="Server reproduction and health check required"
     elif not fresh:
         state="Historical; retest before changes"
     elif draftable:

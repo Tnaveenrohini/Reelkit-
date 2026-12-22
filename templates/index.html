@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--mute);font-si
 <link rel="stylesheet" href="/creator.css?v=2">
 <link rel="stylesheet" href="/home-launcher.css?v=1">
 <link rel="stylesheet" href="/community-rewards.css?v=3">
-<link rel="stylesheet" href="/aurora.css?v=1">
+<link rel="stylesheet" href="/aurora.css?v=2">
 <script>(()=>{let n=0;const seen=new Set();const send=(msg,src,stack)=>{msg=String(msg||'').slice(0,300);if(!msg||n>=5||seen.has(msg))return;seen.add(msg);n++;
 try{const b=new Blob([JSON.stringify({msg,src:String(src||'').slice(0,200),stack:String(stack||'').slice(0,700),page:location.href})],{type:'application/json'});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/err',b)))fetch('/api/err',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
 addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.tagName){return}send(e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0),e.error&&e.error.stack)});
@@ -777,7 +777,7 @@ const GUIDE=JSON.parse(document.getElementById('wr-guide').textContent||'{}'),AD
 const nativeOrigin=ADS.native_origin&&ADS.native_origin!==location.origin?ADS.native_origin:'';
 const ADS_OK=['reduce','editor','passport','signature','namedate','topdf','daily','festival','bgremove'];
 const toolName=k=>M[k]&&T[M[k]]?L(T[M[k]][0]):(SEO[k]&&SEO[k].h)||k;
-const relLinks=keys=>(keys||[]).filter(k=>SEO[k]).map(k=>h('a',{class:'hchip',href:keyHref(k)},toolName(k)));
+const relLinks=keys=>{const ks=(keys||[]).filter(k=>SEO[k]),nm=ks.map(toolName),c={};nm.forEach(n=>c[n]=(c[n]||0)+1);return ks.map((k,i)=>h('a',{class:'hchip',href:keyHref(k)},c[nm[i]]>1&&SEO[k].h?SEO[k].h:nm[i]))};
 function guideFor(k,en){const g=GUIDE[k],box=$('#tguide');if(!box)return;box.hidden=!(g&&en);$('#sharehelp').hidden=!['video','photo','reels','carousel','facebook','x'].includes(k);
  if(!g||!en)return;const sd=SEO[k]||{};$('#tgh').textContent='How to use '+(sd.h||toolName(k));$('#tgs').replaceChildren(...g.st.map(t=>h('li',{},t)));
  $('#tgqh').hidden=!g.q.length;$('#tgq').replaceChildren(...g.q.map(([q,a])=>h('details',{},h('summary',{},q),h('p',{},a))));$('#tgr').replaceChildren(...relLinks(g.r))}

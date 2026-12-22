@@ -15,7 +15,7 @@ async function adminPage(section,role='owner'){
   const w=dom.window;w.confirm=()=>true;w.scrollTo=()=>{};
   w.URL.createObjectURL=()=> 'blob:backup';w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){};
-  const permissions=role==='owner'?['*']:role==='editor'?['overview','guides','announcements','meta','schema','gsc','ga','sitemap','indexing','health','e404','redirects']:['overview','messages','downloadstats','alerts'];
+  const permissions=role==='owner'?['*']:role==='editor'?['overview','mini-ai','guides','announcements','meta','schema','gsc','ga','sitemap','indexing','health','e404','redirects']:['overview','messages','downloadstats','alerts'];
   w.fetch=async(url,options={})=>{
     const body=options.body?JSON.parse(options.body):undefined;calls.push({url,body,headers:options.headers});
     let data={};
@@ -30,10 +30,13 @@ async function adminPage(section,role='owner'){
     else if(url==='/api/admin/manage/backups')data={version:1,created:1,payload:{},signature:'test-signature'};
     else if(url==='/api/admin/messages')data={rows:[],unread:0};
     else if(url==='/api/admin/health')data={report:null,history:[]};
+    else if(url==='/api/admin/mini-ai')data=body?{answer:'Draft only',draft:{title:'SEO title',description:'Original description',path:'/photo-mb-to-kb'},next_section:'meta'}:
+      {version:'wavi-admin-mini-3',role,samples:92,actions:[{id:'metadata',label:'Draft SEO text'},...(role==='owner'?[{id:'inbox',label:'Visitor inbox count'}]:[])],tools:[{id:'reduce',label:'Photo MB to KB'}]};
     return {ok:true,status:200,json:async()=>data};
   };
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin.js'});
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin-manage.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin-manage.js'});
+  if(section==='mini-ai')vm.runInContext(fs.readFileSync(path.join(root,'templates/admin-bot.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin-bot.js'});
   await wait();return {dom,w,calls,errors};
 }
 
@@ -153,4 +156,24 @@ test('section search respects roles, resets after navigation and works from the 
     assert.equal(menu.getAttribute('aria-expanded'),'false');
     assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
+});
+
+test('editor local AI opens a reviewed draft without writing site content',async()=>{
+  const {dom,w,calls,errors}=await adminPage('mini-ai','editor');
+  try{
+    const d=w.document;
+    assert.equal(d.querySelector('#main h1').textContent,'Wavi Admin & Editor AI');
+    assert.equal(d.querySelector('a[data-s="mini-ai"]').hidden,false);
+    assert.equal(d.querySelector('a[data-s="bot"]').hidden,true);
+    assert.ok(!d.querySelector('#main').textContent.includes('Visitor inbox count'));
+    d.querySelector('select[aria-label="Choose draft tool"]').value='reduce';
+    [...d.querySelectorAll('#main button')].find(b=>b.textContent==='Draft SEO text').click();await wait();
+    const written=calls.filter(c=>c.body);
+    assert.equal(written.length,1);assert.equal(written[0].url,'/api/admin/mini-ai');
+    assert.equal(written[0].body.tool,'reduce');assert.equal(written[0].body.task,'metadata');
+    assert.equal(written[0].headers['X-CSRF-Token'],'csrf-value');
+    assert.ok(d.querySelector('textarea[aria-label="Draft text"]').value.includes('SEO title'));
+    assert.ok(d.querySelector('#main').textContent.includes('Nothing has been saved or published'));
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close()}
 });

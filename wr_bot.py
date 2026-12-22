@@ -417,6 +417,8 @@ def install(app):
     import wr_dev_jobs
 
     wr_dev_jobs.install(app, A)
+    import wr_admin_ai
+    wr_admin_ai.install(app, A)
     app.add_middleware(ErrorNotes)
     app.include_router(R)
 

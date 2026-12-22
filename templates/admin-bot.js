@@ -138,6 +138,54 @@ SECTIONS.bot=async()=>{
     h('div',{class:'botin'},inp,h('button',{type:'button',class:'btn',disabled:!st.ai,onclick:()=>send(inp.value)},'Send'))));
   paint();return out};
 
+
+/* Local Admin/Editor copilot: no browser-stored chat, no automatic publishing.
+   The server supplies allowed actions from the authenticated effective role. */
+SECTIONS['mini-ai']=async()=>{
+  const endpoint='/api/admin/mini-ai', st=await api(endpoint);
+  const out=sec('Wavi Admin & Editor AI','Local role-aware assistant for site reports, priorities and reviewed content drafts. No external AI or automatic publishing.');
+  const selector=h('select',{'aria-label':'Choose draft tool'},h('option',{value:''},'Choose a tool for drafts'),
+    ...st.tools.map(t=>h('option',{value:t.id},t.label)));
+  const result=h('div',{class:'card','aria-live':'polite'},h('h2',{},'Ready'),h('p',{class:'muted'},'Choose a quick action or ask a question.'));
+  const input=h('textarea',{rows:2,maxlength:500,'aria-label':'Ask Admin AI',placeholder:'Example: Which work should I fix first?'});
+  const sendBtn=h('button',{type:'button',class:'btn'},'Ask AI');
+  const sectionLabels={overview:'Overview',health:'SEO Health',guides:'Guide editor',meta:'Meta Tags Manager',errors:'Error log',messages:'Messages',downloadstats:'Download statistics'};
+  const actionButtons=[];
+  let waiting=false;
+  function show(r){
+    result.replaceChildren(h('h2',{},r.draft?'Draft for review':'AI result'),mdBox(r.answer));
+    if(r.draft){
+      const lines=[r.draft.title,r.draft.description,r.draft.path,r.draft.body].filter(Boolean);
+      const draft=h('textarea',{rows:9,readonly:true,'aria-label':'Draft text',value:lines.join('\n\n')});
+      result.append(h('p',{class:'muted small'},'Draft only. Review and copy into the existing editor. Nothing has been saved or published.'),draft,
+        h('button',{type:'button',class:'btn ghost',onclick:async()=>{try{await navigator.clipboard.writeText(draft.value);toast('Draft copied.')}catch{draft.focus();draft.select();toast('Copy the selected draft.',true)}}},'Copy draft'));
+    }
+    if(sectionLabels[r.next_section]&&(S.sections.includes('*')||S.sections.includes(r.next_section))){
+      result.append(h('p',{style:'margin-top:12px'},h('a',{class:'btn ghost',href:'#'+r.next_section},'Open '+sectionLabels[r.next_section])));
+    }
+  }
+  async function run(task=''){
+    if(waiting)return;
+    const q=task?'':input.value.trim();
+    if(!task&&!q)return;
+    waiting=true;sendBtn.disabled=true;actionButtons.forEach(b=>b.disabled=true);result.setAttribute('aria-busy','true');
+    result.replaceChildren(h('p',{class:'muted'},h('span',{class:'spin'}),' Preparing a local response…'));
+    try{const r=await api(endpoint,{q,task,tool:selector.value});show(r);if(!task)input.value=''}
+    catch(e){result.replaceChildren(errBox(e))}
+    finally{waiting=false;sendBtn.disabled=false;actionButtons.forEach(b=>b.disabled=false);result.removeAttribute('aria-busy')}
+  }
+  sendBtn.onclick=()=>run();
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run()}};
+  st.actions.forEach(a=>actionButtons.push(h('button',{type:'button',class:'btn ghost sm',onclick:()=>run(a.id)},a.label)));
+  out.append(card(h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap;gap:8px'},
+      h('div',{},tag(st.role==='owner'?'Owner + Editor mode':'Editor mode','ok'),' ',tag('Local model','ok')),
+      h('span',{class:'muted small'},st.version+' · '+st.samples+' training examples')),
+    h('h2',{style:'margin-top:16px'},'Quick actions'),h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},actionButtons),
+    h('div',{style:'margin-top:16px'},h('label',{class:'small muted'},'Content draft tool'),selector),
+    h('div',{class:'botin',style:'margin-top:14px'},input,sendBtn)),result);
+  return out;
+};
+
 SECTIONS.errors=async()=>{
   const d=await api('/api/admin/errors');
   const out=sec('Error log','Every problem the site noticed, newest first. The same problem is counted, not repeated. “Visitor problems” are usually not bugs (private posts, wrong links, Instagram limits).');
@@ -204,6 +252,6 @@ SECTIONS.messages=async()=>{
 /* badge for new problems in the menu */
 setTimeout(()=>{const b=$('#errCount');if(!b||!S||!(S.sections.includes('*')||S.sections.includes('errors')))return;
   api('/api/admin/errors').then(d=>{const n=d.rows.filter(r=>!r.fixed&&Date.now()/1000-r.last<86400&&/server|browser|check/.test(r.source)).length;b.textContent=n||'';b.hidden=!n}).catch(()=>{})},1500);
-if(['bot','errors','messages'].includes(location.hash.slice(1))&&S)render();else if(['bot','errors'].includes(location.hash.slice(1)))setTimeout(()=>{if(S)render()},800);
+if(['bot','mini-ai','errors','messages'].includes(location.hash.slice(1))&&S)render();else if(['bot','mini-ai','errors'].includes(location.hash.slice(1)))setTimeout(()=>{if(S)render()},800);
 
 }

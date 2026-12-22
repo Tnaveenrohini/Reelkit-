@@ -250,3 +250,13 @@ test('reviewed reply recipe keeps cancelled composers pending and requires expli
     assert.deepEqual(errors,[]);
   }finally{dom.window.close();}
 });
+
+test('phone bottom bar follows the role and the open page',async()=>{
+  const owner=await adminPage('ads');
+  try{const on=owner.w.document.querySelector('#anav .on');assert.equal(on?.dataset.tab,'ads');assert.equal(owner.w.document.querySelectorAll('#anav a:not([hidden])').length,4);}
+  finally{owner.dom.window.close();}
+  const support=await adminPage('messages','support');
+  try{const shown=[...support.w.document.querySelectorAll('#anav a:not([hidden])')].map(a=>a.dataset.tab);assert.deepEqual(shown,['overview']);
+    assert.ok(support.w.document.querySelector('#anavAll').classList.contains('on'));}
+  finally{support.dom.window.close();}
+});

@@ -236,8 +236,8 @@ html:not([data-theme=light]) .hchip,html:not([data-theme=light]) #qr button{bord
 
 /* ---- Download result: big preview, white quality pick, Save to gallery ---- */
 html:not([data-theme=light]) .card.dlc{border-radius:24px!important}
-.dlc .dlh{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important}
-.dlc .pv:not(.on):not(.wide){width:100%!important;height:300px!important;max-height:none!important;flex:none!important;border-radius:24px!important}
+@media (max-width:900px){.card.dlc{display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;align-self:stretch!important;box-sizing:border-box}.card.dlc>*{grid-column:auto!important}.dlc .dlh{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;overflow:visible!important}
+.dlc .pv:not(.on):not(.wide){width:100%!important;height:300px!important;max-height:none!important;flex:none!important;border-radius:24px!important}}
 html:not([data-theme=light]) .dlc .pv{background-color:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)}
 .dlc .pbtn{width:68px!important;height:68px!important}
 html:not([data-theme=light]) .dlc .pbtn{background:#FFFFFF!important;color:#0B1230!important;border:0!important}
@@ -267,3 +267,10 @@ html:not([data-theme=light]) .dlc .qc.enh,html:not([data-theme=light]) .dlc .qc.
 }
 
 html:not([data-theme=light]) form#f{background:rgba(22,28,64,.9)!important}
+
+/* ---- fixes from the live check ---- */
+@media (max-width:560px){.ptsp{width:40px;padding:0;justify-content:center}.ptsp span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+html:not([data-theme=light]) form#f{background:#141A3F!important}
+html:not([data-theme=light]) .hubl.creator-hub a,html:not([data-theme=light]) .hubl a{color:#FFFFFF!important}
+#home2 .h2r,#home2 .h2mini{display:none!important}
+@media (max-width:900px){#chat.hero{min-height:0!important}}

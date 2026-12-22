@@ -245,7 +245,7 @@ def visitor_reply(q, hist, lang):
         return casual, []
     import wr_brain
     # Local, bounded ML router. Keep the traditional answer path for uncertainty,
-    # other languages, support problems and all ordinary conversational follow-ups.
+    # unsupported or low-confidence queries, support problems and ordinary follow-ups.
     if os.getenv("WAVI_MINI_ENABLED", "1") == "1":
         import wr_mini
         style = wr_brain.style_of(q, lang)

@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>WaveRise Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/app.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/app.css?v=5">
 <link rel="icon" href="/favicon-32.png?v=12">
 </head>
 <body>
@@ -63,8 +63,15 @@
   </nav>
   <main id="main" tabindex="-1"><p class="muted pad">Loading…</p></main>
 </div>
+<nav class="anav" id="anav" aria-label="Main admin pages">
+  <a href="#overview" data-s="overview" data-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>Overview</a>
+  <a href="#gsc" data-s="gsc" data-tab="seo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>SEO</a>
+  <a href="#tools" data-s="tools" data-tab="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4-8 8H6v-4zM12 8l4 4"/></svg>Tools</a>
+  <a href="#ads" data-s="ads" data-tab="ads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4zM8 20h8M12 16v4"/></svg>Ads</a>
+  <button type="button" class="anav-all" id="anavAll" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>All</button>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="/admin/app.js?v=4"></script>
+<script src="/admin/app.js?v=5"></script>
 <script src="/admin/manage.js"></script>
 <script src="/admin/bot.js"></script>
 </body>

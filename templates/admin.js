@@ -102,7 +102,7 @@ const SECTIONS = {
     const gsc = h('div', { class: 'card' }, h('h2', {}, 'Google Search (last 28 days)'), S.google.connected && st.gsc_site ? h('p', { class: 'muted' }, h('span', { class: 'spin' }), ' Loading…') : needGoogle() || h('p', { class: 'muted' }, 'Choose your Search Console property in ', h('a', { href: '#settings' }, 'Settings'), '.'));
     if (S.google.connected && st.gsc_site) api('/api/admin/gsc/summary?days=28').then(d => gsc.replaceChildren(h('h2', {}, 'Google Search (last 28 days)'),
       h('div', { class: 'grid g4' }, stat('Clicks', fmt(d.totals.clicks), change(d.totals.clicks, d.previous.clicks)), stat('Impressions', fmt(d.totals.impressions), change(d.totals.impressions, d.previous.impressions)),
-        stat('Average CTR', pct(d.totals.ctr)), stat('Average position', fmt(d.totals.position))), lineChart(d.series, [{ key: 'clicks', color: '#F2C14E', label: 'Clicks' }, { key: 'impressions', color: '#6FA8FF', label: 'Impressions' }]))).catch(e => gsc.replaceChildren(h('h2', {}, 'Google Search'), errBox(e)));
+        stat('Average CTR', pct(d.totals.ctr)), stat('Average position', fmt(d.totals.position))), lineChart(d.series, [{ key: 'clicks', color: '#818CF8', label: 'Clicks' }, { key: 'impressions', color: '#2DD4BF', label: 'Impressions' }]))).catch(e => gsc.replaceChildren(h('h2', {}, 'Google Search'), errBox(e)));
     const steps = [
       ['Verify ownership in Google Search Console', !!(st.gsc_site), 'Settings → verification tag or DNS TXT, then choose the property'],
       ['Submit sitemap.xml', null, 'Sitemap Manager → Submit to Google'],
@@ -161,7 +161,7 @@ const SECTIONS = {
       body.replaceChildren(
         h('div', { class: 'grid g4' }, stat('Clicks', fmt(d.totals.clicks), change(d.totals.clicks, d.previous.clicks)), stat('Impressions', fmt(d.totals.impressions), change(d.totals.impressions, d.previous.impressions)),
           stat('Average CTR', pct(d.totals.ctr), change(d.totals.ctr, d.previous.ctr)), stat('Average position', fmt(d.totals.position), d.previous.position ? 'was ' + fmt(d.previous.position) : '')),
-        card(lineChart(d.series, [{ key: 'clicks', color: '#F2C14E', label: 'Clicks' }, { key: 'impressions', color: '#6FA8FF', label: 'Impressions' }], { label: 'Clicks and impressions by day' })),
+        card(lineChart(d.series, [{ key: 'clicks', color: '#818CF8', label: 'Clicks' }, { key: 'impressions', color: '#2DD4BF', label: 'Impressions' }], { label: 'Clicks and impressions by day' })),
         h('div', { class: 'grid g2', style: 'margin-top:14px' },
           h('div', {}, h('h2', {}, 'Top searches'), table(['Search', 'Clicks#', 'Impr.#', 'Pos.#'], d.queries.map(q => h('tr', {}, h('td', {}, q.query), h('td', { class: 'num' }, fmt(q.clicks)), h('td', { class: 'num' }, fmt(q.impressions)), h('td', { class: 'num' }, fmt(q.position)))), 'No searches yet.')),
           h('div', {}, h('h2', {}, 'Top pages'), table(['Page', 'Clicks#', 'Impr.#'], d.pages.map(p => h('tr', {}, h('td', { class: 'mono' }, p.page.replace(/^https?:\/\/[^/]+/, '') || '/'), h('td', { class: 'num' }, fmt(p.clicks)), h('td', { class: 'num' }, fmt(p.impressions)))), 'No pages with impressions yet.'))));
@@ -182,7 +182,7 @@ const SECTIONS = {
     try {
       const d = await api('/api/admin/ga/summary?days=28');
       body.replaceChildren(h('div', { class: 'grid g4' }, stat('Users (28 days)', fmt(d.totals.users)), stat('Sessions', fmt(d.totals.sessions)), stat('Page views', fmt(d.totals.views))),
-        card(lineChart(d.series, [{ key: 'users', color: '#F2C14E', label: 'Users' }, { key: 'views', color: '#6FA8FF', label: 'Page views' }], { label: 'Users and page views by day' })),
+        card(lineChart(d.series, [{ key: 'users', color: '#818CF8', label: 'Users' }, { key: 'views', color: '#2DD4BF', label: 'Page views' }], { label: 'Users and page views by day' })),
         h('div', { class: 'grid g2', style: 'margin-top:14px' },
           h('div', {}, h('h2', {}, 'Top pages'), table(['Page', 'Views#', 'Users#'], d.pages.map(p => h('tr', {}, h('td', { class: 'mono' }, p.page), h('td', { class: 'num' }, fmt(p.views)), h('td', { class: 'num' }, fmt(p.users)))), 'No data yet.')),
           h('div', {}, h('h2', {}, 'Where visitors come from'), table(['Channel', 'Sessions#'], d.channels.map(c => h('tr', {}, h('td', {}, c.channel), h('td', { class: 'num' }, fmt(c.sessions)))), 'No data yet.'))));
@@ -453,6 +453,7 @@ async function render(arg) {
     if (active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  syncBottomNav();
   setMenu(false);
   if ($('#navSearch').value) { $('#navSearch').value = ''; filterNav(); }
   const main = $('#main');
@@ -486,6 +487,22 @@ function filterNav() {
     group.hidden = !visible;
   });
   $('#navEmpty').hidden = !query || matches > 0;
+  syncBottomNav();
+}
+/* phone bottom bar: hide pages this role can't open, light up the current group */
+const SEO_KEYS = ['gsc', 'ga', 'sitemap', 'robots', 'meta', 'schema', 'indexing', 'health'];
+function syncBottomNav() {
+  const bar = $('#anav'); if (!bar) return;
+  const tab = CUR === 'overview' ? 'overview' : SEO_KEYS.includes(CUR) ? 'seo' : CUR === 'tools' ? 'tools' : CUR === 'ads' ? 'ads' : 'all';
+  const seo = S ? SEO_KEYS.find(canOpen) : null;
+  bar.querySelectorAll('a[data-tab]').forEach(a => {
+    if (a.dataset.tab === 'seo') { a.hidden = !seo; if (seo) a.href = '#' + seo; }
+    else a.hidden = Boolean(S) && !canOpen(a.dataset.s);
+    const on = a.dataset.tab === tab; a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  const all = $('#anavAll'); if (all) all.classList.toggle('on', tab === 'all');
+  bar.style.gridTemplateColumns = `repeat(${bar.querySelectorAll('a:not([hidden]),button').length},minmax(0,1fr))`;
 }
 async function refresh() {
   S = await api('/api/admin/state'); topStatus();
@@ -525,6 +542,7 @@ function setMenu(open) {
 { const top = document.querySelector('.top'), fit = () => document.documentElement.style.setProperty('--top-h', top.getBoundingClientRect().height + 'px');
   fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(top, { box: 'border-box' }); addEventListener('resize', fit); }
 $('#menuBtn').addEventListener('click', () => setMenu(!$('#side').classList.contains('open')));
+$('#anavAll')?.addEventListener('click', () => setMenu(!$('#side').classList.contains('open')));
 function dismissMenu() { setMenu(false); $('#menuBtn').focus(); }
 $('#sideBd').addEventListener('click', dismissMenu);
 $('#sideClose').addEventListener('click', dismissMenu);

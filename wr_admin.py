@@ -607,12 +607,16 @@ def _page(name):
 def simple_page(title, body_html, status=200):
     html = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<meta name="robots" content="noindex, nofollow"><title>{wr_seo.esc(title)} – WaveRise Admin</title>'
-            '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">'
-            '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(80% 60% at 50% 0%,#11295c 0%,#07122B 60%);color:#F4F1EA;font-family:Sora,system-ui,sans-serif;padding:20px}'
-            '.box{width:min(440px,100%);padding:34px 28px;border-radius:24px;background:rgba(13,29,64,.82);border:1px solid #1B2F5A;box-shadow:0 30px 80px rgba(0,0,0,.45);text-align:center}'
-            'h1{font-size:24px;margin:14px 0 8px}p{color:#AEB8D0;line-height:1.6;margin:0 0 18px}.b{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:14px;background:#F2C14E;color:#1A1405;font-weight:800;text-decoration:none}'
-            '.logo{font-weight:800;font-size:22px}.logo b{color:#F2C14E}ul{text-align:left;color:#D7DCE8;line-height:1.8}code{color:#F2C14E}</style></head>'
-            f'<body><main class="box"><div class="logo">Wave<b>Rise</b> Admin</div>{body_html}</main></body></html>')
+            '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'
+            '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0F19;color:#E5E7EB;font-family:Inter,system-ui,sans-serif;padding:20px;box-sizing:border-box}'
+            '.box{width:min(420px,100%);padding:32px 24px;border-radius:14px;background:#121826;border:1px solid #1F2937;text-align:center;box-sizing:border-box}'
+            'h1{font-size:24px;letter-spacing:-.02em;margin:14px 0 8px}p{color:#9CA3AF;line-height:1.6;margin:0 0 18px}'
+            '.b{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:10px;background:#6366F1;color:#fff;font-weight:700;text-decoration:none}.b:hover{background:#4F46E5}'
+            '.logo{display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:-.02em}.logo b{color:#E5E7EB}'
+            '.mark{width:56px;height:56px;border-radius:16px;background:#6366F1;display:grid;place-items:center}.mark svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}'
+            'ul{text-align:left;color:#D1D5DB;line-height:1.8}code{color:#A5B4FC}</style></head>'
+            '<body><main class="box"><div class="logo"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19h4l4-8 5 12 4-8h5"/></svg></span><span>Wave<b>Rise</b> Admin</span></div>'
+            f'{body_html}</main></body></html>')
     return HTMLResponse(html, status_code=status, headers=ADMIN_HEADERS)
 
 

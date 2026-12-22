@@ -8,7 +8,7 @@ client = TestClient(app)
 
 def test_studio_navigation_and_offline(monkeypatch):
     monkeypatch.delenv("WAVERISE_MUSIC_ENGINE_URL", raising=False)
-    assert client.get("/").text.count('href="/music-studio"') == 4
+    assert client.get("/").text.count('href="/music-studio"') == 5  # nav, menus, tools sheet, launcher, home Popular tools
     page = client.get("/music-studio")
     assert page.status_code == 200 and "Create beat" in page.text
     assert "connect-src 'self'" in page.headers["content-security-policy"]

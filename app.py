@@ -4,7 +4,7 @@ import html as _html, json, math, os, re, shutil, subprocess, sys, tempfile, tim
 from dataclasses import dataclass
 from statistics import median
 from urllib.parse import quote
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 from pathlib import Path
 
 import httpx
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, StrictBool
 import wr_wavi
 from wr_limits import PublicBodyLimits, check_rate_limits, client_key
 
-IG_URL = re.compile(r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv)/", re.I)
+IG_URL = re.compile(r"^https?://(www\.)?instagram\.com/(p|reel|reels|tv)/[A-Za-z0-9_-]+(?:/|[?#]|$)", re.I)
 YT_ID = re.compile(r"^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})", re.I)
 TH_URL = re.compile(r"^https?://(?:www\.)?threads\.(?:net|com)/(?:(@[A-Za-z0-9._]{1,30})/post|t)/([A-Za-z0-9_-]{5,24})", re.I)
 TH_SHARE = re.compile(r"^https?://(?:www\.)?threads\.(?:net|com)/share/([A-Za-z0-9_-]{4,40})", re.I)   # app "Copy link" short links
@@ -84,6 +84,12 @@ def _fb_clean(url):
 
 def clean(url):
     url = url.strip()
+    # Mobile share text and copied links may omit https. Only normalise known
+    # public URL shapes; never treat arbitrary text as a fetch destination.
+    if re.match(r"^(?:(?:www|m|mobile|web|mbasic|touch)\.)?(?:instagram\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|threads\.(?:net|com)|youtube\.com|youtu\.be)/", url, re.I):
+        url = "https://" + url
+    if any(c.isspace() for c in url) or len(url) > 4096:
+        raise HTTPException(400, "Copy the link to one public post, then paste only that link.")
     if any(b in url.lower() for b in BLOCKED):
         raise HTTPException(451, "This link is not available for legal reasons.")
     for site, rx in (("youtube", YT_ID), ("threads", TH_URL)):
@@ -93,6 +99,14 @@ def clean(url):
     if m:
         return "https://www.youtube.com/watch?v=" + m.group(1)   # one video only, playlist parts dropped
     if FB_URL.match(url):
+        parsed = urlparse(url)
+        path, params = parsed.path.rstrip("/"), parse_qs(parsed.query)
+        if path in ("/watch", "/watch/live", "/video.php") and not re.fullmatch(r"\d+", (params.get("v") or [""])[0]):
+            raise HTTPException(400, "Copy the Facebook video link with its video ID.")
+        if path in ("/story.php", "/permalink.php") and not params.get("story_fbid"):
+            raise HTTPException(400, "Copy the complete Facebook post link.")
+        if re.search(r"/(?:share/[vrp]|videos|posts|permalink)$", path):
+            raise HTTPException(400, "Copy the complete Facebook video or post link.")
         return _fb_clean(url)
     url = url.split("?")[0].split("#")[0]
     if TH_SHARE.match(url):
@@ -126,11 +140,13 @@ def explain(err, url):
     if "premiere" in m or "live event will begin" in m or "is live" in m:
         return "Live streams and premieres can't be downloaded until they have finished."
     if "no video could be found" in m or "no video" in m:
-        return "This post has no video or GIF. For X, WaveRise saves videos and GIFs from public posts."
+        return (f"This {site} post has no video or GIF WaveRise can use. "
+                "Choose a public video or Reel you have permission to use.")
     if any(k in m for k in ("login", "log in", "authentication", "cookies", "empty media response", "accessible in your browser", "nsfw", "age-restricted", "sensitive")):
         if site == "Instagram":
-            return ("Instagram didn't share this post with WaveRise just now. It sometimes holds back posts from cloud servers for a few minutes. "
-                    "Wait a minute and try again. Posts from private accounts, and posts marked sensitive, can't be downloaded.")
+            return ("Instagram did not provide playable media. Open the post in a private browser tab. "
+                    "If it is public and you have permission, wait a few minutes and retry once. "
+                    "Private, age-restricted or sensitive posts are not supported.")
         if site == "Facebook":
             return ("Facebook wants a login to show this video, which WaveRise doesn't use. That happens with private videos, videos shared only with friends, "
                     "private groups and age-restricted videos. Public Page videos and public Reels work. If it is public, try again in a few minutes.")
@@ -139,7 +155,7 @@ def explain(err, url):
         return f"{site} is limiting requests right now. Wait a few minutes and try again."
     if any(k in m for k in ("private", "protected", "not available", "unavailable", "404", "removed", "does not exist", "suspended", "deleted")):
         return "This post is private, deleted or no longer available."
-    return "Couldn't read this link. Check that it opens in a private browser tab, then try again."
+    return "Could not read this post. Check that the copied link opens without login, contains supported media and is authorised for use. Try again once, or choose a file from your device."
 
 
 YT_FORMAT = "18/b/bv*+ba/all"   # WaveRise picks the streams itself (see _yt_plans); this only has to never fail
@@ -802,11 +818,12 @@ def ffmpeg_path():
 def info(b: Req, request: Request):
     requested = request.headers.get("x-waverise-tool", "")
     if requested in MG.TOOLS: MG.ensure_tool(requested)
-    d = fetch_info(clean(b.url))
+    url = clean(b.url)
+    d = fetch_info(url)
     its = items_of(d)
     caption = d.get("description") or (its[0].get("description") if its else "") or ""
     g = lambda k: d.get(k) if d.get(k) is not None else (its[0].get(k) if its else None)
-    site = site_of(b.url.strip())
+    site = site_of(url)
     q = []
     if site in PLAN_SITES:
         q = _yt_choices(_yt_plans(d)[0])
@@ -856,13 +873,46 @@ def mp3(url: str, index: int = 0, loud: int = 0):
                              headers={"Content-Disposition": disposition(nice_name(d, "mp3", "", index))})
 
 
+def _clip_window(data, index, start, length, minimum):
+    """Use known item duration rather than inventing a length; reject bad seeks."""
+    if not math.isfinite(start) or not math.isfinite(length) or start < 0 or length <= 0:
+        raise HTTPException(400, "Choose a valid start time and a positive length.")
+    start, length = min(start, 21600.0), max(minimum, min(length, 30.0))
+    its = items_of(data)
+    item = its[min(max(index, 0), len(its) - 1)] if its else {}
+    duration = item.get("duration")
+    if duration is None and len(its) == 1:
+        duration = data.get("duration")
+    try:
+        duration = float(duration)
+    except (TypeError, ValueError):
+        duration = 0
+    if math.isfinite(duration) and duration > 0:
+        if start >= duration:
+            raise HTTPException(400, "Start time is outside this video. Choose an earlier start.")
+        length = min(length, duration - start)
+        if length < 0.05:
+            raise HTTPException(400, "Not enough media remains. Choose an earlier start.")
+    return start, length
+
+
+def _clip_failure(stderr, audio):
+    reason = stderr.decode(errors="replace").lower()
+    if audio and ("matches no streams" in reason or "does not contain any stream" in reason):
+        return "This video has no available audio track. Choose another video or use your own audio file."
+    if any(x in reason for x in ("http error 401", "http error 403", "http error 429", "server returned 403", "server returned 429")):
+        return "The source did not provide access to this media. Check it is public and authorised; wait and try again once."
+    return ("Could not make the ringtone. Try an earlier start or a video with sound." if audio
+            else "Could not cut the clip. Choose an earlier start or another video.")
+
+
 @r_.get("/ringtone")
 def ringtone(url: str, index: int = 0, start: float = 0, length: float = 30, fade: int = 1,
              fmt: str = "mp3", dl: int = 0):
     src, hdrs, vid, d = media(clean(url), index, audio=True, info=True)
     if not vid:
         raise HTTPException(400, "This item is a photo, so there is no audio to use.")
-    start, length = max(0.0, min(start, 21600.0)), max(3.0, min(length, 30.0))
+    start, length = _clip_window(d, index, start, length, 3.0)
     m4r = fmt == "m4r"
     ext = "m4r" if m4r else "mp3"
     out = f"/tmp/rt-{uuid.uuid4().hex}.{ext}"
@@ -876,15 +926,15 @@ def ringtone(url: str, index: int = 0, start: float = 0, length: float = 30, fad
     try:
         # fast path: seek before opening; if the server can't seek, retry by reading from the start
         r = subprocess.run(head + ss + ["-i", src] + tail, capture_output=True, timeout=100)
-        if r.returncode:
+        if r.returncode and start > 0 and not any(x in r.stderr.lower() for x in (b"matches no streams", b"403", b"401", b"429")):
             r = subprocess.run(head + ["-i", src] + ss + tail, capture_output=True, timeout=100)
     except subprocess.TimeoutExpired:
+        Path(out).unlink(missing_ok=True)
         raise HTTPException(504, "Making the ringtone took too long. Try a shorter clip.")
     if r.returncode or not os.path.exists(out) or os.path.getsize(out) < 1024:
         if os.path.exists(out):
             os.remove(out)
-        raise HTTPException(422, "Couldn't make the ringtone. The clip may start after the video ends, or it has no sound. "
-                                 + r.stderr.decode(errors="ignore")[-150:])
+        raise HTTPException(422, _clip_failure(r.stderr, True))
     return FileResponse(out, media_type="audio/mp4" if m4r else "audio/mpeg", filename=nice_name(d, ext, "ringtone"),
                         content_disposition_type="attachment" if dl else "inline",
                         background=BackgroundTask(os.remove, out))
@@ -895,7 +945,7 @@ def clip(url: str, index: int = 0, start: float = 0, length: float = 15, dl: int
     src, hdrs, vid, d = media(clean(url), index, info=True)
     if not vid:
         raise HTTPException(400, "This item is a photo, so there is nothing to trim.")
-    start, length = max(0.0, min(start, 21600.0)), max(2.0, min(length, 30.0))
+    start, length = _clip_window(d, index, start, length, 2.0)
     out = f"/tmp/clip-{uuid.uuid4().hex}.mp4"
     head = [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y"]
     if hdrs:
@@ -905,15 +955,15 @@ def clip(url: str, index: int = 0, start: float = 0, length: float = 15, dl: int
             "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"] + CLEAN + [out]
     try:
         r = subprocess.run(head + ss + ["-i", src] + tail, capture_output=True, timeout=130)
-        if r.returncode:
+        if r.returncode and start > 0 and not any(x in r.stderr.lower() for x in (b"403", b"401", b"429")):
             r = subprocess.run(head + ["-i", src] + ss + tail, capture_output=True, timeout=130)
     except subprocess.TimeoutExpired:
+        Path(out).unlink(missing_ok=True)
         raise HTTPException(504, "Cutting the clip took too long. Try a shorter clip.")
     if r.returncode or not os.path.exists(out) or os.path.getsize(out) < 1024:
         if os.path.exists(out):
             os.remove(out)
-        raise HTTPException(422, "Couldn't cut the clip. The start may be after the video ends. "
-                                 + r.stderr.decode(errors="ignore")[-150:])
+        raise HTTPException(422, _clip_failure(r.stderr, False))
     return FileResponse(out, media_type="video/mp4", filename=nice_name(d, "mp4", "clip"),
                         content_disposition_type="attachment" if dl else "inline",
                         background=BackgroundTask(os.remove, out))

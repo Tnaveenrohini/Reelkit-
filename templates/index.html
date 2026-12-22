@@ -498,9 +498,10 @@ if(!COMM_ON)document.querySelectorAll('[data-comm]').forEach(e=>e.remove());else
 const M={x:'x',threads:'threads',crop:'crop',facebook:'fb',video:'download',photo:'download',reels:'download',carousel:'download',mp3:'mp3',ringtone:'ring',clip:'clip',caption:'caption',shrink:'shrink',gif:'gif',frame:'frame',status:'split',saver:'saver',sticker:'sticker',festival:'festival',bgremove:'bg',editor:'edit',reduce:'kb',passport:'pass',signature:'sign',namedate:'nd',topdf:'pdf',pdfkb:'pdfkb',mergepdf:'merge',pdfjpg:'pdfjpg',daily:'daily',kb10:'kb',kb20:'kb',kb50:'kb',kb100:'kb',kb200:'kb',exibps:'kb',exupsc:'kb',exssc:'kb',exrrb:'kb',exneet:'kb',exjee:'kb',exappsc:'kb',extgpsc:'kb',pdf100:'pdfkb',pdf200:'pdfkb',pdf500:'pdfkb',pdf1024:'pdfkb'};
 let cur='download';
 const GR={igbtn:['video','photo','reels','carousel','facebook','x','threads'],toolbtn:['mp3','ringtone','clip','crop','shrink','gif','frame','status','saver','caption','sticker','festival','bgremove','editor','reduce','passport','signature','namedate','topdf','pdfkb','mergepdf','pdfjpg','daily']};
+const eventTargetClosest=(event,selector)=>{try{const target=event.target;return typeof target?.closest==='function'?target.closest(selector):null}catch(err){if(err?.name==='SecurityError'||/permission denied|cross-origin|insecure/i.test(String(err?.message||'')))return null;throw err}};
 const closeAll=()=>document.querySelectorAll('.menu').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false')});
 document.querySelectorAll('.dd>button').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.nextElementSibling,o=m.hidden;closeAll();m.hidden=!o;b.setAttribute('aria-expanded',o)});
-document.addEventListener('click',e=>{if(!e.target.closest('.menu'))closeAll()});
+document.addEventListener('click',e=>{if(!eventTargetClosest(e,'.menu'))closeAll()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){const o=document.querySelector('.menu:not([hidden])');closeAll();o&&o.previousElementSibling.focus()}});
 /* Wave Dock: sliding indicator, menus that stay on screen, bottom sheets on phones, arrow-key menus */
 (()=>{const nav=$('#nav'),ind=nav.querySelector('.nav-ind'),top=()=>[...nav.children].filter(c=>c!==ind).map(c=>c.matches('.dd')?c.firstElementChild:c),
@@ -530,7 +531,7 @@ const pathKey=()=>{let p='';try{p=decodeURIComponent(location.pathname)}catch{}p
 const K0=pathKey(),LOCx=k=>{const c=window.WR_LOC;return c&&c.k===k&&c.l===lang&&k===K0?c:null};
 function setMeta(k,title){const e=SEO[k]||{},href=location.origin+keyHref(k),set=(sel,a,v)=>{const n=document.querySelector(sel);if(n&&v)n.setAttribute(a,v)};
  const lc=LOCx(k);if(lc){document.title=lc.t;set('meta[name=description]','content',lc.d);return}{const la=$('#langalt');if(la&&k!==K0)la.remove()}document.title=title||e.t||'WaveRise';set('meta[name=description]','content',e.d);set('link[rel=canonical]','href',href);set('meta[property="og:url"]','content',href);set('meta[property="og:title"]','content',e.t);set('meta[property="og:description"]','content',e.d)}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/"]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
+document.addEventListener('click',e=>{const a=eventTargetClosest(e,'a[href^="/"]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target||a.hasAttribute('download'))return;
  const p=a.getAttribute('href').replace(/^\/+/,'');
  if((p!==''&&!S2K[p])||(['ringtones','wallpapers'].includes(p)&&!['ringtones','wallpapers'].includes(pathKey())))return;
  e.preventDefault();if(location.pathname!==a.pathname||location.hash||location.search)history.pushState(null,'',a.getAttribute('href'));route()});
@@ -710,7 +711,7 @@ const HELP_KB=[{"id":"notwork","k":["not working","doesnt work","does not work",
  $('#hsclose').onclick=close;$('#hsnew').onclick=fresh;
  ['#fask','#hbtn'].forEach(s=>{const b=$(s);if(b)b.onclick=()=>open()});
  const th=$('#tshelp');if(th)th.onclick=()=>{$('#tsclose').click();open()};
- sh.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(a)close()});
+ sh.addEventListener('click',e=>{const a=eventTargetClosest(e,'a[href^="/"]');if(a)close()});
  addEventListener('keydown',e=>{if(e.key==='Escape'&&!sh.hidden)close()});
  addEventListener('wr-lang',()=>{if(!sh.hidden)paintSub();paintCloud()})})();
 /* ---------- House banner: tells people about a new WaveRise tool (dismissible for 7 days) ---------- */
@@ -822,7 +823,7 @@ function adsFor(ok){
 /* guides list: topic filter */
 (()=>{const box=document.querySelector('.gfilt');if(!box)return;const set=c=>{box.querySelectorAll('.gf').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===c)));
   document.querySelectorAll('.gcard').forEach(a=>a.hidden=!!c&&a.dataset.cat!==c)};
- box.addEventListener('click',e=>{const b=e.target.closest('.gf');if(b)set(b.dataset.cat)});const t=new URLSearchParams(location.search).get('topic');if(t)set(t)})();
+ box.addEventListener('click',e=>{const b=eventTargetClosest(e,'.gf');if(b)set(b.dataset.cat)});const t=new URLSearchParams(location.search).get('topic');if(t)set(t)})();
 
 /* ---------- Chat Flow: your link as a bubble, quick replies that reuse it ---------- */
 function chatReset(){const m=$('#mine'),q=$('#qr');if(m){m.hidden=true;m.textContent=''}if(q){q.hidden=true;q.replaceChildren()}}
@@ -847,7 +848,7 @@ function chatAnalyze(url,mode){const u=String(url),ig=/instagram\.com/i.test(u),
   $('#tstheme').textContent=L(curTheme()==='light'?'ts_dark':'ts_light')};
  const open=()=>{paint();sh.hidden=false;document.documentElement.classList.add('ts-open');btn.setAttribute('aria-expanded','true');setTimeout(()=>$('#tsclose').focus(),30)};
  const close=()=>{if(sh.hidden)return;sh.hidden=true;document.documentElement.classList.remove('ts-open');btn.setAttribute('aria-expanded','false');btn.focus()};
- btn.onclick=open;$('#tsclose').onclick=close;sh.addEventListener('click',e=>{if(e.target.closest('.tsl a'))setTimeout(()=>{close();scrollTo(0,0)},0)});
+ btn.onclick=open;$('#tsclose').onclick=close;sh.addEventListener('click',e=>{if(eventTargetClosest(e,'.tsl a'))setTimeout(()=>{close();scrollTo(0,0)},0)});
  addEventListener('keydown',e=>{if(e.key==='Escape')close()});$('#tstheme').onclick=()=>{$('#theme').click();paint()}})();
 
 /* ---------- switches, smart names ---------- */
@@ -1948,7 +1949,7 @@ function showReduce(){if($('#out').children.length)return;let im=null,file=null,
     r.padded?h('p',{class:'note',style:'text-align:left;margin:0'},`This photo is naturally smaller than ${o.minKB} KB, so the file was filled up to the minimum. The picture itself is unchanged.`):null,
     h('div',{class:'kbbtn'},h('a',{class:'btn',href:u2,download:name},L('b_dl')),shareBlob(b,name))),
     h('p',{class:'note kbnote'},L('kb_safe')),
-    h('div',{class:'qr'},h('button',{type:'button',onclick:e=>{e.target.closest('.qr').remove();box.append(bot(L('kb_ask')),...sizes())}},L('kb_another')),pickBtn()))}
+    h('div',{class:'qr'},h('button',{type:'button',onclick:e=>{eventTargetClosest(e,'.qr')?.remove();box.append(bot(L('kb_ask')),...sizes())}},L('kb_another')),pickBtn()))}
   catch(e){wait.replaceWith(h('p',{class:'err'},'Couldn’t reduce that photo. Try another one.'))}};
  inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;let img;try{img=await loadImg(f)}catch{box.append(bot('Couldn’t open that photo. Try another one.'));return}
   im=img;file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
@@ -2403,7 +2404,7 @@ function showCap(d){const bare=d.caption.replace(/#\w+/g,'').replace(/[ \t]+\n/g
    $('#cmsg').value='';note.style.whiteSpace='pre-line';say('✓ Thank you! Your message was sent to the WaveRise team.'+(typeof j.wavi_reply==='string'&&j.wavi_reply?'\n\nWavi automated reply:\n'+j.wavi_reply:($('#creply').value.trim()?' We’ll reply to you there.':'')))}
   catch(err){say(err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t send your message. Check your connection and try again.',true)}
   btn.disabled=false;btn.textContent=lab})}}
-addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.card,.feat div,.steps div,.page,form,nav,.menu,details');if(!t)return;const r=t.getBoundingClientRect();
+addEventListener('pointermove',e=>{const t=eventTargetClosest(e,'.card,.feat div,.steps div,.page,form,nav,.menu,details');if(!t)return;const r=t.getBoundingClientRect();
  t.style.setProperty('--mx',((e.clientX-r.left)/r.width*100).toFixed(1)+'%');t.style.setProperty('--my',((e.clientY-r.top)/r.height*100).toFixed(1)+'%')},{passive:true});
 const curTheme=()=>document.documentElement.dataset.theme==='light'?'light':'dark';
 function setTheme(t){document.documentElement.dataset.theme=t;store.set('rk_theme',t);$('#theme use').setAttribute('href',t==='light'?'#i-moon':'#i-sun');

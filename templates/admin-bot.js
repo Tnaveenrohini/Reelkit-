@@ -183,6 +183,44 @@ SECTIONS['mini-ai']=async()=>{
     h('h2',{style:'margin-top:16px'},'Quick actions'),h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},actionButtons),
     h('div',{style:'margin-top:16px'},h('label',{class:'small muted'},'Content draft tool'),selector),
     h('div',{class:'botin',style:'margin-top:14px'},input,sendBtn)),result);
+
+  if(st.role==='owner'){
+    const repairEndpoint='/api/admin/bot/repair';
+    const lab=h('div',{'aria-live':'polite'});
+    const scan=h('button',{type:'button',class:'btn'},'Diagnose error logs');
+    async function diagnose(){
+      busy(scan,true,'Analysing…');
+      try{
+        const data=await api(repairEndpoint);
+        if(!data.available){lab.replaceChildren(h('p',{class:'note warn'},'Error log unavailable. No repair attempted.'));return}
+        lab.replaceChildren(h('p',{class:'muted small'},data.version+' · '+data.samples+' authored training examples · '+data.rows.length+' open groups analysed'),
+          h('p',{class:'note'},data.safe_guard==='already-present'?'Reviewed creator guard already present; nothing to auto-publish.':'Guard status needs source verification.'),
+          h('p',{},data.draftable+' in-scope review-only proposal candidate(s). Other items require verification or have no WaveRise source defect.'),
+          ...Object.entries(data.categories).map(([name,count])=>tag(name+': '+count)));
+        for(const row of data.rows){
+          const actions=h('div',{class:'row'});
+          if(row.draftable){
+            const button=h('button',{type:'button',class:'btn ghost sm'},'Prepare tested repair draft');
+            button.onclick=async()=>{
+              if(!confirm('Send a sanitized repair brief to Wavi Developer? This creates a review-only patch, not a production change.'))return;
+              busy(button,true);
+              try{
+                const r=await api(repairEndpoint,{error_id:row.id,confirm:true});
+                actions.replaceChildren(h('p',{},r.job.id?'Wavi Developer job queued.':'Job status uncertain; check Developer panel before retrying.'),h('a',{href:'#bot',class:'btn ghost'},'View job status'));
+              }catch(e){actions.append(errBox(e));busy(button,false)}
+            };
+            actions.append(button);
+          }
+          lab.append(card(h('div',{class:'row',style:'justify-content:space-between;flex-wrap:wrap'},h('b',{},row.category),tag('×'+row.count)),
+            h('p',{class:'muted small'},row.state),h('p',{},row.instruction),actions));
+        }
+      }catch(e){lab.replaceChildren(errBox(e))}
+      finally{busy(scan,false)}
+    }
+    scan.onclick=diagnose;
+    out.append(card(h('h2',{},'Wavi Repair Lab'),h('p',{class:'muted'},'Local error diagnosis. Automatic publishing is restricted to the single exact previously reviewed creator-startup guard, after regression tests. New model-generated proposals remain review-only.'),
+      scan,lab));
+  }
   return out;
 };
 

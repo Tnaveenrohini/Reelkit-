@@ -1,0 +1,79 @@
+name: Wavi Safe Repair
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/creator.js'
+      - 'scripts/wavi_safe_repair.py'
+      - '.github/workflows/wavi-safe-repair.yml'
+permissions:
+  contents: read
+concurrency:
+  group: wavi-safe-repair-main
+  cancel-in-progress: false
+jobs:
+  test-recipe:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.actor == 'Tnaveenrohini')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      eligible: ${{ steps.recipe.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Test the reviewed recipe
+        run: python -m unittest discover -s tests -p 'test_wavi_safe_repair.py'
+      - name: Inspect source and prepare exact recipe
+        id: recipe
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(python scripts/wavi_safe_repair.py)"
+          echo "Recipe result: $state" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$state" != repair-available ]]; then
+            echo 'eligible=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          test "$(git diff --name-only)" = public/creator.js
+          git diff --check
+          node --check public/creator.js
+          node --test tests/site-bootstrap.test.cjs
+          python -m pip install -r requirements.txt pytest
+          python -m pytest -q tests
+          npm --prefix tests ci --no-audit --no-fund
+          npm --prefix tests test
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
+  publish-reviewed-recipe:
+    needs: test-recipe
+    if: needs.test-recipe.outputs.eligible == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Apply only the reviewed guard and publish without force
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(python3 scripts/wavi_safe_repair.py)" = repair-available
+          test "$(git diff --name-only)" = public/creator.js
+          git diff --check
+          git config user.name 'WaveRise Wavi Safe Repair'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/creator.js
+          git commit -m 'Wavi: restore reviewed creator startup guard'
+          git push origin HEAD:refs/heads/main
+          echo 'Guard commit pushed; verify the production deployment separately.' >> "$GITHUB_STEP_SUMMARY"

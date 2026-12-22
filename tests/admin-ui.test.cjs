@@ -30,6 +30,7 @@ async function adminPage(section,role='owner'){
     else if(url==='/api/admin/manage/backups')data={version:1,created:1,payload:{},signature:'test-signature'};
     else if(url==='/api/admin/messages')data={rows:[],unread:0};
     else if(url==='/api/admin/health')data={report:null,history:[]};
+    else if(url==='/api/admin/bot/repair')data={available:true,version:'wavi-repair-4',samples:53,safe_guard:'already-present',draftable:0,categories:{'Admin configuration':1},rows:[{id:'abc',category:'Admin configuration',state:'Configuration check only',count:2,instruction:'Check deployment; do not change secrets.',draftable:false}]};
     else if(url==='/api/admin/mini-ai')data=body?{answer:'Draft only',draft:{title:'SEO title',description:'Original description',path:'/photo-mb-to-kb'},next_section:'meta'}:
       {version:'wavi-admin-mini-3',role,samples:92,actions:[{id:'metadata',label:'Draft SEO text'},...(role==='owner'?[{id:'inbox',label:'Visitor inbox count'}]:[])],tools:[{id:'reduce',label:'Photo MB to KB'}]};
     return {ok:true,status:200,json:async()=>data};
@@ -166,6 +167,7 @@ test('editor local AI opens a reviewed draft without writing site content',async
     assert.equal(d.querySelector('a[data-s="mini-ai"]').hidden,false);
     assert.equal(d.querySelector('a[data-s="bot"]').hidden,true);
     assert.ok(!d.querySelector('#main').textContent.includes('Visitor inbox count'));
+    assert.ok(!d.querySelector('#main').textContent.includes('Wavi Repair Lab'));
     d.querySelector('select[aria-label="Choose draft tool"]').value='reduce';
     [...d.querySelectorAll('#main button')].find(b=>b.textContent==='Draft SEO text').click();await wait();
     const written=calls.filter(c=>c.body);
@@ -174,6 +176,20 @@ test('editor local AI opens a reviewed draft without writing site content',async
     assert.equal(written[0].headers['X-CSRF-Token'],'csrf-value');
     assert.ok(d.querySelector('textarea[aria-label="Draft text"]').value.includes('SEO title'));
     assert.ok(d.querySelector('#main').textContent.includes('Nothing has been saved or published'));
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close()}
+});
+
+test('owner can run local repair diagnosis without sending a mutation',async()=>{
+  const {dom,w,calls,errors}=await adminPage('mini-ai','owner');
+  try{
+    const d=w.document;
+    const scan=[...d.querySelectorAll('#main button')].find(b=>b.textContent==='Diagnose error logs');
+    assert.ok(scan);scan.click();await wait();
+    assert.ok(d.querySelector('#main').textContent.includes('nothing to auto-publish'));
+    assert.ok(d.querySelector('#main').textContent.includes('Configuration check only'));
+    assert.ok(![...d.querySelectorAll('#main button')].some(b=>b.textContent==='Prepare tested repair draft'));
+    assert.equal(calls.filter(c=>c.body).length,0);
     assert.deepEqual(errors,[]);
   }finally{dom.window.close()}
 });

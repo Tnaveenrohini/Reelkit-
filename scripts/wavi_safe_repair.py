@@ -48,7 +48,32 @@ def admin_proposal(source):
         updated = updated.replace(before, after, 1)
     return "repair-available", updated
 
-RECIPES = {PATH: proposal, ADMIN_PATH: admin_proposal}
+# Firefox reader/extension contexts can expose an inaccessible event target.
+# Ignore only inaccessible/non-element targets, not unrelated handler failures.
+BROWSER_PATH = "templates/index.html"
+BROWSER_SOURCE_SHA = "7505b84a8c5f0e7f928b9daf4f656a2ab4ca22a7a6cd3e7f7244078c4cfe3fee"
+LOOKUP = "const eventTargetClosest=(event,selector)=>{try{const target=event.target;return typeof target?.closest==='function'?target.closest(selector):null}catch(err){if(err?.name==='SecurityError'||/permission denied|cross-origin|insecure/i.test(String(err?.message||'')))return null;throw err}};"
+BROWSER_REPLACEMENTS = (
+    ("const closeAll=()=>", LOOKUP+"\nconst closeAll=()=>"),
+    ("e.target.closest&&e.target.closest(", "eventTargetClosest(e,"),
+    ("e.target.closest(", "eventTargetClosest(e,"),
+)
+def browser_proposal(source):
+    if source.count(LOOKUP)==1 and "e.target.closest" not in source:
+        return "already-present", source
+    if (hashlib.sha256(source.encode("utf-8")).hexdigest()!=BROWSER_SOURCE_SHA
+            or source.count(BROWSER_REPLACEMENTS[0][0])!=1
+            or source.count(BROWSER_REPLACEMENTS[1][0])!=2
+            or source.count(BROWSER_REPLACEMENTS[2][0])!=7):
+        return "unknown-source", source
+    updated=source
+    for before,after in BROWSER_REPLACEMENTS:
+        updated=updated.replace(before,after)
+    # The photo-size "another" action must also tolerate a missing target.
+    updated=updated.replace("eventTargetClosest(e,'.qr').remove()", "eventTargetClosest(e,'.qr')?.remove()")
+    return "repair-available",updated
+
+RECIPES = {PATH: proposal, ADMIN_PATH: admin_proposal, BROWSER_PATH: browser_proposal}
 
 def apply_all(root, check=False):
     states = {}

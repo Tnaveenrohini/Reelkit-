@@ -1,7 +1,9 @@
 import tempfile
+import subprocess
+import shutil
 import unittest
 from pathlib import Path
-from scripts.wavi_safe_repair import PATH, HEADER, BEFORE, AFTER, proposal, apply, apply_all, admin_proposal, ADMIN_PATH, ADMIN_REPLACEMENTS
+from scripts.wavi_safe_repair import PATH, HEADER, BEFORE, AFTER, proposal, apply, apply_all, admin_proposal, ADMIN_PATH, ADMIN_REPLACEMENTS, BROWSER_PATH, browser_proposal
 
 class SafeRepairTest(unittest.TestCase):
     def test_restores_only_the_previously_approved_guard(self):
@@ -54,6 +56,8 @@ class SafeRepairTest(unittest.TestCase):
             admin = tmp / ADMIN_PATH
             admin.parent.mkdir()
             admin.write_text((root / ADMIN_PATH).read_text())
+            browser = tmp / BROWSER_PATH
+            browser.write_bytes((root / BROWSER_PATH).read_bytes())
             unrelated = tmp / "wr_admin.py"
             unrelated.write_text("do not touch")
             before = admin.read_bytes()
@@ -61,5 +65,33 @@ class SafeRepairTest(unittest.TestCase):
             self.assertEqual(admin.read_bytes(), before)
             self.assertEqual(result[PATH], "repair-available")
             self.assertEqual(apply_all(tmp), result)
-            self.assertEqual(apply_all(tmp), {PATH:"already-present", ADMIN_PATH:"already-present"})
+            self.assertEqual(apply_all(tmp), {PATH:"already-present", ADMIN_PATH:"already-present", BROWSER_PATH:"already-present"})
             self.assertEqual(unrelated.read_text(), "do not touch")
+
+    def test_browser_recipe_exact_and_idempotent(self):
+        source = (Path(__file__).resolve().parents[1] / BROWSER_PATH).read_text()
+        status, repaired = browser_proposal(source)
+        self.assertIn(status, ("repair-available", "already-present"))
+        self.assertEqual(browser_proposal(repaired), ("already-present", repaired))
+        self.assertNotIn("e.target.closest", repaired)
+        self.assertEqual(browser_proposal("unrelated"), ("unknown-source", "unrelated"))
+
+    @unittest.skipUnless(shutil.which("node"), "Node required for DOM regression")
+    def test_inaccessible_or_non_element_event_target_is_safe(self):
+        source = (Path(__file__).resolve().parents[1] / BROWSER_PATH).read_text()
+        _, candidate = browser_proposal(source)
+        lookup = next(line for line in candidate.splitlines() if line.startswith("const eventTargetClosest="))
+        # Like Firefox's inaccessible event target: even accessing closest throws.
+        js = lookup + """
+const assert=require('node:assert/strict');
+const inaccessible={get closest(){throw new Error('Permission denied to access property closest')}};
+const event={get target(){throw Object.assign(new Error('Blocked'),{name:'SecurityError'})}};
+assert.equal(eventTargetClosest({target:inaccessible},'.menu'),null);
+assert.equal(eventTargetClosest(event,'.menu'),null);
+assert.equal(eventTargetClosest({target:null},'.menu'),null);
+assert.equal(eventTargetClosest({target:{}},'.menu'),null);
+const target={closest(sel){assert.equal(sel,'.menu');return this}};
+assert.equal(eventTargetClosest({target},'.menu'),target);
+assert.throws(()=>eventTargetClosest({target:{closest(){throw new Error('unexpected')}}},'.menu'),/unexpected/);
+"""
+        subprocess.run(["node", "-e", js], check=True)

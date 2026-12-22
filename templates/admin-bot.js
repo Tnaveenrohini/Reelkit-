@@ -218,7 +218,7 @@ SECTIONS['mini-ai']=async()=>{
         const data=await api(repairEndpoint);
         if(!data.available){lab.replaceChildren(h('p',{class:'note warn'},'Error log unavailable. No repair attempted.'));return}
         lab.replaceChildren(h('p',{class:'muted small'},data.version+' · '+data.samples+' authored training examples · '+data.rows.length+' open groups analysed'),
-          h('p',{class:'note'},data.safe_guard==='already-present'?'Reviewed creator guard already present; nothing to auto-publish.':'Guard status needs source verification.'),
+          h('p',{class:'note'},data.safe_guard==='already-present'?'Reviewed creator guard already present. Wavi checks reviewed repair recipes separately.':'Guard status needs source verification.'),
           h('p',{},data.draftable+' in-scope review-only proposal candidate(s). Other items require verification or have no WaveRise source defect.'),
           ...Object.entries(data.categories).map(([name,count])=>tag(name+': '+count)));
         for(const row of data.rows){
@@ -242,7 +242,7 @@ SECTIONS['mini-ai']=async()=>{
       finally{busy(scan,false)}
     }
     scan.onclick=diagnose;
-    out.append(card(h('h2',{},'Wavi Repair Lab'),h('p',{class:'muted'},'Local error diagnosis. Automatic publishing is restricted to the single exact previously reviewed creator-startup guard, after regression tests. New model-generated proposals remain review-only.'),
+    out.append(card(h('h2',{},'Wavi Repair Lab'),h('p',{class:'muted'},'Local error diagnosis. Automatic publishing is limited to reviewed exact source repairs (creator startup and reply confirmation), after regression tests. New model-generated proposals remain review-only.'),
       scan,lab));
   }
   return out;
@@ -284,10 +284,9 @@ SECTIONS.messages=async()=>{
       busy(btn,true);try{await api('/api/admin/messages/'+encodeURIComponent(m.id),{action});toast(action==='delete'?'Message deleted.':'Saved.');render()}catch(e){busy(btn,false);toast(e.message,true)}};
     const lvl=t=>/Bug/.test(t)?'bad':/DMCA/.test(t)?'warn':/Feature/.test(t)?'ok':'';
     const sendLinks=(m,txt)=>{const r=m.reply||'';if(!r)return [h('span',{class:'muted small'},'No reply address. Copy the text if you need it.')];
-      if(/@/.test(r))return [h('a',{class:'btn sm',href:'mailto:'+r+'?subject='+encodeURIComponent('Re: your message to WaveRise')+'&body='+encodeURIComponent(txt()),onclick:()=>mark(m)},'Send by email')];
+      if(/@/.test(r))return [h('a',{class:'btn sm',href:'mailto:'+r+'?subject='+encodeURIComponent('Re: your message to WaveRise')+'&body='+encodeURIComponent(txt())},'Open email draft')];
       let n=r.replace(/[^\d]/g,'');if(n.length===10)n='91'+n;
-      return [h('a',{class:'btn sm',href:'https://wa.me/'+n+'?text='+encodeURIComponent(txt()),target:'_blank',rel:'noopener',onclick:()=>mark(m)},'Send on WhatsApp')]};
-    const mark=m=>{api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{sent:true}).then(()=>setTimeout(render,600)).catch(()=>{})};
+      return [h('a',{class:'btn sm',href:'https://wa.me/'+n+'?text='+encodeURIComponent(txt()),target:'_blank',rel:'noopener'},'Open WhatsApp draft')]};
     out.append(h('p',{class:'muted small'},`${d.rows.length} message(s) · ${d.unread} unread · ${d.rows.filter(m=>m.replied).length} replied`));
     if(!st.ai)out.append(h('p',{class:'note'},'Reply drafts need the free Gemini key. ',h('a',{href:'#bot'},'See how to switch it on')));
     if(!d.rows.length)out.append(h('div',{class:'empty card'},'No messages yet.'));
@@ -296,8 +295,8 @@ SECTIONS.messages=async()=>{
         const save=()=>api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value}).catch(()=>{});ta.onchange=save;
         const links=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'});
         const relink=()=>links.replaceChildren(...sendLinks(m,()=>ta.value),h('button',{type:'button',class:'btn ghost sm',onclick:async()=>{try{await navigator.clipboard.writeText(ta.value);toast('Copied.')}catch{toast('Select the text and copy it.',true)}}},'Copy'),
-          ...(m.reply?[]:[mb('Mark as replied',async()=>{await save();mark(m)},'ghost sm')]));
-        ta.oninput=relink;relink();area.replaceChildren(h('p',{class:'small',style:'margin:12px 0 0'},h('b',{},'Reply draft'),' ',h('span',{class:'muted'},'(edit it before sending)')),ta,links)};
+          ...(!m.replied?[mb('Confirm sent',async()=>{if(!confirm('Confirm that you already sent this reply outside WaveRise.'))return;await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value,sent:true});m.replied=true;toast('Marked sent.');render()},'ghost sm')]:[]));
+        ta.oninput=relink;relink();area.replaceChildren(h('p',{class:'small',style:'margin:12px 0 0'},h('b',{},'Reply draft'),' ',h('span',{class:'muted'},'(open the draft, send it yourself, then confirm sent)')),ta,links)};
       if(m.draft)editor(m.draft);
       out.append(card(
         h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},

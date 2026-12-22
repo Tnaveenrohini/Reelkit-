@@ -185,6 +185,30 @@ SECTIONS['mini-ai']=async()=>{
     h('div',{class:'botin',style:'margin-top:14px'},input,sendBtn)),result);
 
   if(st.role==='owner'){
+    const opsEndpoint='/api/admin/bot/operations';
+    const opsStatus=h('div',{'aria-live':'polite'});
+    const runOps=h('button',{type:'button',class:'btn'},'Run routine operations');
+    const paintOps=r=>{
+      if(!r){opsStatus.replaceChildren(h('p',{class:'muted'},'No completed operation run yet.'));return}
+      const sp=r.support||{},rep=r.repair||{},dev=r.developer||{};
+      opsStatus.replaceChildren(h('p',{class:'muted small'},'Last run: '+when(r.checked_at)),
+        h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},tag((sp.drafts_prepared??0)+' reply drafts'),tag((rep.open_groups??0)+' open error groups'),tag('Developer: '+(dev.state||'unknown'))),
+        h('h3',{},'Priority'),mdBox(r.priority||'Not available'),
+        h('details',{},h('summary',{},'Recorded site report'),mdBox(r.report||'Not available')));
+      if(Number.isInteger(dev.job_id))opsStatus.append(h('a',{href:'#bot',class:'btn ghost'},'Check Developer job'));
+    };
+    runOps.onclick=async()=>{
+      busy(runOps,true,'Running…');
+      try{paintOps(await api(opsEndpoint,{}))}
+      catch(e){opsStatus.replaceChildren(errBox(e))}
+      finally{busy(runOps,false)}
+    };
+    const opsCard=card(h('h2',{},'Wavi Operations AI'),h('p',{class:'muted'},'Automatic routine review after the daily site check: current reports, priority queue, local Contact reply drafts and one eligible Developer proposal per day. General questions can receive Wavi answers on the Contact page. Email and WhatsApp replies still need sending; no arbitrary code is published.'),
+      runOps,opsStatus);
+    out.append(opsCard);
+    try{const r=await api(opsEndpoint);paintOps(r.last)}catch(e){opsStatus.replaceChildren(errBox(e))}
+  }
+  if(st.role==='owner'){
     const repairEndpoint='/api/admin/bot/repair';
     const lab=h('div',{'aria-live':'polite'});
     const scan=h('button',{type:'button',class:'btn'},'Diagnose error logs');
@@ -283,7 +307,7 @@ SECTIONS.messages=async()=>{
             h('button',{class:'btn ghost sm',onclick:e=>act(m,m.read?'unread':'read',e.target)},m.read?'Mark unread':'Mark read'),
             h('button',{class:'btn danger sm',onclick:e=>act(m,'delete',e.target)},'Delete'))),
         h('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0'},m.message),
-        h('p',{class:'muted small',style:'margin:0'},h('b',{},m.name||'No name'),' · ',m.reply||'No reply address'),area))});
+        h('p',{class:'muted small',style:'margin:0'},h('b',{},m.name||'No name'),' · ',m.reply||'No reply address'),m.wavi_page_reply?h('div',{class:'note'},h('b',{},'Wavi automated page response (not an email or WhatsApp send)'),h('p',{style:'white-space:pre-wrap'},m.wavi_page_reply)):null,m.wavi_draft_source?h('p',{class:'muted small'},'Wavi prepared a reply draft; not sent.'):null,area))});
   }catch(e){out.append(errBox(e))}
   return out};
 

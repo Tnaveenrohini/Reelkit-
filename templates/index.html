@@ -2381,7 +2381,7 @@ function showCap(d){const bare=d.caption.replace(/#\w+/g,'').replace(/[ \t]+\n/g
   btn.disabled=true;const lab=btn.textContent;btn.replaceChildren(h('span',{class:'spin'}),'Sending…');say('');
   try{const r=await fetch(API+'/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:$('#ctopic').value,message:m,name:$('#cname').value,reply:$('#creply').value,website:$('#cweb').value,lang})});
    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||'Couldn’t send your message. Please try again.');
-   $('#cmsg').value='';say('✓ Thank you! Your message was sent to the WaveRise team.'+($('#creply').value.trim()?' We’ll reply to you there.':''))}
+   $('#cmsg').value='';note.style.whiteSpace='pre-line';say('✓ Thank you! Your message was sent to the WaveRise team.'+(typeof j.wavi_reply==='string'&&j.wavi_reply?'\n\nWavi automated reply:\n'+j.wavi_reply:($('#creply').value.trim()?' We’ll reply to you there.':'')))}
   catch(err){say(err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t send your message. Check your connection and try again.',true)}
   btn.disabled=false;btn.textContent=lab})}}
 addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.card,.feat div,.steps div,.page,form,nav,.menu,details');if(!t)return;const r=t.getBoundingClientRect();

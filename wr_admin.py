@@ -934,12 +934,20 @@ def install(app):
             if int(STORE.cmd("HLEN", STORE.k("contact")) or 0) >= 3000:
                 raise HTTPException(503, "Our inbox is full right now. Please try again in a few days.")
             mid = f"{int(time.time() * 1000)}-{secrets.token_hex(3)}"
-            STORE.hset("contact", mid, {"id": mid, "t": int(time.time()), "topic": topic, "message": msg, "name": name, "reply": reply,
-                                        "lang": str(d.get("lang") or "")[:5], "from": hashlib.sha256(("wr|" + ip).encode()).hexdigest()[:10],
-                                        "read": False})
+            row = {"id": mid, "t": int(time.time()), "topic": topic, "message": msg, "name": name, "reply": reply,
+                   "lang": str(d.get("lang") or "")[:5], "from": hashlib.sha256(("wr|" + ip).encode()).hexdigest()[:10],
+                   "read": False}
+            # Return only a locally authored, reviewed support answer for eligible
+            # General questions. Never mark a human reply as sent.
+            import wr_ops
+            wavi_reply = wr_ops.reply_for_message(topic, msg, row["lang"])
+            if wavi_reply:
+                row["wavi_page_reply"] = wavi_reply
+                row["wavi_page_reply_at"] = int(time.time())
+            STORE.hset("contact", mid, row)
         except StoreError:
             raise HTTPException(503, "Messages can’t be received right now. Please try again later.")
-        return JSONResponse({"ok": True}, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"ok": True, **({"wavi_reply": wavi_reply} if wavi_reply else {})}, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/admin/messages", include_in_schema=False)
     def a_messages(request: Request):
@@ -1076,7 +1084,8 @@ def install(app):
                     wr_bot.note("check", "daily site check", it.get("name", "check failed"), str(it.get("detail", "")), None)
             for b in rep.get("broken", [])[:20]:
                 wr_bot.note("check", "daily site check", "Broken page or link", json.dumps(b, ensure_ascii=False)[:400] if not isinstance(b, str) else b, None)
-            wr_bot.daily_report()
+            import wr_ops
+            wr_ops.run()
         except Exception as e:
             print(f"[waverise] daily assistant report skipped: {type(e).__name__}")
         return JSONResponse({"ok": True, "summary": rep["summary"]}, headers={"Cache-Control": "no-store"})

@@ -244,6 +244,15 @@ def visitor_reply(q, hist, lang):
     if casual := wr_friend.reply(q, hist, lang):
         return casual, []
     import wr_brain
+    # Local, bounded ML router. Keep the traditional answer path for uncertainty,
+    # other languages, support problems and all ordinary conversational follow-ups.
+    if os.getenv("WAVI_MINI_ENABLED", "1") == "1":
+        import wr_mini
+        style = wr_brain.style_of(q, lang)
+        if lang in ("hi", "ta") and style == "en":
+            style = lang
+        if result := wr_mini.reply(q, style):
+            return result
     return wr_brain.visitor(q, hist, lang)       # WaveRise's own brain: no key needed
 
 

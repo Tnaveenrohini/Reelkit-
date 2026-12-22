@@ -3,13 +3,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {execFileSync}=require('node:child_process');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const root=path.resolve(__dirname,'..'),wait=()=>new Promise(resolve=>setTimeout(resolve,35));
 const tools={video:{name:'Instagram Video',path:'/instagram-video-downloader'},batch:{name:'Batch downloads',path:'/batch-downloads'}};
 const config=()=>({tools:{},batch:{max_links:10,concurrency:1,cooldown:0,requests_per_minute:120},announcement:{enabled:false,text:'',start:0,end:0,pause_downloads:false},
   alerts:{enabled:true,window_minutes:15,min_requests:10,failure_percent:50},ads:{enabled:true,client:'',slot:'',pages:['home'],placements:['hub']}});
 
-async function adminPage(section,role='owner'){
+async function adminPage(section,role='owner',messageRows=[],useRepairRecipe=false){
   const errors=[],calls=[],cfg=config(),console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e));
   const dom=new JSDOM(fs.readFileSync(path.join(root,'templates/admin.html'),'utf8'),{url:'https://testserver/admin#'+section,runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:console});
   const w=dom.window;w.confirm=()=>true;w.scrollTo=()=>{};
@@ -28,7 +29,9 @@ async function adminPage(section,role='owner'){
     else if(url==='/api/admin/manage/guides')data=body?{ok:true}:{rows:{},categories:[['photos','Photos']],tools};
     else if(url==='/api/admin/manage/history')data={rows:[]};
     else if(url==='/api/admin/manage/backups')data={version:1,created:1,payload:{},signature:'test-signature'};
-    else if(url==='/api/admin/messages')data={rows:[],unread:0};
+    else if(url==='/api/admin/messages')data={rows:messageRows,unread:messageRows.filter(m=>!m.read).length};
+    else if(url==='/api/admin/bot')data={ai:false};
+    else if(url.startsWith('/api/admin/messages/')&&url.endsWith('/reply')){const row=messageRows.find(m=>m.id===url.split('/')[4]);if(row&&body){if('draft' in body)row.draft=body.draft;if(body.sent){row.replied=1;row.read=true;}}data={ok:true};}
     else if(url==='/api/admin/health')data={report:null,history:[]};
     else if(url==='/api/admin/bot/operations')data=body?{version:'wavi-ops-5',checked_at:1,support:{drafts_prepared:1},repair:{open_groups:2},developer:{state:'no-eligible-repair'},priority:'Review draft',report:'Actual report'}:{available:true,last:null};
     else if(url==='/api/admin/bot/repair')data={available:true,version:'wavi-repair-4',samples:53,safe_guard:'already-present',draftable:0,categories:{'Admin configuration':1},rows:[{id:'abc',category:'Admin configuration',state:'Configuration check only',count:2,instruction:'Check deployment; do not change secrets.',draftable:false}]};
@@ -38,7 +41,10 @@ async function adminPage(section,role='owner'){
   };
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin.js'});
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin-manage.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin-manage.js'});
-  if(section==='mini-ai')vm.runInContext(fs.readFileSync(path.join(root,'templates/admin-bot.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin-bot.js'});
+  if(section==='mini-ai'||section==='messages'){
+    const src=useRepairRecipe?execFileSync('python3',['-c','from pathlib import Path; from scripts.wavi_safe_repair import admin_proposal; print(admin_proposal(Path("templates/admin-bot.js").read_text())[1], end="")'],{cwd:root,encoding:'utf8'}):fs.readFileSync(path.join(root,'templates/admin-bot.js'),'utf8');
+    vm.runInContext(src,dom.getInternalVMContext(),{filename:'admin-bot.js'});
+  }
   await wait();return {dom,w,calls,errors};
 }
 
@@ -188,7 +194,7 @@ test('owner can run local repair diagnosis without sending a mutation',async()=>
     const d=w.document;
     const scan=[...d.querySelectorAll('#main button')].find(b=>b.textContent==='Diagnose error logs');
     assert.ok(scan);scan.click();await wait();
-    assert.ok(d.querySelector('#main').textContent.includes('nothing to auto-publish'));
+    assert.ok(d.querySelector('#main').textContent.includes('Reviewed creator guard already present'));
     assert.ok(d.querySelector('#main').textContent.includes('Configuration check only'));
     assert.ok(![...d.querySelectorAll('#main button')].some(b=>b.textContent==='Prepare tested repair draft'));
     assert.equal(calls.filter(c=>c.body).length,0);
@@ -209,4 +215,38 @@ test('owner runs Wavi Operations and sees honest draft and repair status',async(
     assert.equal(writes[0].headers['X-CSRF-Token'],'csrf-value');
     assert.deepEqual(errors,[]);
   }finally{dom.window.close()}
+});
+
+
+test('reviewed reply recipe keeps cancelled composers pending and requires explicit confirmation',async()=>{
+  const rows=[
+    {id:'test-1',name:'Synthetic A',topic:'General question',message:'Test email',reply:'visitor@example.invalid',draft:'Local draft one',read:false,replied:false,t:1},
+    {id:'test-2',name:'Synthetic B',topic:'General question',message:'Test WhatsApp',reply:'0000000000',draft:'Local draft two',read:false,replied:false,t:2},
+  ];
+  const {dom,w,calls,errors}=await adminPage('messages','owner',rows,true);
+  try{
+    const d=w.document, links=[...d.querySelectorAll('#main a')];
+    for(const [label,scheme] of [['Open email draft','mailto:'],['Open WhatsApp draft','https://wa.me/']]){
+      const a=links.find(x=>x.textContent===label);assert.ok(a&&a.href.startsWith(scheme));
+      // No navigation or actual message; simulate activating and cancelling the composer.
+      a.addEventListener('click',event=>event.preventDefault());
+      a.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true}));
+    }
+    await wait();
+    assert.ok(rows.every(m=>!m.replied&&!m.read));
+    assert.equal(calls.filter(c=>c.body?.sent).length,0);
+    const confirmButtons=()=>[...d.querySelectorAll('#main button')].filter(b=>b.textContent==='Confirm sent');
+    assert.equal(confirmButtons().length,2);
+    w.confirm=()=>false;confirmButtons()[0].click();await wait();
+    assert.equal(calls.filter(c=>c.body?.sent).length,0);
+    w.confirm=()=>true;confirmButtons()[0].click();await wait();await wait();
+    const sent=calls.filter(c=>c.body?.sent);
+    assert.equal(sent.length,1);
+    assert.equal(sent[0].url,'/api/admin/messages/test-1/reply');
+    assert.deepEqual(sent[0].body,{draft:'Local draft one',sent:true});
+    assert.equal(sent[0].headers['X-CSRF-Token'],'csrf-value');
+    assert.ok(rows[0].replied);assert.equal(rows[1].replied,false);
+    assert.equal(confirmButtons().length,1);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close();}
 });

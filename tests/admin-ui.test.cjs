@@ -30,6 +30,7 @@ async function adminPage(section,role='owner'){
     else if(url==='/api/admin/manage/backups')data={version:1,created:1,payload:{},signature:'test-signature'};
     else if(url==='/api/admin/messages')data={rows:[],unread:0};
     else if(url==='/api/admin/health')data={report:null,history:[]};
+    else if(url==='/api/admin/bot/operations')data=body?{version:'wavi-ops-5',checked_at:1,support:{drafts_prepared:1},repair:{open_groups:2},developer:{state:'no-eligible-repair'},priority:'Review draft',report:'Actual report'}:{available:true,last:null};
     else if(url==='/api/admin/bot/repair')data={available:true,version:'wavi-repair-4',samples:53,safe_guard:'already-present',draftable:0,categories:{'Admin configuration':1},rows:[{id:'abc',category:'Admin configuration',state:'Configuration check only',count:2,instruction:'Check deployment; do not change secrets.',draftable:false}]};
     else if(url==='/api/admin/mini-ai')data=body?{answer:'Draft only',draft:{title:'SEO title',description:'Original description',path:'/photo-mb-to-kb'},next_section:'meta'}:
       {version:'wavi-admin-mini-3',role,samples:92,actions:[{id:'metadata',label:'Draft SEO text'},...(role==='owner'?[{id:'inbox',label:'Visitor inbox count'}]:[])],tools:[{id:'reduce',label:'Photo MB to KB'}]};
@@ -168,6 +169,7 @@ test('editor local AI opens a reviewed draft without writing site content',async
     assert.equal(d.querySelector('a[data-s="bot"]').hidden,true);
     assert.ok(!d.querySelector('#main').textContent.includes('Visitor inbox count'));
     assert.ok(!d.querySelector('#main').textContent.includes('Wavi Repair Lab'));
+    assert.ok(!d.querySelector('#main').textContent.includes('Wavi Operations AI'));
     d.querySelector('select[aria-label="Choose draft tool"]').value='reduce';
     [...d.querySelectorAll('#main button')].find(b=>b.textContent==='Draft SEO text').click();await wait();
     const written=calls.filter(c=>c.body);
@@ -190,6 +192,21 @@ test('owner can run local repair diagnosis without sending a mutation',async()=>
     assert.ok(d.querySelector('#main').textContent.includes('Configuration check only'));
     assert.ok(![...d.querySelectorAll('#main button')].some(b=>b.textContent==='Prepare tested repair draft'));
     assert.equal(calls.filter(c=>c.body).length,0);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close()}
+});
+
+test('owner runs Wavi Operations and sees honest draft and repair status',async()=>{
+  const {dom,w,calls,errors}=await adminPage('mini-ai','owner');
+  try{
+    const d=w.document;
+    const run=[...d.querySelectorAll('#main button')].find(b=>b.textContent==='Run routine operations');
+    assert.ok(run);run.click();await wait();
+    assert.ok(d.querySelector('#main').textContent.includes('1 reply drafts'));
+    assert.ok(d.querySelector('#main').textContent.includes('Developer: no-eligible-repair'));
+    const writes=calls.filter(c=>c.body);
+    assert.equal(writes.length,1);assert.equal(writes[0].url,'/api/admin/bot/operations');
+    assert.equal(writes[0].headers['X-CSRF-Token'],'csrf-value');
     assert.deepEqual(errors,[]);
   }finally{dom.window.close()}
 });

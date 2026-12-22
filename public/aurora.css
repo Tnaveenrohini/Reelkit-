@@ -119,7 +119,7 @@ html:not([data-theme=light]){--bg:#070B1F;--card:rgba(255,255,255,.08);--line:rg
 html:not([data-theme=light]):not([data-ac]){--ac:#C7D2FE;--ac2:#E9D5FF;--gold:#EEF2FF;--ink:#0B1230;--gdk:#C7D2FE;--gmid:#E9D5FF}
 html:not([data-theme=light]),html:not([data-theme=light]) body{background:#070B1F}
 html:not([data-theme=light]) body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 8% 6%,rgba(79,124,255,.55),transparent 42%),radial-gradient(circle at 100% 44%,rgba(168,85,247,.45),transparent 44%),radial-gradient(circle at 14% 100%,rgba(34,211,238,.32),transparent 42%)}
-html:not([data-theme=light]) .bar{background:rgba(7,11,31,.55)!important;border-color:rgba(255,255,255,.12)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+html:not([data-theme=light]) .bar{background:rgba(9,13,36,.96)!important;border-color:rgba(255,255,255,.12)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
 
 /* ---- type: Plus Jakarta Sans everywhere (both themes) ---- */
 body,button,input,textarea,select{font-family:'Plus Jakarta Sans','Noto Sans Telugu','Anek Telugu',system-ui,sans-serif}

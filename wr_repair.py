@@ -126,7 +126,7 @@ def predict(q):
 
 LABELS={
     "admin_configuration":("Admin configuration", "Check the exact deployment and login page. An HTTP 503 from a preview with missing configuration does not justify changing production login secrets."),
-    "admin_workflow":("Possible admin reply-status defect", "Use synthetic inbox rows: open the email or WhatsApp composer, cancel, and check the message stays pending. A separate explicit confirmation after actual sending must update only that row. Do not send real visitor messages, alter login or expand permissions."),
+    "admin_workflow":("Possible admin reply-status defect", "Use synthetic inbox rows: open the email or WhatsApp composer, cancel, and check the message stays pending. A separate explicit confirmation after actual sending must update only that row. The reviewed reply-confirmation recipe can restore the exact known source automatically after tests. Other admin defects require review. Never send real visitor messages or alter login."),
     "server_failure":("Server/API failure", "Check the current health endpoint and exact affected route; reproduce with a safe sample. Inspect the deployment and sanitized server error before proposing a fix. Never change secrets or infer a fix from the status alone."),
     "startup":("Startup regression", "Recheck the exact public page and browser. Existing startup recovery was released in PR #97; only its reviewed creator guard can be restored automatically if the exact old code returns."),
     "browser_bridge":("Browser/client integration", "Reproduce in an ordinary supported browser. An external Java bridge or reader/extension error alone is not evidence of a WaveRise source bug."),
@@ -181,7 +181,7 @@ def plan(row, now=None):
     elif kind=="admin_configuration":
         state="Configuration check only"
     elif kind=="admin_workflow":
-        state="Admin review; synthetic reproduction only"
+        state="Verify reviewed recipe; synthetic reproduction only"
     elif kind=="server_failure":
         state="Server reproduction and health check required"
     elif not fresh:

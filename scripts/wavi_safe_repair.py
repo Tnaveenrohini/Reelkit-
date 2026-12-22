@@ -1,6 +1,7 @@
-"""One deterministic, previously reviewed repair. Never execute model-produced code."""
+"""Bounded deterministic repair recipes. Never execute model-produced code."""
 from pathlib import Path
 import argparse
+import hashlib
 
 # This exact two-line startup guard was accepted in PR #97.
 # Only restore the guard if its original unique adjacent context is present.
@@ -29,8 +30,49 @@ def apply(root):
         path.write_bytes(repaired.encode("utf-8"))
     return status
 
+
+# Exact original source fingerprint: never patch an unfamiliar admin implementation.
+ADMIN_PATH = "templates/admin-bot.js"
+ADMIN_SOURCE_SHA = 'e0380d848cab1c808d7f0261c18af69f16f9cdf81c2964135d13350455981ef0'
+ADMIN_REPLACEMENTS = (("    const sendLinks=(m,txt)=>{const r=m.reply||'';if(!r)return [h('span',{class:'muted small'},'No reply address. Copy the text if you need it.')];\n      if(/@/.test(r))return [h('a',{class:'btn sm',href:'mailto:'+r+'?subject='+encodeURIComponent('Re: your message to WaveRise')+'&body='+encodeURIComponent(txt()),onclick:()=>mark(m)},'Send by email')];\n      let n=r.replace(/[^\\d]/g,'');if(n.length===10)n='91'+n;\n      return [h('a',{class:'btn sm',href:'https://wa.me/'+n+'?text='+encodeURIComponent(txt()),target:'_blank',rel:'noopener',onclick:()=>mark(m)},'Send on WhatsApp')]};\n    const mark=m=>{api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{sent:true}).then(()=>setTimeout(render,600)).catch(()=>{})};\n", "    const sendLinks=(m,txt)=>{const r=m.reply||'';if(!r)return [h('span',{class:'muted small'},'No reply address. Copy the text if you need it.')];\n      if(/@/.test(r))return [h('a',{class:'btn sm',href:'mailto:'+r+'?subject='+encodeURIComponent('Re: your message to WaveRise')+'&body='+encodeURIComponent(txt())},'Open email draft')];\n      let n=r.replace(/[^\\d]/g,'');if(n.length===10)n='91'+n;\n      return [h('a',{class:'btn sm',href:'https://wa.me/'+n+'?text='+encodeURIComponent(txt()),target:'_blank',rel:'noopener'},'Open WhatsApp draft')]};\n"), ("          ...(m.reply?[]:[mb('Mark as replied',async()=>{await save();mark(m)},'ghost sm')]));", "          ...(!m.replied?[mb('Confirm sent',async()=>{if(!confirm('Confirm that you already sent this reply outside WaveRise.'))return;await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value,sent:true});m.replied=true;toast('Marked sent.');render()},'ghost sm')]:[]));"), ('(edit it before sending)', '(open the draft, send it yourself, then confirm sent)'), ('Automatic publishing is restricted to the single exact previously reviewed creator-startup guard, after regression tests. New model-generated proposals remain review-only.', 'Automatic publishing is limited to reviewed exact source repairs (creator startup and reply confirmation), after regression tests. New model-generated proposals remain review-only.'), ('Reviewed creator guard already present; nothing to auto-publish.', 'Reviewed creator guard already present. Wavi checks reviewed repair recipes separately.'))
+
+def admin_proposal(source):
+    if all(source.count(after) == 1 and before not in source
+           for before, after in ADMIN_REPLACEMENTS):
+        return "already-present", source
+    if (hashlib.sha256(source.encode("utf-8")).hexdigest() != ADMIN_SOURCE_SHA
+            or any(source.count(before) != 1 for before, _ in ADMIN_REPLACEMENTS)):
+        return "unknown-source", source
+    updated = source
+    for before, after in ADMIN_REPLACEMENTS:
+        updated = updated.replace(before, after, 1)
+    return "repair-available", updated
+
+RECIPES = {PATH: proposal, ADMIN_PATH: admin_proposal}
+
+def apply_all(root, check=False):
+    states = {}
+    root = root.resolve()
+    for name, recipe in RECIPES.items():
+        path = root / name
+        if path.resolve() != path or not path.is_file():
+            states[name] = "unknown-source"
+            continue
+        source = path.read_bytes().decode("utf-8")
+        state, updated = recipe(source)
+        if state == "repair-available" and not check:
+            path.write_bytes(updated.encode("utf-8"))
+        states[name] = state
+    return states
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    print(apply(args.root))
+    states = apply_all(args.root, check=args.check)
+    for name, status in states.items():
+        print(f"{name}: {status}", file=__import__("sys").stderr)
+    print("repair-available" if "repair-available" in states.values() else
+          "unknown-source" if "unknown-source" in states.values() else "already-present")

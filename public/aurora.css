@@ -248,19 +248,19 @@ html:not([data-theme=light]) .dlc .qc.enh,html:not([data-theme=light]) .dlc .qc.
 
 /* ---- bottom nav (phones): floating glass bar, white Download circle in the middle ---- */
 @media (max-width:900px){
- html.bnon .bnav{left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:70px;padding:0 6px;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;border-radius:30px;overflow:visible}
- html.bnon:not([data-theme=light]) .bnav{background:rgba(24,30,68,.96)!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 16px 40px rgba(0,0,0,.4)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+ html.bnon .bnav{left:14px;right:14px;width:auto;max-width:calc(100vw - 28px);box-sizing:border-box;z-index:60;isolation:isolate;transform:translateZ(0);bottom:calc(14px + env(safe-area-inset-bottom));height:70px;padding:0 6px;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;border-radius:30px;overflow:visible}
+ html.bnon:not([data-theme=light]) .bnav{background:#181E44!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 16px 40px rgba(0,0,0,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  html[data-theme=light].bnon .bnav{border:1px solid rgba(0,0,0,.08)}
  html.bnon body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
  html.bnon #promo{bottom:calc(96px + env(safe-area-inset-bottom))}
  .bnav [data-k=ringtones]{display:none!important}
- .bnav>a,.bnav>button{width:62px;gap:3px;padding:2px 0;font-size:11px;font-weight:700}
+ .bnav>a,.bnav>button{width:auto;min-width:0;justify-self:stretch;gap:3px;padding:2px 0;font-size:11px;font-weight:700}
  html:not([data-theme=light]) .bnav>a,html:not([data-theme=light]) .bnav>button{color:rgba(255,255,255,.72)}
  .bnav>a .i,.bnav>button .i{box-sizing:content-box;width:20px;height:20px;padding:5px 11px;border-radius:12px}
  html:not([data-theme=light]) .bnav .on{color:#FFFFFF}
  html:not([data-theme=light]) .bnav .on .i{background:rgba(255,255,255,.22);color:#FFFFFF;box-shadow:none}
  html[data-theme=light] .bnav .on .i{background:rgba(11,18,48,.08)}
- .bnav>a.bnfab{width:56px;height:56px;margin:0;padding:0;gap:0;border-radius:50%;justify-content:center;background:#FFFFFF;color:#0B1230!important;box-shadow:none;border:0}
+ .bnav>a.bnfab{width:56px;justify-self:center;flex:none;height:56px;margin:0;padding:0;gap:0;border-radius:50%;justify-content:center;background:#FFFFFF;color:#0B1230!important;box-shadow:none;border:0}
  html[data-theme=light] .bnav>a.bnfab{background:#0B1230;color:#FFFFFF!important}
  .bnav>a.bnfab .i{width:24px;height:24px;padding:0;background:none!important}
  .bnav>a.bnfab:focus-visible{outline:3px solid #C7D2FE!important;outline-offset:2px}

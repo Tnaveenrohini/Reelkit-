@@ -21,7 +21,7 @@ from wr_store import STORE, StoreError
 TOOLS = {}
 SECTIONS = {
     "owner": ["*"],
-    "editor": ["overview", "mini-ai", "gsc", "ga", "sitemap", "meta", "schema", "indexing", "health", "e404", "redirects", "guides", "announcements"],
+    "editor": ["overview", "assist", "mini-ai", "gsc", "ga", "sitemap", "meta", "schema", "indexing", "health", "e404", "redirects", "guides", "announcements"],
     "support": ["overview", "messages", "downloadstats", "alerts", "errors"],
 }
 DEFAULTS = {

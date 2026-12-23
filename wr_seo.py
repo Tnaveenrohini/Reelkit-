@@ -453,7 +453,7 @@ def render_guide(slug, request: Request):
         return None
     base, st = site_base(request), settings()
     path = f"/guides/{slug}" if g else "/guides"
-    title = f"{g['title']} – WaveRise Guides" if g else "Guides – Step-by-step help for forms, photos and WhatsApp | WaveRise"
+    title = f"{g.get('seo_title', g['title'])} – WaveRise Guides" if g else "Guides – Step-by-step help for forms, photos and WhatsApp | WaveRise"
     desc = g["desc"] if g else "Free step-by-step guides from WaveRise: photo sizes for exam forms, signatures, passport photos, WhatsApp Status, festival greetings and more."
     ov = overrides("meta").get("guide:" + (slug or "index"), {})
     title, desc = (ov.get("t") or title).strip(), (ov.get("d") or desc).strip()

@@ -7,8 +7,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # 14:07 India Standard Time; off the hour to reduce scheduler congestion.
-    - cron: '37 8 * * *'
+    # Independent public health check hourly, off the hour.
+    - cron: '37 * * * *'
 
 permissions:
   contents: read

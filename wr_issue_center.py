@@ -3,7 +3,6 @@
 No credentials, log bodies, workflow dispatch or rollback mutation leave this endpoint.
 """
 from concurrent.futures import ThreadPoolExecutor
-import time
 import httpx
 from fastapi import HTTPException
 from wr_store import STORE
@@ -34,8 +33,14 @@ def category(row):
     return {"bucket": bucket, "category": label, "instruction": plan["instruction"], "draftable": plan["draftable"]}
 
 def _get(path):
-    # Public repository; no token, raw logs or visitor data sent.
-    r = httpx.get(API + path, timeout=4, follow_redirects=False, headers={"Accept":"application/vnd.github+json","User-Agent":"WaveRise-Repair-History"})
+    # Reuse the configured GitHub Actions read access, if already connected.
+    # No new token, raw logs, visitor data or workflow mutation.
+    import wr_dev_jobs
+    token = wr_dev_jobs._config()
+    if token:
+        r = wr_dev_jobs.github("GET", path, token)
+    else:
+        r = httpx.get(API + path, timeout=9, follow_redirects=False, headers={"Accept":"application/vnd.github+json","User-Agent":"WaveRise-Repair-History"})
     if r.status_code != 200:
         raise ValueError("Workflow status unavailable")
     return r.json()

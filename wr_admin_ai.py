@@ -151,7 +151,7 @@ def _owner_counts(selected):
     if selected in ("report","priority","errors"):
         try:
             errors = wr_bot.errors(200, int(time.time()) - 86400)
-            result["errors"] = sum(r.get("source") in ("server", "browser", "check") and not r.get("fixed") for r in errors)
+            result["errors"] = sum(r.get("source") in ("server", "browser", "check") and not r.get("fixed") and not r.get("reviewed") for r in errors)
             result["error_sample"] = len(errors)
         except StoreError:
             pass

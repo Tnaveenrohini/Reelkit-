@@ -125,7 +125,7 @@ def note(source, where, msg, detail="", status=None):
             old = STORE.cmd("ZRANGE", STORE.k("errlast"), 0, 49) or []
             if old:
                 STORE.batch([("ZREM", STORE.k("errlast"), *old), ("HDEL", STORE.k("errlog"), *old), ("HDEL", STORE.k("errcnt"), *old),
-                             ("HDEL", STORE.k("errfixed"), *old)])
+                             ("HDEL", STORE.k("errfixed"), *old), ("HDEL", STORE.k("errreviewed"), *old)])
     except StoreError:
         pass
 
@@ -137,7 +137,7 @@ def errors(limit=150, since=0):
     ids = flat[0::2]
     if not ids:
         return []
-    rows, cnts, fixed = STORE.batch([("HMGET", STORE.k("errlog"), *ids), ("HMGET", STORE.k("errcnt"), *ids), ("HMGET", STORE.k("errfixed"), *ids)])
+    rows, cnts, fixed, reviewed = STORE.batch([("HMGET", STORE.k("errlog"), *ids), ("HMGET", STORE.k("errcnt"), *ids), ("HMGET", STORE.k("errfixed"), *ids), ("HMGET", STORE.k("errreviewed"), *ids)])
     out = []
     for i, sid in enumerate(ids):
         try:
@@ -149,6 +149,8 @@ def errors(limit=150, since=0):
         r["last"], r["count"] = int(float(flat[2 * i + 1])), int(cnts[i] or 0)
         fx_t, _, fx_n = str(fixed[i] or "").partition(":")
         r["fixed"] = int(fx_t) if fx_t and fx_n and r["count"] <= int(fx_n) else 0
+        rv_t, _, rv_n = str(reviewed[i] or "").partition(":")
+        r["reviewed"] = int(rv_t) if not r["fixed"] and rv_t and rv_n and r["count"] <= int(rv_n) else 0
         out.append(r)
     return out
 
@@ -421,6 +423,8 @@ def install(app):
     wr_admin_ai.install(app, A)
     import wr_repair
     wr_repair.install(app, A)
+    import wr_issue_center
+    wr_issue_center.install(app, A)
     import wr_ops
     wr_ops.install(app, A)
     app.add_middleware(ErrorNotes)
@@ -430,7 +434,7 @@ def install(app):
     def a_bot_state(request: Request):
         A.require(request)
         return A.admin_json({"ai": True, "engine": "gemini" if ai_key() else "own", "store": STORE.ok, "daily": STORE.get_json("bot:daily") if STORE.ok else None,
-                             "open_problems": sum(1 for e in errors(200, int(time.time()) - 86400) if not e["fixed"])})
+                             "open_problems": sum(1 for e in errors(200, int(time.time()) - 86400) if not e["fixed"] and not e.get("reviewed"))})
 
     @app.post("/api/admin/bot", include_in_schema=False)
     async def a_bot_ask(request: Request):
@@ -470,7 +474,10 @@ def install(app):
     @app.get("/api/admin/errors", include_in_schema=False)
     def a_errors(request: Request):
         A.require(request)
-        return A.admin_json({"rows": errors(200), "days": day_counts(14), "store": STORE.ok})
+        rows = errors(200)
+        for row in rows:
+            row["triage"] = wr_issue_center.category(row)
+        return A.admin_json({"rows": rows, "days": day_counts(14), "store": STORE.ok})
 
     @app.post("/api/admin/errors", include_in_schema=False)
     async def a_errors_act(request: Request):
@@ -480,12 +487,20 @@ def install(app):
         if act == "fixed" and ids:
             now, cnts = int(time.time()), STORE.cmd("HMGET", STORE.k("errcnt"), *ids) or []
             STORE.batch([("HSET", STORE.k("errfixed"), i, f"{now}:{int(c or 0)}") for i, c in zip(ids, cnts)])
+        elif act == "reviewed":
+            if s["role"] != "owner" or len(ids) != 1:
+                raise HTTPException(403, "Only the owner may review one issue at a time.")
+            row = next((r for r in errors(400) if r["id"] == ids[0]), None)
+            if not row or row["fixed"] or type(j.get("expected_count")) is not int or j["expected_count"] != row["count"]:
+                raise HTTPException(409, "This issue changed. Refresh it before reviewing.")
+            STORE.cmd("HSET", STORE.k("errreviewed"), ids[0], f"{int(time.time())}:{row['count']}")
+            A.audit(request, s["email"], "error_reviewed", {"id": ids[0]})
         elif act == "reopen" and ids:
-            STORE.cmd("HDEL", STORE.k("errfixed"), *ids)
+            STORE.batch([("HDEL", STORE.k("errfixed"), *ids), ("HDEL", STORE.k("errreviewed"), *ids)])
         elif act == "delete" and ids:
-            STORE.batch([("ZREM", STORE.k("errlast"), *ids), ("HDEL", STORE.k("errlog"), *ids), ("HDEL", STORE.k("errcnt"), *ids), ("HDEL", STORE.k("errfixed"), *ids)])
+            STORE.batch([("ZREM", STORE.k("errlast"), *ids), ("HDEL", STORE.k("errlog"), *ids), ("HDEL", STORE.k("errcnt"), *ids), ("HDEL", STORE.k("errfixed"), *ids), ("HDEL", STORE.k("errreviewed"), *ids)])
         elif act == "clear":
-            STORE.cmd("DEL", STORE.k("errlast"), STORE.k("errlog"), STORE.k("errcnt"), STORE.k("errfixed"))
+            STORE.cmd("DEL", STORE.k("errlast"), STORE.k("errlog"), STORE.k("errcnt"), STORE.k("errfixed"), STORE.k("errreviewed"))
             A.audit(request, s["email"], "error_log_cleared")
         else:
             raise HTTPException(400, "Unknown action")

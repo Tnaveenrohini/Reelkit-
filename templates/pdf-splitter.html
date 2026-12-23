@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1425">
+<title>Free PDF Splitter &amp; Page Organizer | WaveRise</title>
+<meta name="description" content="Extract PDF pages, split a page range, remove unwanted pages or reorder a PDF on your phone. Create a new PDF locally without uploading your file.">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta property="og:title" content="Free PDF Splitter &amp; Page Organizer | WaveRise">
+<meta property="og:description" content="Choose, remove and reorder PDF pages, then download a new PDF. Files stay on your device.">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="/pdf-splitter.css?v=1">
+<script defer src="/vendor/pdf-lib.min.js"></script>
+<script defer src="/pdf-splitter.js?v=1"></script>
+</head>
+<body>
+<header class="ps-header"><nav class="ps-wrap ps-nav" aria-label="WaveRise"><a class="ps-brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32"> WaveRise</a><a href="/">All tools</a><a href="/guides">Guides</a></nav></header>
+<main class="ps-wrap">
+  <section class="ps-intro">
+    <p class="ps-kicker">Document tools · Private by design</p>
+    <h1>PDF Splitter &amp; Page Organizer</h1>
+    <p>Keep just the pages you need, change their order, and download a fresh PDF. Your original stays untouched.</p>
+    <span class="ps-pill">On-device processing</span><span class="ps-pill">No signup</span><span class="ps-pill">Up to 40 MB · 200 pages</span>
+  </section>
+  <div class="ps-grid">
+    <section class="ps-card" aria-labelledby="ps-load-title">
+      <h2 id="ps-load-title"><span class="ps-step">1</span> Open a PDF</h2>
+      <label class="ps-file" for="ps-file">Choose PDF<input id="ps-file" type="file" accept="application/pdf,.pdf"></label>
+      <button id="ps-sample" class="ps-second" type="button">Try 5-page sample</button>
+      <p class="ps-muted">The file is read in this browser, not sent to WaveRise. A sample document is generated locally.</p>
+      <div id="ps-meta" class="ps-meta" hidden><span id="ps-name"></span><strong id="ps-size"></strong></div>
+      <p id="ps-status" class="ps-status" role="status" aria-live="polite">Choose a PDF or try the sample.</p>
+      <button id="ps-clear" type="button" class="ps-second" hidden>Clear document</button>
+    </section>
+    <section class="ps-card" aria-labelledby="ps-range-title">
+      <h2 id="ps-range-title"><span class="ps-step">2</span> Choose pages</h2>
+      <label for="ps-range">Page numbers or ranges</label>
+      <input id="ps-range" type="text" placeholder="Example: 2-4, 1" autocomplete="off" spellcheck="false" disabled>
+      <p class="ps-muted">Count from the first PDF page (page 1). Entries are kept in the order you type. For example, <b>3, 1-2</b> puts page 3 before pages 1 and 2.</p>
+      <div class="ps-actions"><button id="ps-apply" type="button" disabled>Apply range</button><button id="ps-all" class="ps-second" type="button" disabled>Reset to all pages</button></div>
+    </section>
+  </div>
+  <section class="ps-card ps-organizer" aria-labelledby="ps-organize-title">
+    <div class="ps-organize-head"><h2 id="ps-organize-title"><span class="ps-step">3</span> Arrange &amp; download</h2><span class="ps-count" id="ps-count">0 pages selected</span></div>
+    <p id="ps-empty" class="ps-muted">Load a PDF to see the page order here.</p>
+    <ol id="ps-pages" class="ps-pages" aria-label="Pages in output order"></ol>
+    <p class="ps-muted">Use the up and down buttons to move a page. Remove a page from the output, or apply a new range above to restore it. The numbers in each card refer to the original document.</p>
+    <button id="ps-export" class="ps-primary" type="button" disabled>Download selected pages as PDF</button>
+    <p class="ps-muted">Creates one new PDF in the displayed order. For separate files, apply a different range and download again. To check page contents, keep the original open in your PDF reader.</p>
+  </section>
+  <section class="ps-card ps-guide" aria-labelledby="ps-guide-title">
+    <h2 id="ps-guide-title">How to split &amp; organize a PDF</h2>
+    <ol><li>Choose a PDF from Downloads or Files. Check its page count against your intended document.</li><li>To extract pages 4 to 7, enter <b>4-7</b> and apply the range. To keep only the front and back pages of a ten-page form, enter <b>1,10</b>.</li><li>Look at the selected-page list. Move pages up or down and remove any unnecessary sheet, then tap Download.</li><li>Open the saved file, check its page count and read the first and last page before submitting or sharing it.</li></ol>
+    <h3>Useful for school, job and office forms</h3>
+    <p>Keep a two-page application separate from supporting documents, extract a receipt from a longer scan, or move a cover sheet to the beginning. If a submission requires different named PDFs, download each range separately and rename the outputs to match the required labels.</p>
+    <h3>Common questions</h3>
+    <details><summary>Can I remove or rearrange pages without losing my original?</summary><p>Yes. The tool copies selected pages into a new PDF. It does not overwrite your source. Reset to all pages to restore your starting order.</p></details>
+    <details><summary>Will an extracted PDF preserve digital signatures, forms, bookmarks or links?</summary><p>Not necessarily. Reconstructing pages may invalidate digital signatures and may not preserve interactive forms, annotations, outlines or links. Keep the original for official signed records and check the downloaded copy.</p></details>
+    <details><summary>What if my PDF is password-protected or too large?</summary><p>Encrypted PDFs are not supported, and the tool caps input at 40 MB and 200 pages to reduce memory pressure on phones. Open an authorized, unencrypted copy or use smaller PDFs; no password bypass is performed.</p></details>
+    <details><summary>Does splitting reduce the PDF file size?</summary><p>Often, choosing fewer pages makes a smaller output, but results depend on the resources shared by those pages. To meet a precise upload limit, check the file size and use <a href="/pdf-to-kb">PDF to KB</a> if needed.</p></details>
+    <h3>Related tools</h3><p><a href="/merge-pdf">Merge PDF</a> · <a href="/pdf-to-jpg">PDF to JPG</a> · <a href="/photos-to-pdf">Photos to PDF</a></p>
+    <noscript><p>Enable JavaScript to organize PDF pages locally.</p></noscript>
+  </section>
+</main>
+<footer class="ps-wrap ps-footer"><a href="/">WaveRise</a> · <a href="/privacy-policy">Privacy policy</a> · <a href="/terms">Terms</a></footer>
+</body>
+</html>

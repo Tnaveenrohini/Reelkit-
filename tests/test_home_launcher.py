@@ -8,7 +8,7 @@ def test_home_launcher_routes_and_assets():
     response = client.get("/")
     assert response.status_code == 200
     assert 'id="wr-launch"' in response.text
-    assert 'src="/home-launcher.js?v=1"' in response.text
+    assert 'src="/home-launcher.js?v=2"' in response.text
     assert 'href="/home-launcher.css?v=1"' in response.text
     for path in ("/home-launcher.css", "/home-launcher.js", "/photo-mb-to-kb",
                  "/motion-studio", "/music-studio", "/passport-photo-maker",

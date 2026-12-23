@@ -259,6 +259,9 @@ GUIDES = [
           "<p>The AI runs inside your browser, so your photo is never uploaded to WaveRise.</p>"),
      ], "related": ["passport-photo-size-print", "diwali-greeting-own-photo"]},
 ]
+from wr_guides_batch import GUIDES as BATCH_GUIDES
+
+GUIDES += BATCH_GUIDES
 BY_SLUG = {g["slug"]: g for g in GUIDES}
 HOME_PICKS = ["animate-a-reel-title-on-android", "resize-photo-20-50-kb-exam-forms", "check-reel-caption-placement"]
 
@@ -276,6 +279,8 @@ def list_guides():
             guides.pop(slug, None)
         elif version.get("live"):
             guides[slug] = MG.guide_public(version["live"])
+            if slug in BY_SLUG and BY_SLUG[slug].get("thumbnail"):
+                guides[slug].update({key: BY_SLUG[slug][key] for key in ("thumbnail", "thumbnail_alt")})
     return list(guides.values())
 
 
@@ -298,6 +303,16 @@ def article_language(g):
     return "te" if sum("\u0c00" <= ch <= "\u0c7f" for ch in lead) >= 8 else "en"
 
 
+def thumbnail_html(g, article=False):
+    if not g.get("thumbnail"):
+        return ""
+    alt = g.get("thumbnail_alt", "") if article else ""
+    style = ("display:block;width:100%;height:auto;border-radius:16px;margin:14px 0" if article
+             else "display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain")
+    return (f'<img src="{esc(g["thumbnail"])}" width="1200" height="675" '
+            f'alt="{esc(alt)}" loading="lazy" decoding="async" style="{style}">')
+
+
 def article_html(g):
     available = {guide["slug"]: guide for guide in list_guides()}
     updated = g.get("_updated", UPDATED)
@@ -316,14 +331,15 @@ def article_html(g):
             f'<h1>{esc(g["title"])}</h1>'
             f'<div class="byline"><span class="bav" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 14c3-6 6-6 9 0s6 6 9 0"/></svg></span>'
             f'<span><b>By {esc(AUTHOR)}</b><small><time datetime="{updated}">Updated {esc(updated_text)}</time> · {g["read"]} min read</small></span></div>'
-            f'<p class="lead">{esc(g["lead"])}</p>'
+            f'<p class="lead">{esc(g["lead"])}</p>{thumbnail_html(g, article=True)}'
             f'<nav class="toc" aria-label="On this page"><b>On this page</b><ol>{toc}</ol></nav>'
             + "".join(body) +
             f'<section class="grels" aria-labelledby="rel-h"><h2 id="rel-h">Related guides</h2>{rel}</section></article>')
 
 
 def card_html(g):
-    return (f'<a class="gcard" data-cat="{esc(g["cat"])}" href="/guides/{esc(g["slug"])}"><span class="gimg">{icon(g["icon"], 34)}</span>'
+    image = thumbnail_html(g) or f'<span class="gimg">{icon(g["icon"], 34)}</span>'
+    return (f'<a class="gcard" data-cat="{esc(g["cat"])}" href="/guides/{esc(g["slug"])}">{image}'
             f'<span class="gtxt"><span class="gcat">{esc(CAT_NAME[g["cat"]])}</span><b>{esc(g["title"])}</b><span class="gmeta">{g["read"]} min read</span></span></a>')
 
 
@@ -356,7 +372,7 @@ def article_ld(g, base):
         {"@type": "Article", "headline": g["title"], "description": g["desc"], "datePublished": g.get("_published", UPDATED), "dateModified": g.get("_updated", UPDATED),
          "author": {"@type": "Organization", "name": AUTHOR, "url": base + "/about"},
          "publisher": {"@type": "Organization", "name": "WaveRise", "logo": {"@type": "ImageObject", "url": base + "/icon-512.png"}},
-         "mainEntityOfPage": url, "inLanguage": article_language(g)},
+         "mainEntityOfPage": url, "inLanguage": article_language(g), **({"image": base + g["thumbnail"]} if g.get("thumbnail") else {})},
         {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Guides", "item": base + "/guides"},
             {"@type": "ListItem", "position": 2, "name": g["title"], "item": url}]}]}

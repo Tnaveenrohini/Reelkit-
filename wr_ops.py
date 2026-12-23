@@ -124,6 +124,13 @@ def run(now=None):
         # Existing daily report remains viewable; no cloud model or raw inbox data.
         STORE.set_json("bot:daily",{"t":now,"text":report+"\n\nPriority: "+priority})
         STORE.set_json(KEY,metrics)
+        # Optional sampled public health checks use their own lease and history.
+        # A network failure must not undo or repeat the completed support/repair routine.
+        try:
+            import wr_live_health
+            wr_live_health.run_if_due()
+        except Exception:
+            pass
         return metrics
     finally:
         # Only release our own lease; never delete a newer job's lock.

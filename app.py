@@ -1563,6 +1563,8 @@ import wr_seo, wr_admin
 import wr_manage as MG
 SEO = wr_seo.SEO
 wr_admin.install(app)
+import wr_live_health
+wr_live_health.install(app, wr_admin)
 import wr_comm  # noqa: E402  Ringtones & Wallpapers (community uploads)
 app.include_router(wr_comm.R)
 wr_comm.Rewards.install(app, wr_comm)

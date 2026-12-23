@@ -16,6 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from starlette.concurrency import run_in_threadpool
 
 import wr_seo
+import wr_growth_dashboard
 import wr_manage as MG
 from wr_limits import check_rate_limits, client_ip, client_key, rate_limit
 from wr_store import STORE, StoreError
@@ -672,11 +673,11 @@ def install(app):
     def admin_asset(asset: str, request: Request):
         if asset in ("login", "connect-google", "logout"):
             return admin_actions(asset, request)
-        if asset not in ("app.js", "app.css", "manage.js", "bot.js", "assist.js"):
+        if asset not in ("app.js", "app.css", "manage.js", "bot.js", "assist.js", "live-health.js", "growth-dashboard.js"):
             return wr_seo.not_found(request)
         if not current_session(request):
             return Response("Sign in first.", status_code=401, headers=ADMIN_HEADERS)
-        body = _page({"app.js": "admin.js", "app.css": "admin.css", "manage.js": "admin-manage.js", "bot.js": "admin-bot.js", "assist.js": "admin-assist.js"}[asset])
+        body = _page({"app.js": "admin.js", "app.css": "admin.css", "manage.js": "admin-manage.js", "bot.js": "admin-bot.js", "assist.js": "admin-assist.js", "live-health.js": "admin-live-health.js", "growth-dashboard.js": "admin-growth-dashboard.js"}[asset])
         return Response(body, media_type="application/javascript" if asset.endswith(".js") else "text/css", headers=ADMIN_HEADERS)
 
     def admin_actions(action, request):
@@ -1013,6 +1014,11 @@ def install(app):
     def a_gsc_summary(request: Request, days: int = 28):
         require(request)
         return gwrap(lambda: gsc_summary(min(max(days, 7), 480)))
+
+    @app.get("/api/admin/gsc/growth", include_in_schema=False)
+    def a_gsc_growth(request: Request, days: int = 28):
+        s = require(request)
+        return gwrap(lambda: wr_growth_dashboard.summary(gsc_site(), gapi, s["role"], days))
 
     @app.get("/api/admin/gsc/sitemaps", include_in_schema=False)
     def a_gsc_sitemaps(request: Request):

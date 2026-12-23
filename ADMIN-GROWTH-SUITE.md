@@ -1,0 +1,7 @@
+# WaveRise admin operations suite
+
+- **Live Health Monitor** (`/admin#live-health`, owner only): six fixed public WaveRise endpoints, most recent HTTP result and time to response headers, retained observations and seven-day sampled availability. This is not continuous uptime monitoring and a page load is not a functional export test. Run manually or as part of the existing Wavi routine. Tool operation counts and error-report totals are sanitized aggregates, not visitor records.
+- **Smart Support Inbox** (`/admin#messages`, owner and existing support role): pending, unread, unsent drafts, Wavi Contact-page responses, manually confirmed external sends, and older follow-ups. Filters and local draft editing do not send messages. Email/WhatsApp is opened for a human to review and send; status changes only after explicit confirmation. The owner can open Wavi routine operations.
+- **SEO Growth Dashboard** (`/admin#growth-dashboard`, owner and existing editor role): final Search Console web-search data for equal adjacent 7, 28 or 90-day periods; measured Google trends and capped query/page opportunities, not rank promises. Links to Mini Wavi for draft-only editorial review. Disconnected/missing Google data is labeled unavailable.
+
+No new credentials, tracking, external message sender, arbitrary AI code publication, or changes to Google/AdSense settings. Existing repair tests, role checks and anti-CSRF protection remain in force.

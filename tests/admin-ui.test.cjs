@@ -16,7 +16,7 @@ async function adminPage(section,role='owner',messageRows=[],useRepairRecipe=fal
   const w=dom.window;w.confirm=()=>true;w.scrollTo=()=>{};
   w.URL.createObjectURL=()=> 'blob:backup';w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){};
-  const permissions=role==='owner'?['*']:role==='editor'?['overview','mini-ai','guides','announcements','meta','schema','gsc','ga','sitemap','indexing','health','e404','redirects']:['overview','messages','downloadstats','alerts'];
+  const permissions=role==='owner'?['*']:role==='editor'?['overview','mini-ai','guides','announcements','meta','schema','growth-dashboard','gsc','ga','sitemap','indexing','health','e404','redirects']:['overview','messages','downloadstats','alerts'];
   w.fetch=async(url,options={})=>{
     const body=options.body?JSON.parse(options.body):undefined;calls.push({url,body,headers:options.headers});
     let data={};
@@ -132,7 +132,7 @@ test('workspace overview exposes useful shortcuts only to the allowed roles',asy
       assert.equal(d.querySelector('#roleBadge').textContent,role);
       assert.equal(d.querySelector('[aria-current="page"]').dataset.s,'overview');
       assert.deepEqual([...d.querySelectorAll('.quick-link')].map(a=>a.hash),
-        role==='owner'?['#health','#guides','#messages','#tools']:role==='editor'?['#health','#guides']:[]);
+        role==='owner'?['#live-health','#growth-dashboard','#health','#guides','#messages','#tools']:role==='editor'?['#growth-dashboard','#health','#guides']:[]);
       assert.deepEqual(errors,[]);
     }finally{dom.window.close();}
   }

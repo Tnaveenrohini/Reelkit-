@@ -6,12 +6,12 @@
  --mwv-chip:rgba(0,0,0,.28);--mwv-bot:rgba(255,255,255,.08);--mwv-me:#FFFFFF;--mwv-me-txt:#0B1230;
  --mwv-grad:linear-gradient(135deg,rgba(140,205,255,.96),rgba(199,210,254,.9));
  --mwv-bottom:calc(18px + env(safe-area-inset-bottom));
- position:fixed;right:max(14px,env(safe-area-inset-right));bottom:var(--mwv-bottom);z-index:44;
+ position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(var(--mwv-bottom),var(--mwv-b,0px));z-index:44;
  font-family:"Plus Jakarta Sans","Noto Sans Telugu","Anek Telugu",system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--mwv-txt)}
 html[data-theme=light] .mwv{--mwv-txt:#0B1230;--mwv-sub:rgba(11,18,48,.62);--mwv-glass:rgba(255,255,255,.86);--mwv-line:rgba(11,18,48,.14);
  --mwv-chip:rgba(11,18,48,.05);--mwv-bot:rgba(11,18,48,.05);--mwv-me:#0B1230;--mwv-me-txt:#FFFFFF}
-/* stay above the phone bottom bar and the house banner */
-html.bnon .mwv{--mwv-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* stay above the phone quick-menu bar (mini-wavi.js measures it; this is the fallback before it runs) */
+html.bnon .mwv{--mwv-bottom:calc(96px + env(safe-area-inset-bottom))}
 /* the full Wavi sheet, the tools sheet or the chat page already give Wavi: no second bubble */
 html.ts-open .mwv,body.sheet-open .mwv,.mwv[data-off]{display:none!important}
 .mwv *{box-sizing:border-box}
@@ -35,7 +35,7 @@ html.ts-open .mwv,body.sheet-open .mwv,.mwv[data-off]{display:none!important}
 
 /* ---- the compact chat panel ---- */
 .mwv-panel{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;width:min(360px,calc(100vw - 28px));
- height:min(520px,calc(100dvh - var(--mwv-bottom) - 96px));min-height:300px;overflow:hidden;border-radius:24px;
+ height:min(520px,calc(100dvh - max(var(--mwv-bottom),var(--mwv-b,0px)) - 96px));min-height:280px;overflow:hidden;border-radius:24px;
  background:var(--mwv-glass);border:1px solid var(--mwv-line);backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55);transform-origin:bottom right;animation:mwv-in .22s ease both}
 @keyframes mwv-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
@@ -83,5 +83,5 @@ html.ts-open .mwv,body.sheet-open .mwv,.mwv[data-off]{display:none!important}
 /* phones: the panel fills the width, the bottom bar stays visible underneath */
 @media (max-width:520px){
  .mwv.open{left:10px;right:10px}
- .mwv-panel{width:100%;height:min(520px,calc(100dvh - var(--mwv-bottom) - 80px))}
+ .mwv-panel{width:100%;height:min(520px,calc(100dvh - max(var(--mwv-bottom),var(--mwv-b,0px)) - 80px))}
 }

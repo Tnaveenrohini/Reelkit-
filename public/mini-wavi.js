@@ -212,15 +212,22 @@
     raf = 0;
     if (onChatPage()) { close(); root.setAttribute('data-off', ''); return; }
     root.removeAttribute('data-off');
-    // ride above the footer once it scrolls into view, so footer links stay tappable
+    // sit above the floating quick-menu bar (#bnav), so Home/Tools/Chat/Me stay tappable
+    const nav = document.getElementById('bnav');
+    let base = 0;
+    if (nav && getComputedStyle(nav).display !== 'none') {
+      const r = nav.getBoundingClientRect();
+      if (r.height && r.top < innerHeight) base = innerHeight - r.top + 12;
+    }
+    // and ride above the footer once it scrolls into view, so footer links stay tappable
     const foot = document.querySelector('footer');
     let lift = 0;
     if (foot) { const top = foot.getBoundingClientRect().top; if (top < innerHeight) lift = innerHeight - top + 12; }
-    if (root.classList.contains('open')) { root.style.bottom = ''; root.classList.remove('away'); return; }
-    root.style.setProperty('--mwv-lift', lift + 'px');
-    root.style.bottom = lift ? 'max(var(--mwv-bottom), var(--mwv-lift))' : '';
+    const isOpen = root.classList.contains('open');
+    root.style.setProperty('--mwv-b', Math.round(isOpen ? base : Math.max(base, lift)) + 'px');
+    if (isOpen) { root.classList.remove('away'); return; }
     // fade the bubble out while an ad (or a tall footer) is under it
-    let away = lift > innerHeight * 0.45;
+    let away = lift - base > innerHeight * 0.45;
     if (!away) {
       const b = root.getBoundingClientRect(), pad = 8;   // the bubble's spot, unscaled
       for (const ad of document.querySelectorAll(AD)) {

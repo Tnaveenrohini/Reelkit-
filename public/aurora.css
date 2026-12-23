@@ -94,7 +94,7 @@
 :where(html:not([data-theme=light])) .gbtn .g{background:conic-gradient(#ea4335 0 25%,#EEF2FF 0 50%,#34a853 0 75%,#C7D2FE 0)}
 :where(html:not([data-theme=light])) .toast{background:rgba(9,11,23,.92)}
 :where(html:not([data-theme=light])) .comm .tin:focus{border-color:rgba(238,242,255,.8);box-shadow:0 0 0 3px rgba(238,242,255,.22)}
-:where(html:not([data-theme=light])) .hsug{background:var(--card,#0C1028);border:1px solid var(--line,#1A2043)}
+:where(html:not([data-theme=light])) #hsug{background:var(--card,#0C1028);border:1px solid var(--line,#1A2043)}
 @media (min-width:901px){
 :where(html:not([data-theme=light])) .bar{border-bottom:1px solid var(--line,#121736)!important;background:rgba(7,10,33,.94)!important}
 :where(html:not([data-theme=light])) .hsearch{background:var(--card,#0C1028);border:1px solid var(--line,#1A2043)}
@@ -194,7 +194,7 @@ html:not([data-theme=light]) .wl-filters button,html:not([data-theme=light]) .hc
 html:not([data-theme=light]) .wl-filters button[aria-pressed=true],html:not([data-theme=light]) .tschips button[aria-pressed=true]{background:#FFFFFF!important;border-color:#FFFFFF!important;color:#0B1230!important}
 
 /* ---- Tools sheet: "All tools", search, category chips, tiles ---- */
-.tsbody>.msg{display:none!important}
+.tsbody:not(.hbody)>.msg{display:none!important}
 .tsh2{margin:6px 2px 12px;font-size:32px;font-weight:800;letter-spacing:-.03em}
 .tssearch{display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border-radius:18px;color:var(--mute);margin:0 0 12px}
 html[data-theme=light] .tssearch{background:#FFFFFF;border:1px solid rgba(0,0,0,.1)}
@@ -251,7 +251,7 @@ html:not([data-theme=light]) .dlc .qc.enh,html:not([data-theme=light]) .dlc .qc.
  html.bnon .bnav{left:14px;right:14px;width:auto;max-width:calc(100vw - 28px);box-sizing:border-box;z-index:60;isolation:isolate;transform:translateZ(0);bottom:calc(14px + env(safe-area-inset-bottom));height:70px;padding:0 6px;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;border-radius:30px;overflow:visible}
  html.bnon:not([data-theme=light]) .bnav{background:#181E44!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 16px 40px rgba(0,0,0,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  html[data-theme=light].bnon .bnav{border:1px solid rgba(0,0,0,.08)}
- html.bnon body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+ html.bnon body{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
  html.bnon #promo{bottom:calc(96px + env(safe-area-inset-bottom))}
  .bnav [data-k=ringtones]{display:none!important}
  .bnav>a,.bnav>button{width:auto;min-width:0;justify-self:stretch;gap:3px;padding:2px 0;font-size:11px;font-weight:700}

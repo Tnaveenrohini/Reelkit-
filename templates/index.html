@@ -103,11 +103,11 @@ footer{border-top:1px solid var(--line);padding:26px 0;color:var(--mute);font-si
 
 .wavi-cloud{display:block;text-align:left;padding:4px 10px;line-height:1.45}.wavi-cloud[hidden]{display:none}.wavi-cloud input{margin-right:4px;vertical-align:middle}</style>
 <script>try{if(sessionStorage.getItem("wr_intro")&&!/[?&]intro/.test(location.search))document.documentElement.classList.add("wr-seen")}catch(e){}</script>
-<link rel="stylesheet" href="/glass.css?v=66">
+<link rel="stylesheet" href="/glass.css?v=67">
 <link rel="stylesheet" href="/creator.css?v=2">
 <link rel="stylesheet" href="/home-launcher.css?v=1">
 <link rel="stylesheet" href="/community-rewards.css?v=3">
-<link rel="stylesheet" href="/aurora.css?v=4">
+<link rel="stylesheet" href="/aurora.css?v=5">
 <script>(()=>{let n=0;const seen=new Set();const send=(msg,src,stack)=>{msg=String(msg||'').slice(0,300);if(!msg||n>=5||seen.has(msg))return;seen.add(msg);n++;
 try{const b=new Blob([JSON.stringify({msg,src:String(src||'').slice(0,200),stack:String(stack||'').slice(0,700),page:location.href})],{type:'application/json'});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/err',b)))fetch('/api/err',{method:'POST',body:b,keepalive:true}).catch(()=>{})}catch(e){}};
 addEventListener('error',e=>{if(e.target&&e.target!==window&&e.target.tagName){return}send(e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0),e.error&&e.error.stack)});
@@ -763,7 +763,7 @@ const HELP_KB=[{"id":"notwork","k":["not working","doesnt work","does not work",
   const list=rt.length?rt:['video','reduce','passport','crop','signature'];$('#cprth').textContent=L(rt.length?'cp_rt':'cp_pop');
   $('#cprt').replaceChildren(...list.slice(0,5).map(k=>h('a',{href:keyHref(k)},h('span',{},toolName(k)),svgI('<path d="M9 5l7 7-7 7"/>'))));
   const qs=hist.filter(x=>x.me).map(x=>x.t).reverse().filter((t,i,a)=>a.indexOf(t)===i).slice(0,4);
-  $('#cprc').replaceChildren(...(qs.length?qs.map(t=>h('button',{type:'button',onclick:()=>send(t)},t.length>48?t.slice(0,45)+'…':t)):[h('p',{class:'cpempty'},L('cp_none'))]))}
+  $('#cprc').replaceChildren(...(qs.length?qs.map(t=>h('button',{type:'button',title:t,onclick:()=>send(t)},h('span',{},t))):[h('p',{class:'cpempty'},L('cp_none'))]))}
  function paint(){log.replaceChildren();for(const x of hist){if(x.card)paintCard(x.card);else if(x.me)me(x.t,false);else bot(x.t,x.go||[],false)}empty();side()}
  $('#cpf').onsubmit=e=>{e.preventDefault();const q=inp.value;inp.value='';send(q)};
  $('#cppaste').onclick=async()=>{try{inp.value=await navigator.clipboard.readText();inp.focus()}catch{inp.focus()}};

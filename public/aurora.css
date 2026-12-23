@@ -252,7 +252,6 @@ html:not([data-theme=light]) .dlc .qc.enh,html:not([data-theme=light]) .dlc .qc.
  html.bnon:not([data-theme=light]) .bnav{background:#181E44!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 16px 40px rgba(0,0,0,.5)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  html[data-theme=light].bnon .bnav{border:1px solid rgba(0,0,0,.08)}
  html.bnon body{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
- html.bnon #promo{bottom:calc(96px + env(safe-area-inset-bottom))}
  .bnav [data-k=ringtones]{display:none!important}
  .bnav>a,.bnav>button{width:auto;min-width:0;justify-self:stretch;gap:3px;padding:2px 0;font-size:11px;font-weight:700}
  html:not([data-theme=light]) .bnav>a,html:not([data-theme=light]) .bnav>button{color:rgba(255,255,255,.72)}
@@ -274,3 +273,26 @@ html:not([data-theme=light]) form#f{background:#141A3F!important}
 html:not([data-theme=light]) .hubl.creator-hub a,html:not([data-theme=light]) .hubl a{color:#FFFFFF!important}
 #home2 .h2r,#home2 .h2mini{display:none!important}
 @media (max-width:900px){#chat.hero{min-height:0!important}}
+
+/* ---- fixes from the page-by-page check (phone and desktop) ---- */
+/* the house banner sits in the page flow; a leftover offset pushed it up over the cards above it */
+#promo{top:auto!important;bottom:auto!important}
+/* "See all 22 tools" is a white button here, so it needs button padding */
+html:not([data-theme=light]):not([data-ac]) .hall{padding:10px 16px!important;border-radius:999px!important;min-height:40px!important}
+/* home: the paste box is as wide as the card above it */
+.h2f{max-width:none!important}
+/* home: Quick start has no card in dark mode, so it lines up with the other sections */
+html:not([data-theme=light]) .wr-launch{padding-left:0!important;padding-right:0!important}
+/* desktop: the current page's menu link stayed dark text on a dark pill (Chat, Ringtones, Guides) */
+@media (min-width:901px){
+ html body #nav.has-ind>.nv.on,html body #nav.has-ind>.nv.on:hover,html body #nav.has-ind>.nv.on .i{color:var(--gold)!important}
+}
+/* menus and search were see-through, so the page and the ad notice showed through them */
+html:not([data-theme=light]) #nav .menu,html:not([data-theme=light]) #hsug,html:not([data-theme=light]) .hsearch.open{background:#0C1028!important}
+@media (min-width:901px){html:not([data-theme=light]) .hsearch{background:#0C1028!important}}
+html[data-theme=light] #nav .menu,html[data-theme=light] #hsug,html[data-theme=light] .hsearch.open{background:#FFFFFF!important}
+/* Telugu, Hindi and Tamil letters break apart with wide letter spacing */
+html:is([lang=te],[lang=hi],[lang=ta]) :is(.wr-launch .wl-kicker,.hubg,.tsg,.gcat,.kicker){letter-spacing:0!important}
+/* guide byline: date and reading time on one line */
+.byline small{font-size:inherit;color:inherit}
+

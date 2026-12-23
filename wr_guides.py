@@ -315,7 +315,7 @@ def article_html(g):
             f'<nav class="crumb" aria-label="Breadcrumb"><a href="/guides">Guides</a> › <a href="/guides?topic={esc(g["cat"])}">{esc(CAT_NAME[g["cat"]])}</a></nav>'
             f'<h1>{esc(g["title"])}</h1>'
             f'<div class="byline"><span class="bav" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 14c3-6 6-6 9 0s6 6 9 0"/></svg></span>'
-            f'<span><b>By {esc(AUTHOR)}</b><time datetime="{updated}">Updated {esc(updated_text)}</time> · {g["read"]} min read</span></div>'
+            f'<span><b>By {esc(AUTHOR)}</b><small><time datetime="{updated}">Updated {esc(updated_text)}</time> · {g["read"]} min read</small></span></div>'
             f'<p class="lead">{esc(g["lead"])}</p>'
             f'<nav class="toc" aria-label="On this page"><b>On this page</b><ol>{toc}</ol></nav>'
             + "".join(body) +

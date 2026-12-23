@@ -1352,7 +1352,6 @@ html[data-theme=light] .h2row{background:rgba(0,0,0,.025)}
  .bnav .on{color:var(--gold)}
  html.bnon body{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
  html.bnon #tsbtn{display:none!important}
- html.bnon #promo{bottom:calc(80px + env(safe-area-inset-bottom))}
 }
 @media (min-width:901px){.bnav{display:none!important}}
 .hsearch input,.hsearch input:focus{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;height:100%!important;border-radius:0!important;outline:0!important}

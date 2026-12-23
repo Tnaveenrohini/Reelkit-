@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b30">
+<title>YouTube Thumbnail & Reel Cover Maker | WaveRise</title>
+<meta name="description" content="Create a YouTube thumbnail or vertical Reel cover using your own photo, text and colors. Export PNG in your browser without sending your photo to a server.">
+<link rel="canonical" href="https://www.waverise.in/thumbnail-maker">
+<meta property="og:title" content="YouTube Thumbnail &amp; Reel Cover Maker | WaveRise">
+<meta property="og:description" content="Design a thumbnail or cover with private, on-device editing.">
+<meta property="og:url" content="https://www.waverise.in/thumbnail-maker">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon-32.png">
+<link rel="stylesheet" href="/thumbnail-maker.css?v=1">
+<script defer src="/thumbnail-maker.js?v=1"></script>
+</head>
+<body>
+<header class="tm-top"><nav class="tm-wrap" aria-label="WaveRise"><a class="tm-brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32"> WaveRise</a><a href="/guides">Guides</a><a href="/">All tools</a></nav></header>
+<main class="tm-wrap">
+<section class="tm-intro"><p class="tm-kicker">CREATOR TOOLS / DESIGN STUDIO</p><h1>YouTube Thumbnail &amp; Reel Cover Maker</h1><p>Turn a picture and a few words into a cover that reads clearly on a small screen.</p><span class="tm-badge">On-device editing · PNG export</span></section>
+<div class="tm-desk">
+<section id="tm-preview" class="tm-preview tm-card" aria-labelledby="tm-preview-heading">
+<div class="tm-bar"><h2 id="tm-preview-heading">Live canvas</h2><output id="tm-size">1280 × 720</output></div>
+<div class="tm-stage"><canvas id="tm-canvas" width="1280" height="720" aria-label="Designed thumbnail preview">Canvas preview is unavailable in this browser.</canvas></div>
+<div class="tm-buttons"><button id="tm-export" class="tm-primary" type="button">Download PNG</button><button id="tm-sample" type="button">Load sample</button><button id="tm-reset" type="button">Reset design</button></div>
+<p class="tm-note" id="tm-message" role="status" aria-live="polite">Ready to customize.</p>
+<p class="tm-note">Preview guides are not exported. Your original photo stays untouched and is not uploaded by this tool.</p>
+</section>
+<section class="tm-card tm-panel" aria-labelledby="tm-controls-heading">
+<h2 id="tm-controls-heading">Customize your design</h2>
+<fieldset><legend>01 · Canvas</legend>
+<label>Format<select id="tm-ratio"><option value="wide">YouTube thumbnail · 1280 × 720</option><option value="portrait">Reel cover · 1080 × 1920</option><option value="square">Square cover · 1080 × 1080</option></select></label>
+<label class="tm-check"><input id="tm-guides" type="checkbox" checked> Show spacing guide (preview only)</label>
+</fieldset>
+<fieldset><legend>02 · Background</legend>
+<label>Choose your own photo<input id="tm-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp"></label>
+<div class="tm-buttons"><button id="tm-remove" type="button">Remove photo</button></div>
+<div class="tm-grid">
+<label>Background color<input id="tm-bg" type="color" value="#192950"></label>
+<label>Accent color<input id="tm-accent" type="color" value="#6d49c9"></label>
+<label>Photo framing<select id="tm-fit"><option value="cover">Fill / crop</option><option value="contain">Fit entire image</option></select></label>
+<label>Zoom<input id="tm-zoom" type="range" min="100" max="250" value="100"><output id="tm-zoom-value">100%</output></label>
+<label>Photo horizontal position<input id="tm-image-x" type="range" min="0" max="100" value="50"></label>
+<label>Photo vertical position<input id="tm-image-y" type="range" min="0" max="100" value="50"></label>
+<label class="tm-wide">Darken background<input id="tm-dim" type="range" min="0" max="80" value="22"><output id="tm-dim-value">22%</output></label>
+</div></fieldset>
+<fieldset><legend>03 · Text</legend>
+<label>Headline<textarea id="tm-text" rows="2" maxlength="140">CREATE
+SOMETHING</textarea></label>
+<div class="tm-grid"><label>Small label<input id="tm-label" type="text" maxlength="42" value="YOUR NEXT IDEA"></label>
+<label>Font<select id="tm-font"><option value="bold">Bold sans</option><option value="regular">Clean sans</option><option value="serif">Editorial serif</option></select></label>
+<label>Text color<input id="tm-color" type="color" value="#ffffff"></label>
+<label>Text style<select id="tm-style"><option value="shadow">Shadow</option><option value="outline">Outline</option><option value="solid">Solid backing</option><option value="plain">Plain</option></select></label>
+<label>Alignment<select id="tm-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+<label>Text size<input id="tm-font-size" type="range" min="5" max="19" value="12"><output id="tm-font-size-value">12%</output></label>
+<label>Text horizontal position<input id="tm-text-x" type="range" min="0" max="100" value="12"></label>
+<label>Text vertical position<input id="tm-text-y" type="range" min="0" max="100" value="56"></label>
+</div></fieldset>
+<p><a href="#tm-preview">Back to canvas preview and download ↑</a></p><noscript><p>Enable JavaScript to edit and export your design.</p></noscript>
+</section>
+</div>
+<section class="tm-card tm-guide"><h2>Four steps to make a useful thumbnail</h2><ol><li>Choose the format for your destination, then select a photo that you own or have permission to publish.</li><li>Use Fill to crop the photo, or Fit to keep everything visible. Adjust the two position sliders to keep the subject in view.</li><li>Write a short, accurate headline and use contrast so it remains legible even when the cover is shown as a tiny image. Switch to a solid backing if the photo is busy.</li><li>Keep important details inside the spacing guide. Download PNG and check your platform's final cover crop before publishing.</li></ol><h3>What size will the PNG be?</h3><p>The wide preset exports 1280 × 720 pixels, portrait exports 1080 × 1920, and square exports 1080 × 1080. These are our design presets, not a guarantee that a particular platform will display the entire image. In profile grids, portrait covers may be cropped to a different ratio.</p><h3>Can I add Telugu or Tamil?</h3><p>Yes. Type or paste your own text in the headline and label. The preview uses fonts available on this device, so appearance can differ from other devices. The exported PNG includes the appearance from your current device. Keep phrases short to avoid tiny text.</p><h3>Can I start without a photo?</h3><p>Yes. Load the original sample or remove the photo to work with an abstract graphic background. Choose your own colors. This tool doesn't generate AI photos or download copyrighted artwork from outside sites.</p><h3>Other useful tools</h3><p><a href="/reel-safe-zone">Check Reel caption placement</a> · <a href="/motion-studio">Animate titles in Motion Studio</a> · <a href="/photo-mb-to-kb">Resize a photo by file size</a></p></section>
+</main><footer class="tm-wrap tm-footer"><a href="/">WaveRise tools</a> · <a href="/privacy-policy">Privacy</a> · <a href="/contact">Contact</a></footer>
+</body>
+</html>

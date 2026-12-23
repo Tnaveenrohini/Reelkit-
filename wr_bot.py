@@ -423,6 +423,8 @@ def install(app):
     wr_repair.install(app, A)
     import wr_ops
     wr_ops.install(app, A)
+    import wr_assist
+    wr_assist.install(app, A)
     app.add_middleware(ErrorNotes)
     app.include_router(R)
 

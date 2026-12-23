@@ -149,7 +149,7 @@ SECTIONS['mini-ai']=async()=>{
   const result=h('div',{class:'card','aria-live':'polite'},h('h2',{},'Ready'),h('p',{class:'muted'},'Choose a quick action or ask a question.'));
   const input=h('textarea',{rows:2,maxlength:500,'aria-label':'Ask Admin AI',placeholder:'Example: Which work should I fix first?'});
   const sendBtn=h('button',{type:'button',class:'btn'},'Ask AI');
-  const sectionLabels={overview:'Overview',health:'SEO Health',guides:'Guide editor',meta:'Meta Tags Manager',errors:'Error log',messages:'Messages',downloadstats:'Download statistics'};
+  const sectionLabels={overview:'Overview',health:'SEO Health',guides:'Guide editor',meta:'Meta Tags Manager',errors:'Smart Issue Center',messages:'Smart Support Inbox',downloadstats:'Download statistics','mini-ai':'Wavi operations','live-health':'Live Health Monitor','growth-dashboard':'SEO Growth Dashboard'};
   const actionButtons=[];
   let waiting=false;
   function show(r){
@@ -206,6 +206,17 @@ SECTIONS['mini-ai']=async()=>{
     const opsCard=card(h('h2',{},'Wavi Operations AI'),h('p',{class:'muted'},'Automatic routine review after the daily site check: current reports, priority queue, local Contact reply drafts and one eligible Developer proposal per day. General questions can receive Wavi answers on the Contact page. Email and WhatsApp replies still need sending; no arbitrary code is published.'),
       runOps,opsStatus);
     out.append(opsCard);
+    const continuity=h('div',{'aria-live':'polite'},h('p',{class:'muted'},'Reading maintenance heartbeat…'));
+    const capability=card(h('h2',{},'Wavi continuity'),h('p',{class:'muted'},'WaveRise-owned maintenance continues independently of ChatGPT while its hosting and GitHub services are active.'),
+      continuity,h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},
+        h('a',{class:'btn ghost sm',href:'#live-health'},'Live Health Monitor'),
+        h('a',{class:'btn ghost sm',href:'#messages'},'Smart Support Inbox'),
+        h('a',{class:'btn ghost sm',href:'#growth-dashboard'},'SEO Growth Dashboard'),
+        h('a',{class:'btn ghost sm',href:'https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/waverise-checks.yml',target:'_blank',rel:'noopener'},'Public health workflow'),
+        h('a',{class:'btn ghost sm',href:'https://github.com/Tnaveenrohini/Reelkit-/actions/workflows/wavi-safe-repair.yml',target:'_blank',rel:'noopener'},'Safe repair runs')));
+    out.append(capability);
+    continuity.replaceChildren(st.continuity?mdBox(st.continuity):h('p',{class:'muted'},'Continuity report not available on this version.'))
+
     try{const r=await api(opsEndpoint);paintOps(r.last)}catch(e){opsStatus.replaceChildren(errBox(e))}
   }
   if(st.role==='owner'){

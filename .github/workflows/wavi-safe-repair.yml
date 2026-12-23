@@ -2,7 +2,7 @@ name: Wavi Safe Repair
 on:
   workflow_dispatch:
   schedule:
-    - cron: '43 0-16 * * *' # hourly, 06:13–22:13 IST
+    - cron: '43 * * * *' # hourly around the clock (public standard runner)
   push:
     branches: [main]
     paths:

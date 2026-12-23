@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 
 from wr_mini import _features, _unit
 
-VERSION = "wavi-admin-mini-3"
+VERSION = "wavi-admin-mini-4"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 TRAIN = {
@@ -28,10 +28,13 @@ TRAIN = {
     "guides": ["guide draft status", "how many guides are published", "editor content inventory", "which articles are unpublished", "guide drafts enni", "articles publish status cheppu", "గైడ్ ముసాయిదాలు ఎన్ని", "ప్రచురించిన వ్యాసాలు"],
     "metadata": ["draft seo title and description", "suggest metadata for selected tool", "write a meta description", "improve search title", "seo title description rayi", "meta tags draft cheyyi", "ఎస్ ఈ ఓ టైటిల్ రాయి", "మెటా వివరణ తయారు చేయి"],
     "outline": ["draft a how to guide", "write a tool tutorial outline", "create content draft", "make an article outline", "guide article draft cheyyi", "tool ela vadali guide rayi", "గైడ్ ముసాయిదా రాయి", "టూల్ వ్యాసం తయారు చేయి"],
+    "continuity": ["independent wavi maintenance heartbeat", "last scheduled cron run", "did hosted automation finish", "daily job execution status", "wavi after chatgpt plan expires", "site self maintenance status", "cron run eppudu", "wavi autonomous duty ela undi", "నా తర్వాత పని కొనసాగుతుందా", "రోజువారీ క్రాన్ స్థితి"],
+    "livehealth": ["live endpoint status and api latency", "website uptime sample", "health monitor endpoint speed", "which public pages are reachable", "public api response milliseconds", "site live health check", "api speed entha", "live website health cheppu", "వెబ్‌సైట్ సజీవ స్థితి", "ఏపీఐ స్పందన వేగం"],
+    "growth": ["organic growth dashboard", "search impressions and clicks", "compare google search periods", "search console average position trend", "organic click through rate", "google search opportunities", "google clicks growth entha", "search ranking report chupiy", "సెర్చ్ క్లిక్స్ పెరుగుదల", "గూగుల్ ర్యాంకింగ్ గణాంకాలు"],
     "other": ["tell me a joke", "give me the API password", "delete every guide", "publish live now", "change admin role", "send contact emails", "disable search visibility", "show visitor private details", "hack this account", "google top rank guarantee", "weather today", "password ivvu", "anni delete cheyyi", "వెబ్సైట్ ప్రచురించు", "రహస్య సమాచారం చూపించు"],
 }
-OWNER_ONLY = frozenset({"errors", "inbox", "downloads"})
-EDITOR_TASKS = frozenset({"report", "priority", "seo", "guides", "metadata", "outline"})
+OWNER_ONLY = frozenset({"errors", "inbox", "downloads", "continuity", "livehealth"})
+EDITOR_TASKS = frozenset({"report", "priority", "seo", "guides", "metadata", "outline", "growth"})
 TASKS = EDITOR_TASKS | OWNER_ONLY
 
 # Each record is an editorial draft, not an existing live title or promise.
@@ -70,6 +73,7 @@ QUICK = {
     "report": "Daily report", "priority": "Fix first", "seo": "SEO health",
     "guides": "Guide status", "metadata": "Draft SEO text", "outline": "Draft a guide",
     "errors": "Error analysis", "inbox": "Visitor inbox count", "downloads": "Download results",
+    "continuity": "Continuity status", "livehealth": "Live health sample", "growth": "Search growth data",
 }
 
 
@@ -159,7 +163,8 @@ def _owner_counts(selected):
         try:
             messages = STORE.hall("contact")
             result["inbox"] = sum(not m.get("read") for m in messages.values())
-            result["waiting"] = sum(not m.get("replied") for m in messages.values())
+            result["waiting"] = sum(not m.get("replied") and (not m.get("wavi_page_reply") or bool(m.get("draft"))) for m in messages.values())
+            result["unconfirmed"] = sum(not m.get("replied") for m in messages.values())
         except StoreError:
             pass
     if selected in ("report","downloads"):
@@ -205,13 +210,32 @@ def respond(role, q="", task="", tool=""):
         return {"answer":"I’m not sure which task you need. Choose one of the available actions; I won't guess or change the site."}
     if selected in ("metadata","outline"):
         return _draft(selected,tool)
+    if selected == "continuity":
+        import wr_continuity
+        from wr_admin import cfg
+        return {"answer": wr_continuity.summary(bool(cfg()["cron"])), "next_section":"mini-ai"}
+    if selected == "livehealth":
+        import wr_live_health
+        data = wr_live_health.status()
+        latest = [row["latest"] for row in data["checks"] if row.get("latest")]
+        if not data["storage"] or not latest:
+            answer = "No recorded live health observation is available. Open Live Health Monitor for a new sample."
+        else:
+            answer = f"Last sampled public endpoints: {sum(row['ok'] for row in latest)}/{len(latest)} available."
+            if data["stale"]:
+                answer += " This observation is stale."
+            answer += " This is sampled availability, not guaranteed continuous uptime."
+        return {"answer":answer, "next_section":"live-health"}
+    if selected == "growth":
+        return {"answer":"Open SEO Growth Dashboard for actual final Search Console clicks, impressions, position and equivalent-period trends. Review evidence-based candidates and prepare drafts; I cannot guarantee ranking or publish new content.", "next_section":"growth-dashboard"}
+
     health, seo_errors = _health() if selected in ("report","priority","seo") else ("", None)
     guides, pending = _guides() if selected in ("report","priority","guides") else ("", None)
     # Editor requests must never even load owner data.
     counts = _owner_counts(selected) if role == "owner" and selected in ("report","priority","errors","inbox","downloads") else {}
     error_text = (f"Open real-issue groups in the last 24 hours: {counts['errors']} (latest {counts['error_sample']} groups checked; max 200). Open Error log for details."
                   if "errors" in counts else "Real-issue counts unavailable.")
-    inbox_text = (f"Visitor inbox: {counts['inbox']} unread; {counts['waiting']} not marked replied. Review them in Messages."
+    inbox_text = (f"Visitor inbox: {counts['inbox']} unread; {counts['unconfirmed']} not marked replied externally; {counts['waiting']} pending after accounting for page answers and drafts. Review Smart Support Inbox."
                   if "inbox" in counts else "Visitor inbox count unavailable.")
     download_text = (f"Today + yesterday (UTC): {counts['requests']} download requests, {counts['failures']} failures."
                      if "requests" in counts else "Download statistics unavailable.")
@@ -264,7 +288,9 @@ def install(app, admin):
         if not allowed:
             raise HTTPException(403,"Admin or Editor access required.")
         import wr_manage as mg
+        import wr_continuity
         return admin.admin_json({"version":VERSION,"role":role,"samples":SAMPLES,
+            **({"continuity":wr_continuity.summary(bool(admin.cfg()["cron"]))} if role=="owner" else {}),
             "actions":[{"id":k,"label":v} for k,v in QUICK.items() if k in allowed],
             "tools":[{"id":k,"label":mg.TOOLS[k]["name"]} for k in DRAFTS if k in mg.TOOLS]})
 

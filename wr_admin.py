@@ -1086,7 +1086,19 @@ def install(app):
         sec = cfg()["cron"]
         if not sec or not hmac.compare_digest(request.headers.get("authorization", ""), f"Bearer {sec}"):
             raise HTTPException(401, "Unauthorized")
-        rep = run_health(wr_seo.site_base(request))
+        import wr_continuity as continuity
+        heartbeat = continuity.begin()
+        continuity.save(heartbeat)
+        try:
+            rep = run_health(wr_seo.site_base(request))
+            heartbeat["stages"]["seo"] = "passed"
+        except Exception:
+            heartbeat["stages"]["seo"] = "failed"
+            heartbeat["stages"]["operations"] = "skipped"
+            heartbeat["stages"]["growth"] = "skipped"
+            heartbeat["finished_at"] = int(time.time())
+            continuity.save(heartbeat)
+            raise
         try:
             import wr_bot
             for it in rep.get("site", []):
@@ -1096,11 +1108,19 @@ def install(app):
                 wr_bot.note("check", "daily site check", "Broken page or link", json.dumps(b, ensure_ascii=False)[:400] if not isinstance(b, str) else b, None)
             import wr_ops
             wr_ops.run()
+            heartbeat["stages"]["operations"] = "passed"
         except Exception as e:
+            heartbeat["stages"]["operations"] = "failed"
             print(f"[waverise] daily assistant report skipped: {type(e).__name__}")
         try:
             import wr_assist
-            wr_assist.daily()
+            trend = wr_assist.daily()
+            sources = trend.get("sources", []) if isinstance(trend, dict) else []
+            checks = [row.get("ok") is True for row in sources if isinstance(row, dict)]
+            heartbeat["stages"]["growth"] = ("skipped" if trend is None else "passed" if checks and all(checks) else "partial" if any(checks) else "failed")
         except Exception as e:
+            heartbeat["stages"]["growth"] = "failed"
             print(f"[waverise] Mini Wavi trends refresh skipped: {type(e).__name__}")
+        heartbeat["finished_at"] = int(time.time())
+        continuity.save(heartbeat)
         return JSONResponse({"ok": True, "summary": rep["summary"]}, headers={"Cache-Control": "no-store"})

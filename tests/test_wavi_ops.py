@@ -112,3 +112,17 @@ def test_existing_cron_runs_mini_ops_without_cloud_ai(monkeypatch):
     assert c.get("/api/cron/seo-check").status_code==401
     r=c.get("/api/cron/seo-check",headers={"Authorization":"Bearer test-cron-secret"})
     assert r.status_code==200 and called==["run"]
+
+
+def test_health_sampling_linked_to_wavi_without_blocking_operations(monkeypatch):
+    import wr_live_health
+    seen = []
+    def sample():
+        assert STORE.get_json(ops.KEY)["support"]["drafts_prepared"] == 0
+        seen.append("sample")
+        raise RuntimeError("simulated network failure")
+    monkeypatch.setattr(wr_live_health, "run_if_due", sample)
+    result = ops.run()
+    assert seen == ["sample"]
+    assert result == STORE.get_json(ops.KEY)
+    assert result["developer"]["state"] == "no-eligible-repair"

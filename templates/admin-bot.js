@@ -292,37 +292,98 @@ SECTIONS.errors=async()=>{
   return out};
 
 SECTIONS.messages=async()=>{
-  const out=sec('Messages','Messages people sent from the Contact page. The assistant can draft a reply; you check it, then send it from your email or WhatsApp.');
+  const out=sec('Messages','Smart Support Inbox · review visitor feedback, Wavi answers and unsent drafts.');
   try{
-    const [d,st]=await Promise.all([api('/api/admin/messages'),api('/api/admin/bot').catch(()=>({ai:false}))]);
-    const badge=$('#msgCount');if(badge){badge.textContent=d.unread||'';badge.hidden=!d.unread}
+    // Retain the existing owner/support access policy; editors never receive inbox rows.
+    const [d,st,ops]=await Promise.all([api('/api/admin/messages'),
+      S.role==='owner'?api('/api/admin/bot').catch(()=>({ai:false})):Promise.resolve({ai:false}),
+      S.role==='owner'?api('/api/admin/bot/operations').catch(()=>null):Promise.resolve(null)]);
+    const rows=Array.isArray(d.rows)?d.rows:[];
+    const hasDraft=m=>!m.replied&&!!String(m.draft||'').trim();
+    const pending=m=>!m.replied&&(!m.wavi_page_reply||hasDraft(m));
+    const followUp=m=>pending(m)&&Number(m.t)>0&&Date.now()/1000-Number(m.t)>=86400;
+    const filters=[['all','All messages',()=>true],['pending','Pending',pending],['unread','Unread',m=>!m.read],
+      ['draft','Review unsent drafts',hasDraft],['page','Wavi page answers',m=>!!m.wavi_page_reply],
+      ['replied','Confirmed sent',m=>!!m.replied],['followup','Follow-up (24h+)',followUp]];
+    const scores=h('div',{class:'grid g4','aria-label':'Inbox status counts'});
+    const statusFilter=h('select',{'aria-label':'Inbox status'},...filters.map(([id,label])=>h('option',{value:id},label)));
+    const topicFilter=h('select',{'aria-label':'Inbox topic'},h('option',{value:'all'},'All topics'),...Array.from(new Set(rows.map(m=>String(m.topic||'Other')))).sort().map(t=>h('option',{value:t},t)));
+    const search=h('input',{type:'text','aria-label':'Search inbox',placeholder:'Search name, message or topic…',autocomplete:'off'});
+    const result=h('p',{class:'muted small',role:'status','aria-live':'polite'});
+    const empty=h('div',{class:'empty card',hidden:true});
+    const list=h('div',{}), cards=[];
+    const refreshCounts=()=>{
+      const badge=$('#msgCount'),unread=rows.filter(m=>!m.read).length;
+      if(badge){badge.textContent=unread||'';badge.hidden=!unread}
+      const stats=[['All messages',rows.length,'Total stored messages'],['Pending',rows.filter(pending).length,'No confirmed human reply or page answer'],['Unread',unread,'Not yet marked read'],['Drafts to review',rows.filter(hasDraft).length,'Saved, not sent'],['Wavi page answers',rows.filter(m=>!!m.wavi_page_reply).length,'Answer shown on Contact page'],['Confirmed sent',rows.filter(m=>!!m.replied).length,'Human confirmed external send'],['Follow-up',rows.filter(followUp).length,'Pending for 24 hours or longer']];
+      scores.replaceChildren(...stats.map(([k,v,n])=>stat(k,fmt(v),n)));
+    };
+    const applyFilter=()=>{
+      const predicate=filters.find(f=>f[0]===statusFilter.value)?.[2]||filters[0][2],q=search.value.trim().toLowerCase();
+      let shown=0;
+      cards.forEach(({m,node})=>{const show=predicate(m)&&(topicFilter.value==='all'||String(m.topic||'Other')===topicFilter.value)&&
+        (!q||[m.name,m.topic,m.message,m.lang].some(v=>String(v||'').toLowerCase().includes(q)));node.hidden=!show;if(show)shown++});
+      result.textContent=`Showing ${shown} of ${rows.length} message(s)`;
+      empty.hidden=shown!==0;empty.textContent=rows.length?'No messages match this filter.':'No messages yet.';
+    };
+    statusFilter.onchange=applyFilter;topicFilter.onchange=applyFilter;search.oninput=applyFilter;
     const act=async(m,action,btn)=>{if(action==='delete'&&!confirm('Delete this message? This can’t be undone.'))return;
+      if(hasLocalEdits()&&!confirm('Discard unsaved draft edits before refreshing the inbox?'))return;
       busy(btn,true);try{await api('/api/admin/messages/'+encodeURIComponent(m.id),{action});toast(action==='delete'?'Message deleted.':'Saved.');render()}catch(e){busy(btn,false);toast(e.message,true)}};
     const lvl=t=>/Bug/.test(t)?'bad':/DMCA/.test(t)?'warn':/Feature/.test(t)?'ok':'';
     const sendLinks=(m,txt)=>{const r=m.reply||'';if(!r)return [h('span',{class:'muted small'},'No reply address. Copy the text if you need it.')];
       if(/@/.test(r))return [h('a',{class:'btn sm',href:'mailto:'+r+'?subject='+encodeURIComponent('Re: your message to WaveRise')+'&body='+encodeURIComponent(txt())},'Open email draft')];
       let n=r.replace(/[^\d]/g,'');if(n.length===10)n='91'+n;
       return [h('a',{class:'btn sm',href:'https://wa.me/'+n+'?text='+encodeURIComponent(txt()),target:'_blank',rel:'noopener'},'Open WhatsApp draft')]};
-    out.append(h('p',{class:'muted small'},`${d.rows.length} message(s) · ${d.unread} unread · ${d.rows.filter(m=>m.replied).length} replied`));
-    if(!st.ai)out.append(h('p',{class:'note'},'Reply drafts need the free Gemini key. ',h('a',{href:'#bot'},'See how to switch it on')));
-    if(!d.rows.length)out.append(h('div',{class:'empty card'},'No messages yet.'));
-    d.rows.forEach(m=>{const area=h('div',{});
-      const editor=text=>{const ta=h('textarea',{rows:6,style:'width:100%;margin-top:6px;font-family:inherit;font-size:14.5px','aria-label':'Reply'},text);
-        const save=()=>api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value}).catch(()=>{});ta.onchange=save;
+    // A contact may contain legacy/unusual data. Do not let it set mail headers or add recipients.
+    const safeAddress=m=>{const r=String(m.reply||'').trim();
+      if(/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(r))return {...m,reply:encodeURIComponent(r).replace(/%40/g,'@')};
+      if(/^\+?[\d\s()-]{7,20}$/.test(r)&&r.replace(/\D/g,'').length>=7&&r.replace(/\D/g,'').length<=15)return {...m,reply:r};
+      return {...m,reply:''};};
+    const last=ops?.last;
+    out.append(h('h2',{},'Smart Support Inbox'),scores,
+      card(h('h2',{},'Mini Wavi support'),h('p',{class:'muted small'},'Wavi’s automatic page answers are not email or WhatsApp sends. Routine drafts still need your review.'),
+        S.role==='owner'?h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:wrap'},
+          h('span',{class:'muted small'},last?.checked_at?`Last routine check: ${when(last.checked_at)} · ${fmt(last.support?.drafts_prepared??0)} draft(s) prepared during that check`:'No routine check recorded here.'),
+          h('a',{href:'#mini-ai',class:'btn ghost sm'},'Open Wavi routine operations')):
+          h('p',{class:'muted small'},'Existing Wavi answers and drafts appear below. Only the owner can run routine operations.')),
+      card(h('h2',{},'Find messages'),h('div',{class:'grid g4'},h('label',{},'Status',statusFilter),h('label',{},'Topic',topicFilter),h('label',{},'Search',search)),
+        h('div',{class:'row',style:'gap:8px;flex-wrap:wrap;align-items:center'},result,mb('Refresh inbox',async()=>{if(hasLocalEdits()&&!confirm('Discard unsaved draft edits and refresh the inbox?'))return;render()},'ghost sm'))),list,empty);
+    let editors=[];
+    const hasLocalEdits=()=>editors.some(check=>check());
+    for(const m of rows){const area=h('div',{}),statusTag=h('span',{});
+      const refreshTag=()=>statusTag.replaceChildren(m.replied?tag('Confirmed sent','ok'):hasDraft(m)?tag('Draft awaiting review','warn'):m.wavi_page_reply?tag('Wavi answered on page','ok'):tag('Pending','warn'),followUp(m)?h('span',{},' ',tag('24h+ follow-up','bad')):null);
+      refreshTag();
+      let activeEditor,forgetEditor;
+      const editor=text=>{const ta=h('textarea',{rows:6,maxlength:3000,style:'width:100%;margin-top:6px;font-family:inherit;font-size:14.5px','aria-label':'Reply',value:String(text||'')});
+        activeEditor=ta;if(m.replied){ta.readOnly=true;area.replaceChildren(h('p',{class:'small'},h('b',{},'Recorded reply'),' · Confirmed sent '+when(m.replied)),ta);return}if(forgetEditor)editors=editors.filter(check=>check!==forgetEditor);
+        forgetEditor=()=>ta.value!==String(m.draft||'');editors.push(forgetEditor);
+        const saved=h('p',{class:'muted small',role:'status','aria-live':'polite'},m.draft?'Saved draft. Review before opening an external composer.':'Unsaved draft. Keep it here or save for later review.');
+        const saveBtn=mb('Save draft',async()=>{const v=ta.value.trim();if(!v){toast('Write a draft before saving.',true);return}await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value});m.draft=ta.value;saved.textContent='Saved for review. Not sent.';refreshCounts();refreshTag();applyFilter();toast('Draft saved. Not sent.')},'ghost sm');
         const links=h('div',{class:'row',style:'gap:6px;flex-wrap:wrap;margin-top:6px'});
-        const relink=()=>links.replaceChildren(...sendLinks(m,()=>ta.value),h('button',{type:'button',class:'btn ghost sm',onclick:async()=>{try{await navigator.clipboard.writeText(ta.value);toast('Copied.')}catch{toast('Select the text and copy it.',true)}}},'Copy'),
+        const relink=()=>{links.replaceChildren(...(ta.value.trim()?sendLinks(safeAddress(m),()=>ta.value):[]),h('button',{type:'button',class:'btn ghost sm',onclick:async()=>{try{await navigator.clipboard.writeText(ta.value);toast('Copied.')}catch{toast('Select the text and copy it.',true)}}},'Copy'),
           ...(!m.replied?[mb('Confirm sent',async()=>{if(!confirm('Confirm that you already sent this reply outside WaveRise.'))return;await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/reply',{draft:ta.value,sent:true});m.replied=true;toast('Marked sent.');render()},'ghost sm')]:[]));
-        ta.oninput=relink;relink();area.replaceChildren(h('p',{class:'small',style:'margin:12px 0 0'},h('b',{},'Reply draft'),' ',h('span',{class:'muted'},'(open the draft, send it yourself, then confirm sent)')),ta,links)};
+          const confirmButton=[...links.querySelectorAll('button')].find(b=>b.textContent==='Confirm sent');if(confirmButton)confirmButton.disabled=!ta.value.trim();};
+        ta.oninput=()=>{if(!m.replied)saved.textContent=forgetEditor()?'Unsaved edits · save the draft for review, or confirm only after sending.':'Draft already saved for review.';relink()};relink();
+        area.replaceChildren(h('p',{class:'small',style:'margin:12px 0 0'},h('b',{},m.replied?'Recorded reply':'Reply draft'),' ',h('span',{class:'muted'},'(open the draft, send it yourself, then confirm sent)')),ta,saved,saveBtn,links)};
       if(m.draft)editor(m.draft);
-      out.append(card(
+      const openDraft=mb('Write reply',async()=>{if(activeEditor){activeEditor.focus();return}editor('');activeEditor.focus()},'ghost sm');
+      const draftButton=st.ai&&st.engine==='own'&&!m.replied?mb(m.draft?'Replace draft with Wavi':'Ask Wavi for draft',async()=>{
+        if((activeEditor?.value||m.draft)&&!confirm('Replace the current draft with a new Wavi draft?'))return;
+        const r=await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/draft',{});m.draft=r.draft;editor(r.draft);refreshCounts();refreshTag();applyFilter()},'sm'):null;
+      const node=card(
         h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},
-          h('div',{},m.read?null:tag('New','ok'),' ',m.replied?tag('Replied','ok'):null,' ',tag(m.topic,lvl(m.topic)),' ',h('span',{class:'muted small'},when(m.t)+(m.lang?' · '+m.lang.toUpperCase():''))),
-          h('div',{class:'row'},
-            st.ai?mb(m.draft?'New draft':'Draft a reply',async()=>{const r=await api('/api/admin/messages/'+encodeURIComponent(m.id)+'/draft',{});m.draft=r.draft;editor(r.draft)},'sm'):null,
+          h('div',{},m.read?null:tag('Unread','ok'),' ',statusTag,' ',tag(m.topic||'Other',lvl(m.topic||'')),' ',h('span',{class:'muted small'},when(m.t)+(m.lang?' · '+String(m.lang).toUpperCase():''))),
+          h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},!m.replied?openDraft:null,draftButton,
             h('button',{class:'btn ghost sm',onclick:e=>act(m,m.read?'unread':'read',e.target)},m.read?'Mark unread':'Mark read'),
             h('button',{class:'btn danger sm',onclick:e=>act(m,'delete',e.target)},'Delete'))),
         h('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0'},m.message),
-        h('p',{class:'muted small',style:'margin:0'},h('b',{},m.name||'No name'),' · ',m.reply||'No reply address'),m.wavi_page_reply?h('div',{class:'note'},h('b',{},'Wavi automated page response (not an email or WhatsApp send)'),h('p',{style:'white-space:pre-wrap'},m.wavi_page_reply)):null,m.wavi_draft_source?h('p',{class:'muted small'},'Wavi prepared a reply draft; not sent.'):null,area))});
+        h('p',{class:'muted small',style:'margin:0;overflow-wrap:anywhere'},h('b',{},m.name||'No name'),' · ',m.reply||'No reply address'),
+        m.wavi_page_reply?h('div',{class:'note'},h('b',{},'Wavi automated page response (not an email or WhatsApp send)'),h('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere'},m.wavi_page_reply)):null,
+        m.wavi_draft_source&&!m.replied?h('p',{class:'muted small'},'Wavi prepared a reply draft; not sent.'):null,area);
+      cards.push({m,node});list.append(node);
+    }
+    refreshCounts();applyFilter();
   }catch(e){out.append(errBox(e))}
   return out};
 

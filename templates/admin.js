@@ -114,13 +114,17 @@ const SECTIONS = {
     const flow = card(h('h2', {}, 'Google indexing checklist'), h('p', { class: 'muted small' }, 'Google decides when to index pages. These steps help it find and trust WaveRise; there is no instant indexing.'),
       h('ol', { class: 'steps' }, steps.map(([t, ok, d]) => h('li', {}, h('div', {}, h('b', {}, t), ' ', ok === true ? tag('Done', 'ok') : ok === false ? tag('To do', 'warn') : tag('Check'), h('div', { class: 'muted small' }, d))))));
     const actions = [
+      ['live-health', 'Live Health Monitor', 'Check real availability and response time'],
+      ['growth-dashboard', 'SEO Growth Dashboard', 'Review search growth opportunities'],
       ['health', 'SEO Health', 'Review crawl and indexing checks'],
       ['guides', 'Guide editor', 'Manage your how-to content'],
-      ['messages', 'Messages', 'Open visitor feedback'],
+      ['messages', 'Smart Support Inbox', 'Open visitor messages and replies'],
       ['tools', 'Tool manager', 'Review tool availability'],
     ].filter(([key]) => canOpen(key));
     const marks = {
       health: 'M3 12h4l3-7 4 14 3-7h4',
+      'live-health': 'M3 12h4l3-7 4 14 3-7h4',
+      'growth-dashboard': 'M3 20V4M3 20h18M6 15l5-5 4 3 6-8',
       guides: 'M5 4h9l5 5v11H5z M14 4v5h5 M8 13h8 M8 16h6',
       messages: 'M4 5h16v12H9l-5 4z M8 9h8 M8 12h6',
       tools: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
@@ -490,7 +494,7 @@ function filterNav() {
   syncBottomNav();
 }
 /* phone bottom bar: hide pages this role can't open, light up the current group */
-const SEO_KEYS = ['gsc', 'ga', 'sitemap', 'robots', 'meta', 'schema', 'indexing', 'health'];
+const SEO_KEYS = ['growth-dashboard', 'gsc', 'ga', 'sitemap', 'robots', 'meta', 'schema', 'indexing', 'health'];
 function syncBottomNav() {
   const bar = $('#anav'); if (!bar) return;
   const tab = CUR === 'overview' ? 'overview' : SEO_KEYS.includes(CUR) ? 'seo' : CUR === 'tools' ? 'tools' : CUR === 'ads' ? 'ads' : 'all';

@@ -17,7 +17,11 @@ function page() {
 }
 test('homepage filters, empty state and Telugu search', () => {
   const {dom,window,d,input,shown} = page();
-  assert.equal(shown().length,6);
+  assert.equal(shown().length,8);
+  input("thumbnail");
+  assert.deepEqual(shown(),["thumbnail-maker"]);
+  input("extract reorder");
+  assert.deepEqual(shown(),["pdf-splitter"]);
   input('keyframes');
   assert.deepEqual(shown(),['motion']);
   input('no matching term');
@@ -30,6 +34,8 @@ test('homepage filters, empty state and Telugu search', () => {
   d.querySelector('button[data-kind=all]').click();
   input('పాస్‌పోర్ట్');
   assert.deepEqual(shown(),['passport']);
+  input('PDF పేజీలు');
+  assert.deepEqual(shown(),['pdf-splitter']);
   dom.window.close();
 });
 test('recent tools store only known IDs and can be cleared', () => {

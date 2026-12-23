@@ -490,6 +490,45 @@ def render_guide(slug, request: Request):
     return MG.inject(ads_body(page, request)), noindex
 
 
+LOCAL_CREATOR_TOOLS = {
+    "/thumbnail-maker": ("thumbnail-maker.html", "YouTube Thumbnail & Reel Cover Maker | WaveRise",
+                         "Create original thumbnails and vertical reel covers from your photos and text, then export PNG on your device."),
+    "/pdf-splitter": ("pdf-splitter.html", "Split PDF & Organize Pages Online | WaveRise",
+                      "Select, extract and reorder PDF pages on your device. Download a new PDF without uploading your document."),
+}
+
+
+def render_local_creator_tool(request, path):
+    filename, title, desc = LOCAL_CREATOR_TOOLS[path]
+    url = site_base(request) + path
+    page = (ROOT / "templates" / filename).read_text(encoding="utf-8")
+    values = {"TITLE": title, "DESCRIPTION": desc, "CANONICAL": url}
+    page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: esc(values[m[1]]) if m[1] in values else m[0], page)
+    tags = []
+    if 'property="og:image"' not in page:
+        tags.append(f'<meta property="og:image" content="{esc(site_base(request) + "/og-image.jpg?v=12")}">')
+    if 'name="twitter:card"' not in page:
+        tags.append('<meta name="twitter:card" content="summary_large_image">')
+    if 'type="application/ld+json"' not in page:
+        structured = json.dumps({"@context": "https://schema.org", "@type": "WebApplication",
+                                 "name": title.split(" | ")[0], "description": desc, "url": url,
+                                 "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web browser",
+                                 "isAccessibleForFree": True}).replace("<", "\\u003c")
+        tags.append(f'<script type="application/ld+json">{structured}</script>')
+    page = page.replace("</head>", "\n".join(tags) + "\n</head>", 1)
+    headers = {
+        **CACHE,
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                   "img-src 'self' blob: data:; worker-src 'self' blob:; "
+                                   "connect-src 'self'; media-src blob:; font-src 'self'; "
+                                   "base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+    }
+    if not settings().get("visibility", True):
+        headers["X-Robots-Tag"] = "noindex, nofollow"
+    return HTMLResponse(page, headers=headers)
+
+
 REEL_PATH = "/reel-safe-zone"
 REEL_TEXT = {
     "en": ("Reel Safe Zone Preview for Instagram | WaveRise",
@@ -603,6 +642,7 @@ def sitemap_urls(base):
             out += [(base + path_of(k, l), lm, "0.9" if k == "home" else "0.7", alts) for l in LC.langs_for(k)]
     if settings().get("visibility", True):
         out.append((base + "/motion-studio", BUILT, "0.8", []))
+        out.extend((base + path, BUILT, "0.8", []) for path in LOCAL_CREATOR_TOOLS)
         reel = reel_alternates(base)
         out.extend((url, BUILT, "0.8", reel) for lang, url in reel if lang != "x-default")
         out.append((base + "/guides", WG.UPDATED, "0.7", []))
@@ -738,6 +778,16 @@ def install(app, taken_paths):
                 return render_reel_preview(request, locale)
             return handler
         app.add_api_route(path, reel_route(lang), methods=["GET", "HEAD"], include_in_schema=False)
+        app.add_api_route(path + "/", (lambda url: (lambda: RedirectResponse(url, status_code=301)))(path),
+                          methods=["GET", "HEAD"], include_in_schema=False)
+
+    def local_creator_route(path):
+        def handler(request: Request):
+            return render_local_creator_tool(request, path)
+        return handler
+
+    for path in LOCAL_CREATOR_TOOLS:
+        app.add_api_route(path, local_creator_route(path), methods=["GET", "HEAD"], include_in_schema=False)
         app.add_api_route(path + "/", (lambda url: (lambda: RedirectResponse(url, status_code=301)))(path),
                           methods=["GET", "HEAD"], include_in_schema=False)
 

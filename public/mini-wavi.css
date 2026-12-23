@@ -1,0 +1,87 @@
+/* ============ Mini Wavi · floating chat bubble (Aurora Glass) ============
+   Self-contained: every selector starts with .mwv so site styles are untouched.
+   Ads: nothing here styles .adanchor, .adlab, AdSense <ins> or native ad slots, and the
+   bubble sits below ad overlays (z-index 44 < AdSense anchors). */
+.mwv{--mwv-ink:#0B1230;--mwv-txt:#FFFFFF;--mwv-sub:rgba(255,255,255,.66);--mwv-glass:rgba(12,14,26,.78);--mwv-line:rgba(255,255,255,.18);
+ --mwv-chip:rgba(0,0,0,.28);--mwv-bot:rgba(255,255,255,.08);--mwv-me:#FFFFFF;--mwv-me-txt:#0B1230;
+ --mwv-grad:linear-gradient(135deg,rgba(140,205,255,.96),rgba(199,210,254,.9));
+ --mwv-bottom:calc(18px + env(safe-area-inset-bottom));
+ position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(var(--mwv-bottom),var(--mwv-b,0px));z-index:44;
+ font-family:"Plus Jakarta Sans","Noto Sans Telugu","Anek Telugu",system-ui,sans-serif;font-size:15px;line-height:1.45;color:var(--mwv-txt)}
+html[data-theme=light] .mwv{--mwv-txt:#0B1230;--mwv-sub:rgba(11,18,48,.62);--mwv-glass:rgba(255,255,255,.86);--mwv-line:rgba(11,18,48,.14);
+ --mwv-chip:rgba(11,18,48,.05);--mwv-bot:rgba(11,18,48,.05);--mwv-me:#0B1230;--mwv-me-txt:#FFFFFF}
+/* stay above the phone quick-menu bar (mini-wavi.js measures it; this is the fallback before it runs) */
+html.bnon .mwv{--mwv-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* the full Wavi sheet, the tools sheet or the chat page already give Wavi: no second bubble */
+html.ts-open .mwv,body.sheet-open .mwv,.mwv[data-off]{display:none!important}
+.mwv *{box-sizing:border-box}
+.mwv [hidden]{display:none!important}
+
+/* ---- the bubble ---- */
+.mwv-fab{position:relative;display:grid;place-items:center;width:58px;height:58px;padding:0;border:0;border-radius:50%;cursor:pointer;
+ background:var(--mwv-grad);color:var(--mwv-ink);-webkit-tap-highlight-color:transparent;
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -6px 12px rgba(6,20,114,.22),0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.18);
+ transition:transform .18s ease,opacity .2s ease}
+.mwv-fab:active{transform:scale(.94)}
+.mwv-fab:focus-visible,.mwv-x:focus-visible,.mwv-send:focus-visible,.mwv-chip:focus-visible{outline:3px solid rgba(199,210,254,.8);outline-offset:3px}
+.mwv-fab svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mwv-live{position:absolute;top:5px;right:5px;width:12px;height:12px;border-radius:50%;background:#34D399;border:2px solid #0A0E28}
+.mwv-tip{position:absolute;right:66px;bottom:12px;white-space:nowrap;padding:7px 12px;border-radius:14px;font-size:13px;font-weight:700;
+ background:var(--mwv-glass);border:1px solid var(--mwv-line);color:var(--mwv-txt);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+ box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none;animation:mwv-in .3s ease both}
+.mwv.away .mwv-fab{opacity:0;transform:scale(.6);pointer-events:none}
+.mwv.away .mwv-tip{display:none}
+.mwv.open .mwv-fab,.mwv.open .mwv-tip{display:none}
+
+/* ---- the compact chat panel ---- */
+.mwv-panel{position:absolute;right:0;bottom:0;display:flex;flex-direction:column;width:min(360px,calc(100vw - 28px));
+ height:min(520px,calc(100dvh - max(var(--mwv-bottom),var(--mwv-b,0px)) - 96px));min-height:280px;overflow:hidden;border-radius:24px;
+ background:var(--mwv-glass);border:1px solid var(--mwv-line);backdrop-filter:blur(24px) saturate(1.2);-webkit-backdrop-filter:blur(24px) saturate(1.2);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.55);transform-origin:bottom right;animation:mwv-in .22s ease both}
+@keyframes mwv-in{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mwv-panel,.mwv-tip{animation:none}.mwv-fab{transition:none}}
+.mwv-head{display:flex;align-items:center;gap:10px;padding:12px 10px 12px 14px;border-bottom:1px solid var(--mwv-line)}
+.mwv-av{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;flex:none;background:#FFFFFF;color:#0B1230}
+.mwv-av svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.mwv-av .mwv-live{top:-1px;right:-1px;width:11px;height:11px}
+.mwv-tt{flex:1;min-width:0}
+.mwv-tt b{display:block;font-family:Sora,"Plus Jakarta Sans",sans-serif;font-size:15px;font-weight:800;color:var(--mwv-txt)}
+.mwv-tt small{display:block;font-size:12px;color:var(--mwv-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mwv-x{display:grid;place-items:center;width:38px;height:38px;flex:none;padding:0;border-radius:50%;cursor:pointer;
+ background:var(--mwv-chip);border:1px solid var(--mwv-line);color:var(--mwv-txt)}
+.mwv-x svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.mwv-log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.mwv-m{max-width:86%;padding:9px 13px;border-radius:18px;font-size:14.5px;overflow-wrap:anywhere;word-break:break-word}
+.mwv-m p{margin:0 0 6px}.mwv-m p:last-child{margin:0}
+.mwv-m ul,.mwv-m ol{margin:0 0 6px;padding-left:18px}.mwv-m li{margin:2px 0}
+.mwv-m a{color:inherit;text-decoration:underline;text-underline-offset:2px;font-weight:700;overflow-wrap:anywhere}
+.mwv-bot{align-self:flex-start;background:var(--mwv-bot);border:1px solid var(--mwv-line);color:var(--mwv-txt);border-radius:18px 18px 18px 6px}
+.mwv-me{align-self:flex-end;background:var(--mwv-me);color:var(--mwv-me-txt);font-weight:600;border-radius:18px 18px 6px 18px}
+.mwv-dots{display:inline-flex;gap:4px;padding:4px 2px}
+.mwv-dots i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.4;animation:mwv-dot 1s infinite}
+.mwv-dots i:nth-child(2){animation-delay:.15s}.mwv-dots i:nth-child(3){animation-delay:.3s}
+@keyframes mwv-dot{50%{opacity:1;transform:translateY(-2px)}}
+.mwv-chips{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.mwv-chip{display:inline-flex;align-items:center;min-height:34px;max-width:100%;padding:6px 12px;border-radius:18px;cursor:pointer;
+ font:inherit;font-size:13px;font-weight:700;text-decoration:none;color:var(--mwv-txt);background:var(--mwv-chip);border:1px solid var(--mwv-line);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.mwv-form{display:flex;gap:8px;margin:0;padding:10px;border-top:1px solid var(--mwv-line);
+ background:transparent;box-shadow:none;border-radius:0}
+.mwv-in{flex:1;min-width:0;height:44px;padding:0 14px;border-radius:22px;font:inherit;font-size:16px;color:var(--mwv-txt);
+ background:var(--mwv-chip);border:1px solid var(--mwv-line);outline:none;box-shadow:none}
+.mwv-in::placeholder{color:var(--mwv-sub)}
+.mwv-in:focus{border-color:rgba(199,210,254,.6)}
+.mwv-send{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;cursor:pointer;
+ background:var(--mwv-grad);color:var(--mwv-ink);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),0 6px 18px rgba(199,210,254,.25)}
+.mwv-send svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mwv-send:disabled{opacity:.55}
+.mwv-note{margin:0;padding:0 14px 10px;font-size:11.5px;color:var(--mwv-sub)}
+.mwv-note a{color:inherit}
+
+/* phones: the panel fills the width, the bottom bar stays visible underneath */
+@media (max-width:520px){
+ .mwv.open{left:10px;right:10px}
+ .mwv-panel{width:100%;height:min(520px,calc(100dvh - max(var(--mwv-bottom),var(--mwv-b,0px)) - 80px))}
+}

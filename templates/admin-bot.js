@@ -250,29 +250,45 @@ SECTIONS['mini-ai']=async()=>{
 
 SECTIONS.errors=async()=>{
   const d=await api('/api/admin/errors');
-  const out=sec('Error log','Every problem the site noticed, newest first. The same problem is counted, not repeated. “Visitor problems” are usually not bugs (private posts, wrong links, Instagram limits).');
-  if(!d.store){out.append(h('p',{class:'note bad'},'Connect the Upstash database to keep the error log.'));return out}
-  const filt=cache.errFilt||'open';
-  const rows=d.rows.filter(r=>filt==='all'||(filt==='open'?!r.fixed:filt==='bugs'?(!r.fixed&&/server|browser|check/.test(r.source)):!!r.fixed));
+  const out=sec('Smart Issue Center','Mini Wavi classifies groups, not individual visitors. Review external limitations without marking them repaired; a new occurrence reopens a reviewed issue.');
+  if(!d.store){out.append(h('p',{class:'note bad'},'Connect the database to keep the issue log.'));return out}
+  const bucket=r=>r.triage?.bucket||'unknown',status=r=>r.fixed?'fixed':r.reviewed?'reviewed':'open';
+  const buckets=[['website','Website / API'],['visitor','Visitor input'],['external','External source'],['browser','Browser integration'],['unknown','Needs diagnosis']];
+  const filt=['open','reviewed','fixed','all'].includes(cache.errFilt)?cache.errFilt:'open',kind=cache.errKind||'all';
+  const rows=d.rows.filter(r=>(filt==='all'||status(r)===filt)&&(kind==='all'||bucket(r)===kind));
   const today=d.days[d.days.length-1]||{},sum=o=>Object.entries(o).filter(([k])=>k!=='day').reduce((n,[,v])=>n+v,0);
-  out.append(h('div',{class:'grid g4'},stat('Problems today',fmt(sum(today))),stat('Bugs today',fmt((today.server||0)+(today.browser||0)+(today.check||0))),
-    stat('Open problems',fmt(d.rows.filter(r=>!r.fixed).length)),stat('Last 14 days',fmt(d.days.reduce((n,x)=>n+sum(x),0)))));
-  const sel=ms('Show',[['open','Open problems'],['bugs','Bugs only'],['fixed','Marked fixed'],['all','Everything']],filt);sel.onchange=()=>{cache.errFilt=sel.value;render()};
-  const act=(action,ids)=>api('/api/admin/errors',{action,ids}).then(()=>render());
-  out.append(h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},sel,mb('Refresh',()=>render(),'ghost'),
-    rows.length&&filt!=='fixed'?mb('Mark all shown as fixed',()=>act('fixed',rows.map(r=>r.id)),'ghost'):null,
-    mb('Clear the whole log',async()=>{if(confirm('Delete every noted problem? This can’t be undone.'))await act('clear',[])},'danger')));
-  if(!rows.length)out.append(h('div',{class:'empty card'},filt==='open'?'Nothing broken right now. 🎉':'Nothing here.'));
-  rows.forEach(r=>{const exp=h('div',{});
+  out.append(h('div',{class:'grid g4'},stat('Open groups',fmt(d.rows.filter(r=>status(r)==='open').length)),stat('Reviewed',fmt(d.rows.filter(r=>status(r)==='reviewed').length)),
+    stat('Marked fixed',fmt(d.rows.filter(r=>status(r)==='fixed').length)),stat('Reports today',fmt(sum(today)))));
+  out.append(h('p',{class:'muted small'},'Last 14 days: '+fmt(d.days.reduce((n,x)=>n+sum(x),0))+' reports · category is Wavi’s diagnosis, not proof of a code defect.'));
+  const sel=ms('Status',[['open','Open problems'],['reviewed','Reviewed, not fixed'],['fixed','Marked fixed'],['all','Everything']],filt);sel.onchange=()=>{cache.errFilt=sel.value;render()};
+  const type=ms('Category',[['all','All categories'],...buckets],kind);type.onchange=()=>{cache.errKind=type.value;render()};
+  const act=(action,ids,extra={})=>api('/api/admin/errors',{action,ids,...extra}).then(()=>render());
+  out.append(h('div',{class:'row',style:'flex-wrap:wrap;gap:8px'},sel,type,mb('Refresh',()=>render(),'ghost')));
+  const history=h('div',{class:'stack'}), load=mb('Load Wavi repair history',async()=>{
+    const x=await api('/api/admin/bot/repair/history');
+    const result=[h('p',{class:'muted small'},'Workflow results are not proof of a live deployment. Rollbacks require a reviewed revert; no automatic rollback is performed.')];
+    if(!x.available)result.push(h('p',{class:'note'},'Live GitHub history unavailable. Previously verified repairs are still shown.'));
+    else if(!x.runs.length)result.push(h('p',{class:'muted small'},'No recent workflow runs found.'));
+    for(const r of x.runs||[])result.push(card(h('div',{class:'row',style:'flex-wrap:wrap'},h('b',{},r.date),tag(r.tests),tag(r.publication)),h('p',{class:'muted small'},r.deployment),h('a',{href:r.url,target:'_blank',rel:'noopener noreferrer',class:'btn ghost sm'},'View workflow run')));
+    result.push(h('h3',{},'Previously verified deployments'));
+    for(const r of x.verified||[])result.push(card(h('b',{},r.title),h('p',{},r.day+' · '+r.tests),h('p',{class:'muted small'},r.deployment),
+      h('div',{class:'row',style:'flex-wrap:wrap'},h('a',{href:r.run_url,target:'_blank',rel:'noopener noreferrer',class:'btn ghost sm'},'Test run'),h('a',{href:r.commit_url,target:'_blank',rel:'noopener noreferrer',class:'btn ghost sm'},'Commit / review revert'))));
+    history.replaceChildren(...result)
+  },'ghost');
+  if(S.role==='owner')out.append(card(h('h2',{},'Wavi Repair History'),h('p',{class:'muted'},'Actual test-gated workflow runs and verified releases.'),load,history));
+  if(!rows.length)out.append(h('div',{class:'empty card'},filt==='open'?'No open issue groups. This does not mean every past report was repaired.':'No issues in this filter.'));
+  rows.forEach(r=>{const exp=h('div',{}),label=buckets.find(([k])=>k===bucket(r))?.[1]||'Needs diagnosis';
+    const actions=[mb('Explain',async()=>{const x=await api('/api/admin/errors/explain',{id:r.id});exp.replaceChildren(h('div',{class:'note'},mdBox(x.answer)))},'ghost sm')];
+    if(S.role==='owner'&&status(r)==='open')actions.push(mb('Mark reviewed',()=>act('reviewed',[r.id],{expected_count:r.count}),'ghost sm'));
+    if(status(r)==='fixed'||status(r)==='reviewed')actions.push(mb('Reopen',()=>act('reopen',[r.id]),'ghost sm'));
+    if(status(r)!=='fixed')actions.push(mb('Mark fixed',async()=>{if(confirm('Only mark fixed after verifying the repair. Continue?'))await act('fixed',[r.id])},'sm'));
     out.append(card(h('div',{class:'row',style:'justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center'},
-        h('div',{},tag(srcName[r.source]||r.source,srcLvl[r.source]),' ',r.fixed?tag('Fixed','ok'):null,' ',h('b',{},'×'+fmt(r.count)),' ',h('span',{class:'muted small'},'last '+ago(r.last)+' · first '+when(r.first))),
-        h('div',{class:'row',style:'gap:6px'},
-          mb('Explain',async()=>{const x=await api('/api/admin/errors/explain',{id:r.id});exp.replaceChildren(h('div',{class:'note'},mdBox(x.answer)))},'ghost sm'),
-          r.fixed?mb('Reopen',()=>act('reopen',[r.id]),'ghost sm'):mb('Mark fixed',()=>act('fixed',[r.id]),'sm'),
-          mb('Delete',()=>act('delete',[r.id]),'danger sm'))),
+        h('div',{},tag(label,bucket(r)==='website'?'bad':'warn'),' ',tag(status(r)==='fixed'?'Fixed':status(r)==='reviewed'?'Reviewed':'Open',status(r)==='open'?'warn':'ok'),' ',h('b',{},'×'+fmt(r.count)),' ',h('span',{class:'muted small'},'last '+ago(r.last)+' · first '+when(r.first))),h('div',{class:'row',style:'gap:6px;flex-wrap:wrap'},...actions)),
       h('p',{style:'margin:10px 0 4px;overflow-wrap:anywhere'},h('b',{},r.msg)),
       h('p',{class:'muted small mono',style:'margin:0;overflow-wrap:anywhere'},r.where+(r.status?' · HTTP '+r.status:'')),
+      r.triage?h('p',{class:'muted small'},r.triage.category+': '+r.triage.instruction):null,
       r.detail?h('details',{},h('summary',{class:'small'},'Details'),h('pre',{class:'mono small',style:'white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0'},r.detail)):null,exp))});
+  out.append(h('details',{},h('summary',{class:'muted small'},'Maintenance (destructive)'),h('p',{class:'muted small'},'Clear is permanent. Prefer Reviewed or Fixed to retain history.'),mb('Clear the whole log',async()=>{if(confirm('Delete every noted problem? This can’t be undone.'))await act('clear',[])},'danger')));
   return out};
 
 SECTIONS.messages=async()=>{
@@ -312,7 +328,7 @@ SECTIONS.messages=async()=>{
 
 /* badge for new problems in the menu */
 setTimeout(()=>{const b=$('#errCount');if(!b||!S||!(S.sections.includes('*')||S.sections.includes('errors')))return;
-  api('/api/admin/errors').then(d=>{const n=d.rows.filter(r=>!r.fixed&&Date.now()/1000-r.last<86400&&/server|browser|check/.test(r.source)).length;b.textContent=n||'';b.hidden=!n}).catch(()=>{})},1500);
+  api('/api/admin/errors').then(d=>{const n=d.rows.filter(r=>!r.fixed&&!r.reviewed&&Date.now()/1000-r.last<86400&&/server|browser|check/.test(r.source)).length;b.textContent=n||'';b.hidden=!n}).catch(()=>{})},1500);
 if(['bot','mini-ai','errors','messages'].includes(location.hash.slice(1))&&S)render();else if(['bot','mini-ai','errors'].includes(location.hash.slice(1)))setTimeout(()=>{if(S)render()},800);
 
 }

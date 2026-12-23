@@ -29,6 +29,8 @@ async function adminPage(section,role='owner',messageRows=[],useRepairRecipe=fal
     else if(url==='/api/admin/manage/guides')data=body?{ok:true}:{rows:{},categories:[['photos','Photos']],tools};
     else if(url==='/api/admin/manage/history')data={rows:[]};
     else if(url==='/api/admin/manage/backups')data={version:1,created:1,payload:{},signature:'test-signature'};
+    else if(url==='/api/admin/errors')data=body?{ok:true}:{store:true,days:[{day:'2026-12-23',visitor:2}],rows:[{id:'abc',source:'visitor',count:2,msg:'Instagram did not share this post',where:'/api/info',first:1,last:1,fixed:0,reviewed:0,triage:{bucket:'external',category:'External source limitation',instruction:'Do not bypass source restrictions.'}}]};
+    else if(url==='/api/admin/bot/repair/history')data={available:true,runs:[{id:123,date:'2026-12-23',tests:'Passed',publication:'No patch published',deployment:'Check deployment separately',url:'https://github.com/Tnaveenrohini/Reelkit-/actions/runs/123'}],verified:[]};
     else if(url==='/api/admin/messages')data={rows:messageRows,unread:messageRows.filter(m=>!m.read).length};
     else if(url==='/api/admin/bot')data={ai:false};
     else if(url.startsWith('/api/admin/messages/')&&url.endsWith('/reply')){const row=messageRows.find(m=>m.id===url.split('/')[4]);if(row&&body){if('draft' in body)row.draft=body.draft;if(body.sent){row.replied=1;row.read=true;}}data={ok:true};}
@@ -41,7 +43,7 @@ async function adminPage(section,role='owner',messageRows=[],useRepairRecipe=fal
   };
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin.js'});
   vm.runInContext(fs.readFileSync(path.join(root,'templates/admin-manage.js'),'utf8'),dom.getInternalVMContext(),{filename:'admin-manage.js'});
-  if(section==='mini-ai'||section==='messages'){
+  if(section==='mini-ai'||section==='messages'||section==='errors'){
     const src=useRepairRecipe?execFileSync('python3',['-c','from pathlib import Path; from scripts.wavi_safe_repair import admin_proposal; print(admin_proposal(Path("templates/admin-bot.js").read_text())[1], end="")'],{cwd:root,encoding:'utf8'}):fs.readFileSync(path.join(root,'templates/admin-bot.js'),'utf8');
     vm.runInContext(src,dom.getInternalVMContext(),{filename:'admin-bot.js'});
   }
@@ -259,4 +261,20 @@ test('phone bottom bar follows the role and the open page',async()=>{
   try{const shown=[...support.w.document.querySelectorAll('#anav a:not([hidden])')].map(a=>a.dataset.tab);assert.deepEqual(shown,['overview']);
     assert.ok(support.w.document.querySelector('#anavAll').classList.contains('on'));}
   finally{support.dom.window.close();}
+});
+
+test('Smart Issue Center separates reviewed from fixed and loads real history',async()=>{
+  const {dom,w,calls,errors}=await adminPage('errors');
+  try{
+    assert.equal(w.document.querySelector('#main h1').textContent,'Smart Issue Center');
+    assert.match(w.document.querySelector('#main').textContent,/External source limitation/);
+    const button=label=>[...w.document.querySelectorAll('#main button')].find(b=>b.textContent===label);
+    button('Mark reviewed').click();await wait();
+    const operation=calls.find(c=>c.url==='/api/admin/errors'&&c.body);
+    assert.deepEqual(operation.body,{action:'reviewed',ids:['abc'],expected_count:2});
+    assert.equal(operation.headers['X-CSRF-Token'],'csrf-value');
+    button('Load Wavi repair history').click();await wait();
+    assert.match(w.document.querySelector('#main').textContent,/No patch published/);
+    assert.deepEqual(errors,[]);
+  }finally{dom.window.close()}
 });

@@ -168,12 +168,15 @@ def plan(row, now=None):
     age=now-int(row.get("last") or 0)
     fresh=0<=age<=FRESH
     fixed=bool(row.get("fixed"))
+    reviewed=bool(row.get("reviewed"))
     # Script suggestions are allowed only in these pre-existing developer scopes.
     area=AREAS.get(where)
-    draftable=(source=="browser" and kind=="web_bug" and fresh and not fixed
+    draftable=(source=="browser" and kind=="web_bug" and fresh and not fixed and not reviewed
                and area in BRIEFS and bool(re.search(r"TypeError|ReferenceError|SyntaxError",msg,re.I)))
     if fixed:
         state="Already marked fixed"
+    elif reviewed:
+        state="Reviewed; new reports reopen this issue"
     elif kind in ("visitor_input","upstream"):
         state="No automatic source change"
     elif kind=="startup":
@@ -198,7 +201,7 @@ def inspect():
     import wr_bot
     if not STORE.ok:
         return {"available":False,"version":VERSION,"samples":SAMPLES,"rows":[],"safe_guard":"unknown"}
-    rows=[plan(r) for r in wr_bot.errors(200) if not r.get("fixed")]
+    rows=[plan(r) for r in wr_bot.errors(200) if not r.get("fixed") and not r.get("reviewed")]
     # The recipe checks only the deployed application's fixed, public source.
     try:
         source=(Path(__file__).resolve().parent/"public"/"creator.js").read_text(encoding="utf-8")

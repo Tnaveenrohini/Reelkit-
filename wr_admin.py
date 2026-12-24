@@ -673,11 +673,11 @@ def install(app):
     def admin_asset(asset: str, request: Request):
         if asset in ("login", "connect-google", "logout"):
             return admin_actions(asset, request)
-        if asset not in ("app.js", "app.css", "manage.js", "bot.js", "assist.js", "live-health.js", "growth-dashboard.js"):
+        if asset not in ("app.js", "app.css", "manage.js", "bot.js", "assist.js", "live-health.js", "growth-dashboard.js", "mission-control.js"):
             return wr_seo.not_found(request)
         if not current_session(request):
             return Response("Sign in first.", status_code=401, headers=ADMIN_HEADERS)
-        body = _page({"app.js": "admin.js", "app.css": "admin.css", "manage.js": "admin-manage.js", "bot.js": "admin-bot.js", "assist.js": "admin-assist.js", "live-health.js": "admin-live-health.js", "growth-dashboard.js": "admin-growth-dashboard.js"}[asset])
+        body = _page({"app.js": "admin.js", "app.css": "admin.css", "manage.js": "admin-manage.js", "bot.js": "admin-bot.js", "assist.js": "admin-assist.js", "live-health.js": "admin-live-health.js", "growth-dashboard.js": "admin-growth-dashboard.js", "mission-control.js": "admin-mission-control.js"}[asset])
         return Response(body, media_type="application/javascript" if asset.endswith(".js") else "text/css", headers=ADMIN_HEADERS)
 
     def admin_actions(action, request):

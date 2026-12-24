@@ -328,3 +328,12 @@ input[type=file]::file-selector-button:hover{border-color:var(--acc)}
   .side-bd{bottom:calc(64px + env(safe-area-inset-bottom))}
 }
 body.menu-open .anav-all{color:#A5B4FC}
+
+/* Mission Control uses existing theme and mobile grids. */
+.mission-hero{align-items:center;gap:16px}
+.mission-spread{justify-content:space-between;align-items:center;flex-wrap:wrap}
+.mission-spread h2{margin:0}
+.mission-stages{display:grid;gap:8px;margin:12px 0}
+.mission-stage{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0;overflow-wrap:anywhere}
+.mission-links{flex-wrap:wrap;gap:8px}
+@media(max-width:640px){.mission-hero{align-items:flex-start;flex-wrap:wrap}.mission-stage .btn{white-space:normal}.mission-stage b{max-width:100%}}

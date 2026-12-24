@@ -114,6 +114,7 @@ const SECTIONS = {
     const flow = card(h('h2', {}, 'Google indexing checklist'), h('p', { class: 'muted small' }, 'Google decides when to index pages. These steps help it find and trust WaveRise; there is no instant indexing.'),
       h('ol', { class: 'steps' }, steps.map(([t, ok, d]) => h('li', {}, h('div', {}, h('b', {}, t), ' ', ok === true ? tag('Done', 'ok') : ok === false ? tag('To do', 'warn') : tag('Check'), h('div', { class: 'muted small' }, d))))));
     const actions = [
+      ['mission-control', 'Wavi Mission Control', 'See maintenance results and scheduled workflows'],
       ['live-health', 'Live Health Monitor', 'Check real availability and response time'],
       ['growth-dashboard', 'SEO Growth Dashboard', 'Review search growth opportunities'],
       ['health', 'SEO Health', 'Review crawl and indexing checks'],
@@ -122,6 +123,7 @@ const SECTIONS = {
       ['tools', 'Tool manager', 'Review tool availability'],
     ].filter(([key]) => canOpen(key));
     const marks = {
+      'mission-control': 'M4 4h16v16H4z M8 9h8 M8 13h5 M8 17h8',
       health: 'M3 12h4l3-7 4 14 3-7h4',
       'live-health': 'M3 12h4l3-7 4 14 3-7h4',
       'growth-dashboard': 'M3 20V4M3 20h18M6 15l5-5 4 3 6-8',

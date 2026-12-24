@@ -132,7 +132,7 @@ test('workspace overview exposes useful shortcuts only to the allowed roles',asy
       assert.equal(d.querySelector('#roleBadge').textContent,role);
       assert.equal(d.querySelector('[aria-current="page"]').dataset.s,'overview');
       assert.deepEqual([...d.querySelectorAll('.quick-link')].map(a=>a.hash),
-        role==='owner'?['#live-health','#growth-dashboard','#health','#guides','#messages','#tools']:role==='editor'?['#growth-dashboard','#health','#guides']:[]);
+        role==='owner'?['#mission-control','#live-health','#growth-dashboard','#health','#guides','#messages','#tools']:role==='editor'?['#growth-dashboard','#health','#guides']:[]);
       assert.deepEqual(errors,[]);
     }finally{dom.window.close();}
   }

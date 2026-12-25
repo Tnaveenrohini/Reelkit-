@@ -16,3 +16,31 @@ def test_original_reel_guides_and_diagram_are_discoverable():
         assert page.status_code == 200 and phrase.lower() in page.text.lower()
     diagram = client.get("/reel-caption-layout.svg")
     assert diagram.status_code == 200 and "image/svg+xml" in diagram.headers["content-type"]
+
+
+def test_long_status_guide_has_accurate_example_and_thumbnail():
+    from html import unescape
+    import re
+    import wr_guides as guides
+
+    slug = "long-video-whatsapp-status"
+    guide = guides.get_guide(slug)
+    words = re.sub(r"<[^>]+>", " ", guide["lead"] + " " + " ".join(
+        section[2] for section in guide["sections"]
+    )).split()
+    assert len(words) >= 1000
+    client = TestClient(app)
+    path = f"/guides/{slug}"
+    page = client.get(path)
+    assert page.status_code == 200
+    text = unescape(page.text)
+    assert "<title>How to Post a Long Video on WhatsApp Status in Parts – WaveRise Guides</title>" in text
+    for phrase in ("0:00 to 0:30", "0:30 to 1:00", "1:00 to 1:15",
+                   "it is not the gallery-file trimmer", "does not publish Status items",
+                   "2026-12-25", guide["thumbnail_alt"]):
+        assert phrase in text
+    assert path + "</loc>" in client.get("/sitemap.xml").text
+    assert guide["thumbnail"] in client.get("/guides").text
+    thumbnail = client.get(guide["thumbnail"])
+    assert thumbnail.status_code == 200
+    assert "image/svg+xml" in thumbnail.headers["content-type"]

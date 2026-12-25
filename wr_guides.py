@@ -187,22 +187,49 @@ GUIDES = [
           "<li><b>File too big or small:</b> choose <b>My own size</b> and type the pixels and KB range from the notification.</li></ul>"),
      ], "related": ["resize-photo-20-50-kb-exam-forms", "passport-photo-size-print"]},
 
-    {"slug": "long-video-whatsapp-status", "cat": "whatsapp", "icon": "whatsapp", "read": 3, "tool": ("Status Splitter", "/whatsapp-status-splitter"),
-     "title": "Post a long video on WhatsApp Status",
-     "desc": "WhatsApp Status only takes short clips. Here is how to share a longer video in parts, in the right order.",
-     "lead": "WhatsApp Status only accepts short video clips, so a longer video gets cut off. The fix is to split it into parts and post them one after another, so your contacts see the whole video in order.",
+    {"slug": "long-video-whatsapp-status", "cat": "whatsapp", "icon": "whatsapp", "read": 6,
+     "tool": ("Status Splitter", "/whatsapp-status-splitter"),
+     "title": "How to post a long video on WhatsApp Status in parts",
+     "seo_title": "How to Post a Long Video on WhatsApp Status in Parts",
+     "desc": "Split a longer video into 15, 30 or 60-second parts, post in order from Android, and fix missing or out-of-order clips.",
+     "lead": "If your long video gets cut off in WhatsApp Status, post it as a sequence of shorter clips. You can use the gallery trimmer for a video already on your phone, or WaveRise Status Splitter for a supported public video link you own or have permission to share. Here is how to plan the cuts and make sure the entire video plays in the right order.",
+     "_updated": "2026-12-25",
+     "thumbnail": "/guide-thumbs/long-video-whatsapp-status.svg",
+     "thumbnail_alt": "A 75-second video divided into three consecutive clips: 0–30, 30–60 and 60–75 seconds.",
      "sections": [
-         ("limit", "1. Why your video gets cut",
-          "<p>Each Status clip has a time limit. Recent versions of WhatsApp allow up to about a minute, older versions less. Anything longer is trimmed, so the end of your video is lost.</p>"),
-         ("own", "2. A video on your phone",
-          "<p>When you add a long video from your gallery, WhatsApp shows a trimmer at the top. Post the first part, then add the same video again and choose the next part. It works, but it is slow for long videos.</p>"),
-         ("split", "3. A public video with a link",
-          "<ol><li>Copy the link of the public video.</li><li>Open <a href=\"/whatsapp-status-splitter\">Status Splitter</a>, paste the link and choose 15, 30 or 60-second parts.</li>"
-          "<li>Tap <b>Send to WhatsApp</b> on part 1, then part 2, and so on, so they appear in order.</li></ol>"
-          "<p>Only share videos you made or have permission to share.</p>"),
-         ("small", "4. Make it quicker to send",
-          "<p>Big files are slow on mobile data. <a href=\"/compress-video-for-whatsapp\">Make it small</a> makes a lighter MP4 that still looks good on a phone screen.</p>"),
-     ], "related": ["resize-photo-20-50-kb-exam-forms", "diwali-greeting-own-photo"]},
+         ("limit", "1. Check the limit shown on your phone",
+          "<p>Open WhatsApp, go to Updates or Status, and select your video. Look at the trimmer before you post. Your installed version may allow a different clip length from another person's phone. Choose a duration that your own preview accepts completely; there is no need to guess from an old tutorial. If it cuts the clip at 30 seconds, choose 30 seconds or less. If it accepts a full minute, longer parts may be convenient.</p>"
+          "<p>Keep the original video untouched until you finish. A sequence of Status uploads is not a backup: items may expire and a viewer may miss an item. Save your source in a folder you can find again, and work on copies if you use a video editor.</p>"),
+         ("own", "2. Split a video already in your gallery",
+          "<ol><li>Open your own video from the gallery in WhatsApp's Status composer. Select the first interval using the video trimmer if the app shows one.</li>"
+          "<li>Preview the first interval from beginning to end. Check that its final word or action is not accidentally cropped. Publish it to your intended audience.</li>"
+          "<li>Choose the same original file again, move the trimmer to the next interval, and confirm that the start matches the previous end.</li>"
+          "<li>Repeat until the final seconds of the original are included. If your trimmer is too difficult to control precisely, use your phone's built-in video editor to save separate clips, then select each numbered copy in order.</li></ol>"
+          "<p>For sensitive family or personal recordings, the gallery method means you do not have to paste a public link into an online tool. Remember that publishing a Status itself shares the chosen video with your selected contacts. Review that audience before sending the first part.</p>"),
+         ("example", "3. A worked example: 75 seconds",
+          "<p>Suppose you recorded a 1 minute 15 second garden tour, and your Status composer accepts 30-second clips. Divide the 75 seconds into three parts:</p>"
+          "<ul><li><b>Part 1 — 0:00 to 0:30:</b> introduce the garden.</li><li><b>Part 2 — 0:30 to 1:00:</b> continue the walk.</li><li><b>Part 3 — 1:00 to 1:15:</b> finish the tour.</li></ul>"
+          "<p>The last clip is only 15 seconds; do not discard it because it is shorter. If timing the cuts manually, note the intervals before opening the editor. Each new clip starts exactly where the previous one ends. For a narrated video, a natural pause slightly before the maximum duration may make a better cut than splitting in the middle of a sentence. Adjust the next start to that same point so nothing is skipped.</p>"
+          "<p>Use recognizable names such as garden-01.mp4, garden-02.mp4 and garden-03.mp4 when your editor lets you name copies. These are example filenames, not a required format. A short caption such as 1/3, 2/3 or 3/3 will help a viewer recognize the order even if they open a later clip first.</p>"),
+         ("split", "4. Split a supported public video link with WaveRise",
+          "<p>If you have a supported public link to your own video or one whose creator has authorized downloading and sharing, open <a href=\"/whatsapp-status-splitter\">WaveRise Status Splitter</a>. On this page you paste a link; it is not the gallery-file trimmer described above.</p>"
+          "<ol><li>Copy the link using the source application's Share or Copy link option. Paste it in the WaveRise link box and tap the gold send button.</li>"
+          "<li>Wait for the video preview and its detected duration. Choose 15, 30 or 60 seconds to match the clip length your WhatsApp accepts. WaveRise lists the numbered parts and their start and end times.</li>"
+          "<li>Tap Part 1 to download its MP4, then Part 2 and the remaining parts. Each part downloads separately. Save them before moving on so you can tell which files are complete.</li>"
+          "<li>If your browser supports file sharing, the share button can open the phone's system share sheet. Otherwise open WhatsApp directly and choose the saved videos from your gallery. This is a manual upload: WaveRise does not publish Status items on your behalf.</li></ol>"
+          "<p>The current link splitter accepts videos up to 10 minutes when a usable source and duration are available. Private, removed or restricted posts may be unavailable. If the preview cannot load, don't keep retrying an inaccessible link. Use the original copy of your own video or ask the creator for permission and a file.</p>"),
+         ("order", "5. Upload in order and check the result",
+          "<p>Once you have all parts, open each downloaded file and check that it plays. Your recent gallery may sort by file creation time rather than the sequence of the story, and downloads can finish in an unexpected order. Use the part numbers, file duration and preview rather than simply tapping the first three thumbnails.</p>"
+          "<p>Post the first part to Status, wait until WhatsApp shows it as uploaded, then continue with the next. If your app lets you select several media items at once, confirm their displayed order before publishing. Go back to your own Status and play through the sequence. Listen to the sentence at each join and check that the last clip includes the intended ending.</p>"
+          "<p>When using mobile data, wait for the upload to finish rather than assuming a progress indicator means everything was delivered. If one part is still pending, avoid uploading the rest repeatedly. A duplicate clip is more confusing than a short wait. You can also save the parts for later and post the sequence when you have a more reliable connection.</p>"),
+         ("small", "6. Fix missing, cropped or slow clips",
+          "<ul><li><b>Last seconds missing:</b> compare the final saved clip against the original duration. If the app trimmed it again, cut shorter segments using the actual composer limit.</li>"
+          "<li><b>Words or action repeat:</b> check adjacent clip end and start times. When editing a copy, avoid changing its playback speed or reusing a clip from a prior edit.</li>"
+          "<li><b>Video looks cut off at the edges:</b> preview it in Status and use <a href=\"/reel-safe-zone\">Reel Safe Zone</a> as a visual reference for keeping important text away from interface overlays. The WhatsApp interface is different, so do a final check in WhatsApp itself.</li>"
+          "<li><b>Upload slow:</b> shorter clips may be easier to send over a weak connection. For supported links you may also try <a href=\"/compress-video-for-whatsapp\">Make it small</a> to create a lighter MP4; for local files, use a trusted editor and compare its smaller copy to the original.</li>"
+          "<li><b>Parts open in the wrong order:</b> inspect the filenames or the visible duration and upload them one at a time. Use a numbered caption when the story depends on the sequence.</li></ul>"
+          "<p>Before the final upload, check three things: every interval is present, the clips play on your phone, and you have permission to share everything visible and audible. This is especially important with other people's faces, private locations or copyrighted footage. When these checks pass, you can post the full sequence without relying on a single clip longer than your app accepts.</p>"),
+     ], "related": ["trim-video-without-missing-the-action", "check-reel-caption-placement", "animate-a-reel-title-on-android"]},
 
     {"slug": "passport-photo-size-print", "cat": "photos", "icon": "photos", "read": 5, "tool": ("Passport Photo", "/passport-photo-maker"),
      "title": "Passport photo sizes and how to print them",

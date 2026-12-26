@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="ttl desc">
+<title id="ttl">Exam photo sizing example</title><desc id="desc">A fictional ID portrait alongside example JPG, 200 by 230 pixels and 20 to 50 KB requirements.</desc>
+<rect width="1200" height="675" rx="28" fill="#111827"/>
+<rect x="60" y="58" width="1080" height="559" rx="30" fill="#202b3e" stroke="#3c4c64" stroke-width="2"/>
+<g font-family="sans-serif">
+<text x="108" y="136" font-size="30" fill="#f7bd50" font-weight="bold">WAVERISE GUIDE</text>
+<text x="108" y="207" font-size="53" font-weight="bold" fill="#f5f7fb">Exam photo: 20–50 KB</text>
+<text x="108" y="260" font-size="28" fill="#b6c4d6">Example requirement · check your own notice</text>
+<rect x="114" y="302" width="215" height="247" rx="14" fill="#eff5fb"/>
+<circle cx="221.5" cy="386" r="48" fill="#8199b6"/>
+<path d="M140 520 Q140 443 221.5 443 Q303 443 303 520Z" fill="#4f6b92"/>
+<g font-size="28" font-weight="bold" fill="#eaf3fb">
+<rect x="383" y="304" width="660" height="72" rx="13" fill="#142033"/><text x="414" y="351" fill="#7ed6ad">✓</text><text x="464" y="351">Format</text><text x="1004" y="351" text-anchor="end">JPG</text>
+<rect x="383" y="390" width="660" height="72" rx="13" fill="#142033"/><text x="414" y="437" fill="#7ed6ad">✓</text><text x="464" y="437">Dimensions</text><text x="1004" y="437" text-anchor="end">200 × 230 px</text>
+<rect x="383" y="476" width="660" height="72" rx="13" fill="#142033"/><text x="414" y="523" fill="#7ed6ad">✓</text><text x="464" y="523">Size range</text><text x="1004" y="523" text-anchor="end">20–50 KB</text>
+</g>
+<text x="108" y="590" font-size="25" fill="#b6c4d6">Resize → check the download → attach to your form</text>
+</g></svg>

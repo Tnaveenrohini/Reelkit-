@@ -142,30 +142,140 @@ GUIDES = [
      'related': ['adobe-premiere-android-export-9-16-reel', 'long-video-whatsapp-status'],
      '_updated': '2026-12-05'},
 
-    {"slug": "resize-photo-20-50-kb-exam-forms", "cat": "forms", "icon": "forms", "read": 4, "tool": ("Photo MB to KB", "/photo-mb-to-kb"),
-     "title": "How to resize a photo to 20–50 KB for exam forms",
-     "desc": "Make your photo the size an online exam or job form asks for, on your phone, without losing a clear face. Free, no upload.",
-     "lead": "Most online application forms reject photos that are too big. A phone photo is usually 2 to 5 MB, while many forms want 20 to 50 KB. Here is how to make your photo fit, on your phone, without losing a clear face.",
-     "sections": [
-         ("what", "1. What the form asks for",
-          "<p>Every notification lists the photo rules. Before you start, write down three things:</p>"
-          "<ul><li><b>File size</b>, for example “between 20 KB and 50 KB”.</li><li><b>File type</b>, usually JPG or JPEG.</li>"
-          "<li><b>Pixels</b>, only if the form gives them, for example 200 × 230 px.</li></ul>"
-          "<p>Many forms ask for a JPG photo between 20 and 50 KB, and a signature between 10 and 20 KB. These are only examples: the notification for your exam is always the rule to follow.</p>"),
-         ("steps", "2. Step by step",
-          "<ol><li>Open <a href=\"/photo-mb-to-kb\">Photo MB to KB</a> and tap <b>Choose photo</b>.</li>"
-          "<li>Tap the size the form asks for, such as <b>Under 50 KB</b>. For any other size, tap <b>Type my own</b>.</li>"
-          "<li>If the form gives a smallest size too, type it in <b>Smallest size</b>. If it gives exact pixels, type the width and height.</li>"
-          "<li>Tap <b>Download</b> and upload the new file to your form.</li></ol>"
-          "<p>WaveRise keeps the clearest picture that fits the size. The photo is made on your phone and is never uploaded to our server.</p>"),
-         ("rejects", "3. If the form still rejects it",
-          "<ul><li><b>Wrong type:</b> most forms want JPG. Photo MB to KB always saves a JPG.</li>"
-          "<li><b>“File too small”:</b> the form has a minimum size. Type it in Smallest size and WaveRise fills the file up to it without changing the picture.</li>"
-          "<li><b>Wrong dimensions:</b> type the exact width and height from the notification.</li>"
-          "<li><b>Face not clear:</b> start from a well-lit photo taken against a plain wall. A sharper start gives a sharper result.</li></ul>"),
-         ("tips", "4. Tips for a photo that passes",
-          "<p>Use a recent photo with a plain light background, your face straight to the camera and both ears visible if the rules ask for it. Avoid filters and heavy edits. If the form also needs your name and the date under the photo, use <a href=\"/photo-with-name-and-date\">Photo with Name &amp; Date</a>.</p>"),
-     ], "related": ["clean-signature-online-application", "passport-photo-size-print"]},
+    {'slug': 'resize-photo-20-50-kb-exam-forms',
+     'cat': 'forms',
+     'icon': 'forms',
+     'read': 6,
+     'tool': ('Photo MB to KB', '/photo-mb-to-kb'),
+     'title': 'Resize an Exam Form Photo to 20–50 KB on Android',
+     'desc': 'Make a JPG between 20 and 50 KB on your phone, with exact pixels if required. Follow a worked '
+             'example and check why a form rejects your photo.',
+     'lead': 'An application portal can reject a perfectly clear photo because the file is too large, too '
+             'small, the wrong format or the wrong dimensions. This guide walks through a sample 20–50 KB '
+             'JPG requirement without a computer, using WaveRise Photo MB to KB. Treat the example as '
+             'practice, not the rules for a particular exam. Read the current notification and form '
+             'instructions before preparing your own photo.',
+     '_updated': '2026-12-26',
+     'thumbnail': '/guide-thumbs/resize-photo-20-50-kb-exam-forms.svg',
+     'thumbnail_alt': 'Illustrative form checklist showing a JPG photo, 200 by 230 pixels and a file size '
+                      'between 20 and 50 KB.',
+     'sections': [('what',
+                   '1. Read four details before editing',
+                   '<p>Keep the notification open in another tab, or write its photo requirements on a '
+                   'piece of paper. There are four independent checks: file format, minimum and maximum '
+                   'file size, pixel dimensions, and the appearance of the person in the photo. A good file '
+                   'satisfies all four; reaching a particular number of kilobytes alone is not enough.</p>\n'
+                   '<ul><li><b>Format:</b> note whether the portal explicitly accepts JPG or JPEG. A PNG '
+                   'with its filename changed to .jpg is still a PNG.</li><li><b>Size:</b> distinguish a '
+                   'maximum such as 50 KB from a range such as 20–50 KB. The range has a minimum '
+                   'too.</li><li><b>Dimensions:</b> record width first, then height. The numbers in pixels '
+                   'are not the same as the centimetres on a printed photo.</li><li><b>Photo rules:</b> '
+                   'check the background, recency, framing, glasses, name/date requirements and whether the '
+                   'portal requires a live camera capture instead of a file.</li></ul>\n'
+                   '<p>For a practice example, assume the instructions say JPG, 20–50 KB and 200 × 230 px. '
+                   'We will use those three file constraints, without assuming anything about a real '
+                   'recruitment notice. If your portal wants a live photo, follow the capture instructions '
+                   'there instead of trying to upload a resized picture.</p>'),
+                  ('source',
+                   '2. Prepare one clear original photo',
+                   '<p>A tiny file cannot bring back details that were missing in the original. Stand in '
+                   'even light, face the camera straight on and leave some space around your head and '
+                   'shoulders. Avoid taking a low-resolution photograph of a printed photograph if a clear '
+                   'original is available. Do not apply face-smoothing filters, beauty alterations or other '
+                   'edits that make your identification photo less accurate.</p>\n'
+                   '<p>Keep this original in Gallery or Files. Work on a new downloaded copy, not the only '
+                   'version you have. If the notice requires a printed name and date underneath the '
+                   'photograph, make those additions using <a href="/photo-with-name-and-date">Photo with '
+                   'Name &amp; Date</a> first; verify the actual photo date and spelling. Then resize the '
+                   'finished image once. Repeatedly opening and resaving an already compressed JPG tends to '
+                   'discard more image detail.</p>\n'
+                   '<p>The resize tool can centre-crop an image when both output dimensions are given. '
+                   'Start from a portrait with enough room at the edges so that changing the shape will not '
+                   'cut off your head. If the preview crops too much, return to the original and choose a '
+                   'better framing before you try a second export.</p>'),
+                  ('steps',
+                   '3. Follow the sample 20–50 KB workflow',
+                   '<ol>\n'
+                   '<li>Open <a href="/photo-mb-to-kb">Photo MB to KB</a> in your phone\'s browser. Tap '
+                   '<b>Choose photo</b> and select the original image from Gallery or Files.</li>\n'
+                   '<li>When the size choices appear, tap <b>Type my own</b>. Set <b>Largest size (KB)</b> '
+                   'to <b>50</b> and <b>Smallest size (KB)</b> to <b>20</b>.</li>\n'
+                   '<li>For this example, enter <b>200</b> in Width (px) and <b>230</b> in Height (px). '
+                   'Only enter these values if your real form asks for them. Leave the dimensions empty '
+                   'when the notice only specifies file size.</li>\n'
+                   '<li>Tap <b>Make it fit</b>. Wait for the result. The browser displays the original '
+                   'size, output size and dimensions. Read any warning before downloading.</li>\n'
+                   '<li>Check that the result is within the chosen range, then tap <b>Download</b>. Open '
+                   'the downloaded JPG in Files and inspect the image before attaching it.</li>\n'
+                   '</ol>\n'
+                   '<p>There is also an <b>Exam presets</b> choice with shortcuts for some exams. Use it '
+                   'only when the preset agrees with the official notice for your application. The preset '
+                   'is not a promise that every recruitment portal uses the same settings.</p>\n'
+                   '<p>If the form says only “under 50 KB” with no minimum and no exact dimensions, the '
+                   '<b>Under 50 KB</b> shortcut is enough for file size. It is not appropriate to use that '
+                   'shortcut alone if the portal also wants a minimum of 20 KB or a specific image width '
+                   'and height.</p>'),
+                  ('check',
+                   '4. Understand the result before attaching the file',
+                   '<p>Imagine the result card displays 32.4 KB and 200 × 230 px. This is an illustrative '
+                   'result, not a guaranteed output from every photograph. For our example the size lies '
+                   'within the permitted interval, and the dimensions match. An output of 16 KB would be '
+                   'too small; an output of 51 KB would be too large. A 35 KB image at 230 × 200 px has the '
+                   'right size but the wrong orientation and dimensions.</p>\n'
+                   '<p>WaveRise calculates KB using 1,024 bytes. Some portals or file managers use '
+                   'different rounding, so avoid relying on an output right at a boundary if the portal '
+                   'rejects it. For instance, you could choose a narrower target range of 22–48 KB inside '
+                   "the example's permitted range to leave room for those differences. You still need to "
+                   'read the displayed result.</p>\n'
+                   '<p>When a fixed-size photo is naturally smaller than the minimum, the tool may add JPEG '
+                   'data to reach the requested lower limit without altering the visible picture. That does '
+                   'not add facial detail. If a portal rejects the output, use a different valid photograph '
+                   'or follow its own instructions; its validator can apply more rules than file size.</p>\n'
+                   '<p>Look at the downloaded copy rather than relying on the preview of the original. Can '
+                   'you recognise the person at normal viewing size? Is the head completely within the '
+                   'frame? Is the image upright? If any answer is no, retake or reframe your own photo and '
+                   'repeat the process from the original.</p>'),
+                  ('rejects',
+                   '5. What to do when the form still rejects it',
+                   '<ul>\n'
+                   '<li><b>Wrong file format:</b> choose the new JPG from Downloads. Renaming a PNG, WebP '
+                   'or HEIC file does not convert it. The resize tool exports JPEG.</li>\n'
+                   '<li><b>File is too large at the required pixels:</b> the tool shows a warning when it '
+                   'cannot meet the maximum. Do not ignore the warning or reduce mandatory dimensions. Try '
+                   'a better-lit photo against a plainer background, or check whether the portal allows a '
+                   'range of dimensions.</li>\n'
+                   '<li><b>File is too small:</b> use the custom fields with both minimum and maximum. Do '
+                   'not select a smaller maximum than the required minimum.</li>\n'
+                   '<li><b>Dimensions do not match:</b> make sure the width and height were entered in the '
+                   'correct order. Do not substitute a print measurement in millimetres for pixels.</li>\n'
+                   "<li><b>Photo is invalid despite matching the file rules:</b> check the portal's content "
+                   'requirements. The file may be an outdated picture, have the wrong background or be '
+                   'missing a required date strip.</li>\n'
+                   '</ul>\n'
+                   '<p>Sometimes the issue is selecting the wrong file. Android may display several nearly '
+                   'identical photos in the picker. Open the new file in Downloads, check its name and '
+                   'details, and select that exact copy on the application page. If the upload preview is '
+                   'missing or blank, stop and verify the file rather than pressing the final submission '
+                   'button again and again.</p>'),
+                  ('finish',
+                   '6. Keep your application photo private and ready',
+                   '<p>This particular WaveRise tool creates the JPG in the browser on your device; it does '
+                   'not send your selected photograph to WaveRise for resizing. Upload only the final copy '
+                   'to the actual application portal. Do not share photographs, application numbers, '
+                   'identity details or login codes in public chats while asking for help.</p>\n'
+                   '<p>Prepare the signature separately using <a href="/signature-resizer">Signature '
+                   'Maker</a> if the form needs one. Save the photo and signature with distinguishable '
+                   'names. Before final submission, check that each attachment appears in its intended '
+                   'field and that the preview shows the correct person or signature. A file meeting the '
+                   'technical limits is not a guarantee of acceptance; the official requirement and review '
+                   'are decisive.</p>\n'
+                   '<p>For a broader review of your attachments, use the <a '
+                   'href="/guides/exam-form-attachments-final-verification">final verification '
+                   'checklist</a>. Keep an original copy until the application process is finished so you '
+                   'can prepare a new file if a different requirement arises.</p>')],
+     'related': ['clean-signature-online-application',
+                 'passport-photo-size-print',
+                 'exam-form-attachments-final-verification']},
 
     {"slug": "clean-signature-online-application", "cat": "forms", "icon": "sign", "read": 3, "tool": ("Signature Maker", "/signature-resizer"),
      "title": "Make a clean signature for online applications",

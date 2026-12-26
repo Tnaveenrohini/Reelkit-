@@ -44,3 +44,27 @@ def test_long_status_guide_has_accurate_example_and_thumbnail():
     thumbnail = client.get(guide["thumbnail"])
     assert thumbnail.status_code == 200
     assert "image/svg+xml" in thumbnail.headers["content-type"]
+
+
+def test_exam_photo_guide_addresses_minimum_dimensions_and_live_capture():
+    from html import unescape
+    import re
+    import wr_guides as guides
+    slug = "resize-photo-20-50-kb-exam-forms"
+    guide = guides.get_guide(slug)
+    words = re.sub(r"<[^>]+>", " ", guide["lead"] + " " + " ".join(
+        section[2] for section in guide["sections"]
+    )).split()
+    assert len(words) >= 1000
+    client = TestClient(app)
+    path = f"/guides/{slug}"
+    page = client.get(path)
+    assert page.status_code == 200
+    text = unescape(page.text)
+    for phrase in ("Type my own", "Smallest size (KB)", "Make it fit", "200 × 230 px",
+                   "live camera capture", "32.4 KB", "2026-12-26", guide["thumbnail_alt"]):
+        assert phrase in text
+    assert path + "</loc>" in client.get("/sitemap.xml").text
+    assert guide["thumbnail"] in client.get("/guides").text
+    image = client.get(guide["thumbnail"])
+    assert image.status_code == 200 and "image/svg+xml" in image.headers["content-type"]

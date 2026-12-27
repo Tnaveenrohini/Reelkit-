@@ -20,35 +20,123 @@ ICONS = {
 }
 
 GUIDES = [
-    {
-        "slug": "animate-a-reel-title-on-android", "cat": "video", "icon": "video", "read": 4,
-        "tool": ("Motion Studio", "/motion-studio"),
-        "title": "Make a Five-Second Reel Title on Android",
-        "desc": "Try a five-second vertical project with two text keyframes, then check the finished title against Reel overlays.",
-        "lead": "Start with one short title, not a pile of effects. Follow this five-second example to move a line of text into place, give people time to read it, and check that the Reel buttons won’t cover it.",
-        "_updated": "2026-12-19", "_published": "2026-12-19",
-        "sections": [
-            ("setup", "Set up a five-second canvas",
-             '<p>Open <a href="/motion-studio">Motion Studio</a> and choose <b>Load sample</b> if you want to see a finished example first. '
-             'For your own version, choose <b>New project</b>, set <b>Frame</b> to <b>9:16</b> and <b>Length</b> to <b>5 s</b>. '
-             'Tap <b>+ Text</b>. On a narrow phone, scroll down from the preview to the layers and inspector. Use a title that fits on one line, such as <b>My morning ride</b>. '
-             'Set the text layer’s <b>End s</b> to 5 if it doesn’t already reach the end.</p>'),
-            ("keys", "Make the title rise, then hold it",
-             '<ol><li>Move the playhead to <b>0.00 s</b>. Set <b>X</b> to <b>50</b>, <b>Y</b> to <b>72</b> and <b>Opacity %</b> to <b>0</b>. '
-             'Tap <b>Set keyframe</b>.</li><li>Move the playhead to about <b>0.80 s</b>. With the same text layer selected, leave X at 50, set Y to <b>58</b> '
-             'and opacity to <b>100</b>. Choose <b>Smooth</b> easing and set the second keyframe.</li><li>Tap <b>Play</b>. '
-             'The line should rise as it fades in, then stay still. If it stays invisible, check that the second keyframe is on the same layer and has opacity 100.</li></ol>'),
-            ("readability", "Check legibility on the smallest screen",
-             '<p>Keep the longest word away from the right edge. If the title looks cramped, shorten it before making the font smaller. '
-             'For footage that alternates between light and dark, add a shape behind the text on a lower layer or switch to a frame with more consistent contrast. '
-             'Pause on the brightest frame and again when the title stops moving. If a word disappears in either, fix the contrast before export.</p>'),
-            ("export", "Export and check where the Reel controls go",
-             '<p>Use <b>Export</b> and keep the browser tab open during export. If your browser outputs WebM rather than MP4, check whether your posting app '
-             'accepts it before committing to the final edit. Open the saved clip in <a href="/reel-safe-zone">Reel Safe Zone</a> and scrub to the title’s widest frame. '
-             'If the text touches the guide markings, return to Motion Studio and move it inward. The safe-zone marks are planning guides, not guaranteed Instagram dimensions.</p>'),
-        ],
-        "related": ["check-reel-caption-placement", "make-ringtone-from-video-android"],
-    },
+    {'slug': 'animate-a-reel-title-on-android',
+     'cat': 'video',
+     'icon': 'video',
+     'read': 7,
+     'tool': ('Motion Studio', '/motion-studio'),
+     'title': 'Make a Five-Second Reel Title on Android',
+     'desc': 'Animate a vertical Reel title with two keyframes in Motion Studio. Follow a five-second Android '
+             'example, fix unreadable text and check your export in Reel Safe Zone.',
+     'lead': 'A good Reel opening gives the viewer time to understand what the video is about. Make a five-second '
+             'moving title on your phone, without learning a complicated editing timeline. This beginner practice '
+             'uses an original title, a short entrance and a readable hold. Then we will check the saved video '
+             'against adjustable overlay guides before posting.',
+     '_updated': '2026-12-27',
+     '_published': '2026-12-19',
+     'thumbnail': '/guide-thumbs/animate-a-reel-title-on-android.svg',
+     'thumbnail_alt': 'Three vertical preview frames show a transparent starting title, the title rising, and the '
+                      'readable final title held until five seconds.',
+     'sections': [('prepare',
+                   '1. Plan the title before opening the editor',
+                   '<p>Choose an opening that makes sense even if the viewer has muted the video. Suppose you filmed '
+                   'a morning bicycle ride and want the words “My morning ride” to introduce it. That is enough '
+                   'information for the first shot. The location and other details can appear later in the actual '
+                   'video. A title with twelve words takes longer to read and often needs a smaller font, '
+                   'particularly on a narrow phone.</p><p>Start with a photo you took yourself, or make the first '
+                   'practice over a plain background. The recipe below works without imported media. When you add '
+                   'your own photo, choose one with clear space near its middle, not a crowded image full of faces or '
+                   'signage. Motion Studio edits media on your device, so keep the browser tab open and keep the '
+                   'original file separately.</p>'),
+                  ('setup',
+                   '2. Set up a five-second portrait project',
+                   '<p>Open <a href="/motion-studio">Motion Studio</a>. Try <b>Load sample</b> and press Play if you '
+                   'want to see how the existing layers move. For your own project, choose <b>New project</b> and confirm replacing the sample. Select '
+                   '<b>9:16</b> from Frame and set Length to <b>5 s</b>. On a phone, scroll down from the Preview to '
+                   'the Layers and Inspector panels. You do not need to switch to landscape.</p><p>Tap <b>+ Text</b>, '
+                   'select the new text layer and enter <b>My morning ride</b>. Check Start s is 0 and End s is 5; '
+                   'these determine when the layer is shown. Set Scale % to 100 for your first try, Rotation to 0 and '
+                   'choose a bright colour that contrasts with the background. If you add a photo using + Media, '
+                   'ensure your text layer is above the photo in the visible layer list; select the text and use the '
+                   'up arrow if necessary.</p><p>The editor shows time below the canvas. Pause playback before moving '
+                   'the playhead or entering values. If nothing changes after typing, tap away from the field to '
+                   'finish the edit and check that the correct layer is selected. Each layer has its own properties '
+                   'and keyframes.</p>'),
+                  ('keys',
+                   '3. Create the two keyframes',
+                   "<p>A keyframe stores the layer's position, scale, rotation and opacity at a specific time. The "
+                   'editor calculates the movement between stored values. In this example the title begins slightly '
+                   'below its final position and invisible, rises into view, and then stays still for the rest of the '
+                   'clip.</p><ol><li>Move the playhead to <b>0.00 s</b>. With the text selected, enter X = 50, Y = '
+                   '72, Opacity % = 0, Scale % = 100 and Rotation = 0. Tap <b>Set keyframe</b>. A diamond at zero '
+                   'should appear below the keyframe controls.</li><li>Move the playhead to <b>0.80 s</b>. Leave X at '
+                   '50. Change Y to 58 and Opacity % to 100. Leave the scale and rotation unchanged. Choose Smooth '
+                   'easing and tap <b>Update keyframe</b> at this new time (editing values automatically creates the second marker). There should now be two diamond markers. Tap '
+                   'either to revisit its values.</li><li>Press Play and look at the whole five-second preview. The '
+                   'title should travel upward as it fades in, then remain readable. It is normal that the first '
+                   'frame contains no visible text: that is the zero-opacity start.</li></ol><p>These numbers are an '
+                   'example, not a requirement. Y is measured from the top of the frame, so reducing Y makes the '
+                   'title move upward. In a later version you might use Y = 65 at the start and 54 at the end for a '
+                   'smaller movement. Keep one parameter change at a time when learning so that you can tell what '
+                   'caused the effect.</p>'),
+                  ('readability',
+                   '4. Review the readable hold',
+                   '<p>Scrub to around half a second, then to one second, and finally to four seconds. At the first '
+                   'point the entrance is underway. At the second point the title should be settled. At four seconds '
+                   'it should still be visible in the same place. If you rush the title off-screen, the viewer has to '
+                   'pause the video just to read it. Let the short entrance be the movement; give the words room to '
+                   'breathe after it.</p><p>For a video with alternating bright and dark areas, bright lettering '
+                   'alone is not enough. Add a lower shape layer behind the text, choose a dark colour and adjust its '
+                   'scale and opacity until it supports the letters without hiding the main subject. Or select a '
+                   'simpler part of your photo for the title. Pause on the brightest frame and the darkest frame and '
+                   'look at the entire word, including any punctuation. If a word disappears in either frame, '
+                   'strengthen the contrast before exporting.</p><p>Read the sentence on your own phone at ordinary '
+                   'viewing distance. If the final word extends beyond the canvas or appears cramped, shorten the '
+                   'wording before shrinking the scale. A clear title such as “Morning ride” is better than tiny text '
+                   'saying “My beautiful morning bicycle ride with my friends.” Avoid placing the text at the bottom '
+                   'simply because there is empty space there: the posting app may overlay buttons and a '
+                   'caption.</p>'),
+                  ('export',
+                   '5. Export a file and inspect it',
+                   '<p>Press Export in the top bar. The browser records the composed frames locally, and the progress '
+                   'message tells you to keep the tab open. Leave the screen on and wait for the ready message. If '
+                   'your browser creates a WebM file instead of MP4, do not change the filename extension to make it '
+                   'appear compatible. Check whether the app you want to use accepts it, or export from a browser '
+                   'that supports MP4. Motion Studio supports projects up to thirty seconds; the five-second test '
+                   'limits the time and memory needed for your first experiment.</p><p>When a download finishes, open '
+                   "the actual file in the phone's video player. Watch the first second and the last second to check "
+                   'that the title rises and holds, and listen if your project includes audio. The finished download '
+                   'should be a video, not a screenshot of the canvas. If using a video as a background, confirm the '
+                   'visible portion is what you wanted. If export stops after switching tabs, reopen Motion Studio '
+                   'and try again while staying on the same tab.</p>'),
+                  ('safe-zone',
+                   '6. Test your result with Reel Safe Zone',
+                   '<p>Open <a href="/reel-safe-zone">Reel Safe Zone</a> and choose the saved video from your device. '
+                   'The coloured regions help you plan where important content should not sit. Review three moments: '
+                   'the title as it enters, the widest visible line, and the lowest position where there is readable '
+                   'text. Keep the complete title inside the guide; a centre point that looks acceptable does not '
+                   'mean both ends of the line are clear.</p><p>The checker is a preview, not a video editor. If the '
+                   'text overlaps the tinted area, go back to Motion Studio and move it inward at the appropriate '
+                   "keyframes, then export again. Use the posting app's own preview as the last check before sharing: "
+                   'interface layouts and captions differ between accounts and devices. The adjustable guides do not '
+                   'promise an exact permanent safe region for every Reel.</p>'),
+                  ('troubleshoot',
+                   '7. Fix the most common beginner problems',
+                   '<ul><li><b>Title stays invisible:</b> select the title layer and tap the marker at 0.80 s. Verify '
+                   'opacity is 100, End s is 5, and the layer is above any full-screen media.</li><li><b>Title jumps '
+                   'instead of rising:</b> ensure the two markers are at different times, and Ease is Smooth rather '
+                   'than Hold. Play from the start instead of judging just the final image.</li><li><b>Title vanishes '
+                   'before five seconds:</b> review Start s and End s, then check that the final marker has the '
+                   'intended visible pose. Do not add a fade-out marker until the first practice '
+                   'works.</li><li><b>Download fails:</b> try a shorter project with no background media first, close '
+                   'unrelated tabs to free memory, and keep Motion Studio visible during the export. Preview alone '
+                   'does not guarantee your browser supports video recording.</li><li><b>Text overlaps the posting '
+                   'controls:</b> move the entire line farther inward, shorten it, or choose a smaller scale. Recheck '
+                   'the saved file rather than relying on the original preview.</li></ul><p>Once this example is '
+                   'working, replace the words with your own and change just the colour or entrance distance. Save a '
+                   'fresh export and compare it with the first version. You will learn which small changes improve '
+                   'readability without losing the movement that attracted attention.</p>')],
+     'related': ['check-reel-caption-placement', 'make-ringtone-from-video-android']},
     {
         "slug": "check-reel-caption-placement", "cat": "video", "icon": "video", "read": 4,
         "tool": ("Reel Safe Zone", "/reel-safe-zone"),

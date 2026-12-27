@@ -68,3 +68,26 @@ def test_exam_photo_guide_addresses_minimum_dimensions_and_live_capture():
     assert guide["thumbnail"] in client.get("/guides").text
     image = client.get(guide["thumbnail"])
     assert image.status_code == 200 and "image/svg+xml" in image.headers["content-type"]
+
+
+def test_motion_studio_guide_has_a_complete_workflow_and_matching_cover():
+    import re
+    from html import unescape
+    from xml.etree import ElementTree
+    import wr_guides as guides
+
+    slug = "animate-a-reel-title-on-android"
+    guide = guides.get_guide(slug)
+    text = unescape(re.sub(r"<[^>]+>", " ", guide["lead"] + " ".join(x[2] for x in guide["sections"])))
+    assert len(text.split()) >= 1000
+    client = TestClient(app)
+    path = f"/guides/{slug}"
+    page = client.get(path)
+    assert page.status_code == 200
+    for phrase in ("0.00 s", "0.80 s", "Opacity %", "Set keyframe", "Reel Safe Zone", "2026-12-27"):
+        assert phrase in page.text
+    assert path + "</loc>" in client.get("/sitemap.xml").text
+    assert guide["thumbnail"] in client.get("/guides").text
+    image = client.get(guide["thumbnail"])
+    assert image.status_code == 200 and "image/svg+xml" in image.headers["content-type"]
+    assert ElementTree.fromstring(image.content).tag.endswith("svg")

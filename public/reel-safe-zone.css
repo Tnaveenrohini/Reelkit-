@@ -44,6 +44,10 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #fdca
 .rs-controls .rs-caption-field{display:flex;flex-direction:column;gap:.22rem}
 .rs-caption-field input{min-width:0;min-height:44px;border:1px solid #54749b;border-radius:.5rem;padding:.4rem .6rem;background:#0b172b}
 .rs-seek{display:grid;flex:1;min-width:8rem;font-size:.9rem}
+.rs-seek-heading{display:flex;align-items:center;justify-content:space-between;gap:.2rem .55rem;flex-wrap:wrap}
+.rs-time{font-variant-numeric:tabular-nums;color:var(--rs-accent);white-space:nowrap}
+.rs-step-tools{display:flex;flex-wrap:wrap;gap:.55rem;flex-basis:100%}
+.rs-step-tools button:disabled{opacity:.55;cursor:not-allowed}
 .rs-status,.rs-file-message{margin:.65rem 0 0;overflow-wrap:anywhere}
 .rs-status{color:#a4f3d0;min-height:1.55em}
 .rs-status[data-outside=true],.rs-file-message[data-error=true]{color:#ffbdb0}

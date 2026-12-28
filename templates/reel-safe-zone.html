@@ -15,8 +15,8 @@
 <meta property="og:url" content="{{CANONICAL}}">
 <meta property="og:type" content="website">
 <link rel="icon" href="/favicon-32.png">
-<link rel="stylesheet" href="/reel-safe-zone.css?v=2">
-<script defer src="/reel-safe-zone.js?v=2"></script>
+<link rel="stylesheet" href="/reel-safe-zone.css?v=3">
+<script defer src="/reel-safe-zone.js?v=3"></script>
 <link rel="stylesheet" href="/mini-wavi.css?v=2">
 </head>
 <body>
@@ -45,7 +45,11 @@
       </div>
       <div id="rs-video-tools" class="rs-video-tools" hidden>
         <button type="button" id="rs-play"><span class="rs-en">Play</span><span class="rs-te">ప్లే</span></button>
-        <label class="rs-seek"><span class="rs-en">Seek</span><span class="rs-te">వీడియోలో ముందుకు లేదా వెనక్కి</span><input id="rs-seek" type="range" min="0" max="0" step="0.1" value="0" disabled></label>
+        <label class="rs-seek"><span class="rs-seek-heading"><span class="rs-en">Seek</span><span class="rs-te">వీడియోలో ముందుకు లేదా వెనక్కి</span><span id="rs-time" class="rs-time" aria-hidden="true">0:00.0 / 0:00.0</span></span><input id="rs-seek" type="range" min="0" max="0" step="0.1" value="0" disabled></label>
+        <div class="rs-step-tools">
+          <button type="button" id="rs-back" disabled><span class="rs-en">−1 second</span><span class="rs-te">−1 సెకను</span></button>
+          <button type="button" id="rs-forward" disabled><span class="rs-en">+1 second</span><span class="rs-te">+1 సెకను</span></button>
+        </div>
       </div>
       <p class="rs-explain"><span class="rs-en">Keep important details inside the dashed outline. These margins are adjustable estimates, not official Instagram measurements. App controls vary by device and placement.</span><span class="rs-te">ముఖ్యమైన వివరాలు గీతల మధ్య ఉండేలా చూసుకోండి. ఇవి మార్చుకోగల అంచనా మార్జిన్‌లు మాత్రమే, అధికారిక Instagram కొలతలు కావు. డివైస్‌ను, రీల్ కనిపించే చోటును బట్టి యాప్ బటన్లు మారతాయి.</span></p>
     </section>
@@ -75,7 +79,7 @@
   </div>
   <section class="rs-info rs-card" aria-labelledby="rs-info-label">
     <h2 id="rs-info-label"><span class="rs-en">What should I check?</span><span class="rs-te">ఏమేం చెక్ చేయాలి?</span></h2>
-    <p><span class="rs-en">Scrub through your reel and check each frame where a caption, price, or call to action appears. Your original photo or video fits inside the 9:16 preview without cropping, so use a 9:16 export for the closest comparison. The movable text is only a guide and will not be added to your file.</span><span class="rs-te">వీడియోను ముందుకు వెనక్కి జరిపి, క్యాప్షన్‌, ధర లేదా ముఖ్యమైన సూచన కనిపించే చోట్లను చూడండి. మీ అసలు ఫైల్ కట్ అవకుండా 9:16 ఫ్రేమ్‌లో కనిపిస్తుంది. కచ్చితమైన పోలిక కోసం 9:16 ఫైల్ వాడండి. ఇక్కడ పెట్టిన టెక్స్ట్ మీ ఫైల్‌కు జత కాదు.</span></p>
+    <p><span class="rs-en">Scrub through your reel and check each frame where a caption, price, or call to action appears. Use the timestamp and one-second controls to revisit the moment you want to adjust. Your original photo or video fits inside the 9:16 preview without cropping, so use a 9:16 export for the closest comparison. The movable text is only a guide and will not be added to your file.</span><span class="rs-te">వీడియోను ముందుకు వెనక్కి జరిపి, క్యాప్షన్‌, ధర లేదా ముఖ్యమైన సూచన కనిపించే చోట్లను చూడండి. మార్చాల్సిన క్షణాన్ని మళ్లీ చూడటానికి సమయ సూచికను, ఒక సెకను బటన్లను ఉపయోగించండి. మీ అసలు ఫైల్ కట్ అవకుండా 9:16 ఫ్రేమ్‌లో కనిపిస్తుంది. కచ్చితమైన పోలిక కోసం 9:16 ఫైల్ వాడండి. ఇక్కడ పెట్టిన టెక్స్ట్ మీ ఫైల్‌కు జత కాదు.</span></p>
     <p><a href="https://business.facebook.com/business/learn/video/reels-best-practices"><span class="rs-en">Meta’s Reels ad guidance</span><span class="rs-te">Meta రీల్స్ ప్రకటనల గైడ్</span></a> · <a href="/video-crop"><span class="rs-en">WaveRise Video Crop</span><span class="rs-te">WaveRise వీడియో క్రాప్</span></a></p>
   </section>
 </main>

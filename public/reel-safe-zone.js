@@ -17,6 +17,9 @@
   const videoTools = byId('video-tools');
   const playButton = byId('play');
   const seek = byId('seek');
+  const time = byId('time');
+  const back = byId('back');
+  const forward = byId('forward');
   const settings = ['top', 'bottom', 'left', 'right', 'x', 'y'];
   const sampleText = tr('Your caption here', 'మీ క్యాప్షన్ ఇక్కడ');
   let objectUrl = null;
@@ -58,6 +61,38 @@
     playButton.textContent = video.paused ? tr('Play', 'ప్లే') : tr('Pause', 'పాజ్');
   }
 
+  function clockText(seconds) {
+    const tenths = Math.max(0, Math.round((Number.isFinite(seconds) ? seconds : 0) * 10));
+    const hours = Math.floor(tenths / 36000);
+    const minutes = Math.floor(tenths / 600) % 60;
+    const secs = String(Math.floor(tenths / 10) % 60).padStart(2, '0');
+    return (hours ? hours + ':' + String(minutes).padStart(2, '0') : String(minutes)) + ':' + secs + '.' + tenths % 10;
+  }
+
+  function updateTime(current, duration) {
+    const now = clockText(current);
+    const total = clockText(duration);
+    time.textContent = now + ' / ' + total;
+    seek.setAttribute('aria-valuetext', tr(now + ' of ' + total, 'మొత్తం ' + total + ' లో ' + now));
+  }
+
+  function configureSeek() {
+    if (active !== video) return;
+    const valid = Number.isFinite(video.duration) && video.duration > 0;
+    seek.disabled = back.disabled = forward.disabled = !valid;
+    seek.max = valid ? String(video.duration) : '0';
+    seek.value = valid ? String(video.currentTime) : '0';
+    updateTime(valid ? video.currentTime : 0, valid ? video.duration : 0);
+  }
+
+  function goToTime(target) {
+    if (active !== video || seek.disabled || !Number.isFinite(target)) return;
+    const next = Math.max(0, Math.min(video.duration, target));
+    video.currentTime = next;
+    seek.value = String(next);
+    updateTime(next, video.duration);
+  }
+
   function closeMedia() {
     const wasVideo = active === video;
     active = null;
@@ -71,8 +106,9 @@
     objectUrl = null;
     image.hidden = video.hidden = videoTools.hidden = true;
     sample.hidden = false;
-    seek.disabled = true;
+    seek.disabled = back.disabled = forward.disabled = true;
     seek.max = seek.value = '0';
+    updateTime(0, 0);
   }
 
   function mediaError() {
@@ -135,12 +171,10 @@
     sample.hidden = true;
     video.hidden = videoTools.hidden = false;
     geometryMessage(video.videoWidth, video.videoHeight);
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      seek.max = String(video.duration);
-      seek.disabled = false;
-    }
+    configureSeek();
     updatePlayButton();
   });
+  video.addEventListener('durationchange', configureSeek);
   for (const media of [image, video]) {
     media.addEventListener('error', () => { if (active === media) mediaError(); });
   }
@@ -156,11 +190,14 @@
   });
   for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updatePlayButton);
   video.addEventListener('timeupdate', () => {
-    if (active === video && !seek.disabled) seek.value = String(video.currentTime);
+    if (active === video && !seek.disabled) {
+      seek.value = String(video.currentTime);
+      updateTime(video.currentTime, video.duration);
+    }
   });
-  seek.addEventListener('input', () => {
-    if (active === video && !seek.disabled) video.currentTime = Number(seek.value);
-  });
+  seek.addEventListener('input', () => goToTime(Number(seek.value)));
+  back.addEventListener('click', () => goToTime(video.currentTime - 1));
+  forward.addEventListener('click', () => goToTime(video.currentTime + 1));
   for (const name of settings) byId(name).addEventListener('input', updateGuide);
   captionText.addEventListener('input', updateGuide);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(checkCaption).observe(preview);

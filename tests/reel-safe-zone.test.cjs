@@ -113,3 +113,63 @@ test('each margin and position slider has an associated label and updates its di
     }
   } finally { dom.window.close(); }
 });
+
+test('shows playback/seek timestamps, one-second nudges and resets timing when replacing a clip', () => {
+  const { dom, get, emit, use } = fixtures();
+  try {
+    const video = get('video');
+    video.pause = () => {};
+    video.load = () => {};
+    Object.defineProperty(video, 'duration', { value: 62.5, configurable: true });
+    assert.equal(get('back').disabled, true);
+    use('clip.mp4', 'video/mp4');
+    emit('video', 'loadedmetadata');
+    assert.equal(get('back').disabled, false);
+    assert.equal(get('forward').disabled, false);
+    assert.equal(get('time').textContent, '0:00.0 / 1:02.5');
+    assert.equal(get('seek').getAttribute('aria-valuetext'), '0:00.0 of 1:02.5');
+    get('back').click();
+    assert.equal(video.currentTime, 0);
+    get('seek').value = '12.3';
+    emit('seek', 'input');
+    assert.equal(get('time').textContent, '0:12.3 / 1:02.5');
+    get('forward').click();
+    assert.equal(video.currentTime, 13.3);
+    get('back').click();
+    assert.equal(video.currentTime, 12.3);
+    video.currentTime = 62.1;
+    emit('video', 'timeupdate');
+    assert.equal(get('seek').value, '62.1');
+    get('forward').click();
+    assert.equal(video.currentTime, 62.5);
+    assert.equal(get('time').textContent, '1:02.5 / 1:02.5');
+    get('use-sample').click();
+    assert.equal(get('back').disabled, true);
+    assert.equal(get('forward').disabled, true);
+    assert.equal(get('time').textContent, '0:00.0 / 0:00.0');
+  } finally { dom.window.close(); }
+});
+
+test('unknown video duration keeps seeks disabled until duration is finite, with Telugu time labels', () => {
+  const { dom, get, emit, use } = fixtures('te');
+  try {
+    const video = get('video');
+    video.pause = () => {};
+    video.load = () => {};
+    Object.defineProperty(video, 'duration', { value: Infinity, configurable: true });
+    use('clip.webm', 'video/webm');
+    emit('video', 'loadedmetadata');
+    assert.equal(get('seek').disabled, true);
+    assert.equal(get('forward').disabled, true);
+    Object.defineProperty(video, 'duration', { value: 3661.3, configurable: true });
+    emit('video', 'durationchange');
+    assert.equal(get('seek').disabled, false);
+    video.currentTime = 3600.5;
+    emit('video', 'timeupdate');
+    assert.equal(get('time').textContent, '1:00:00.5 / 1:01:01.3');
+    assert.equal(get('seek').getAttribute('aria-valuetext'), 'మొత్తం 1:01:01.3 లో 1:00:00.5');
+    emit('video', 'error');
+    assert.equal(get('forward').disabled, true);
+    assert.equal(get('time').textContent, '0:00.0 / 0:00.0');
+  } finally { dom.window.close(); }
+});

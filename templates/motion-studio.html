@@ -18,6 +18,7 @@
 <label class="sr" for="scrub">Timeline playhead</label><input id="scrub" type="range" min="0" max="5" step="0.01" value="0"></section>
 <section class="card layers" aria-label="Layers"><div class="cardhead"><strong>Layers</strong><span class="faint" id="count"></span></div>
 <div class="add"><button id="media">+ Media</button><button id="text">+ Text</button><button id="shape">+ Shape</button><input id="files" type="file" accept="image/*,video/*" multiple hidden></div>
+<div class="motion-presets"><label for="motion-preset">Text animation</label><select id="motion-preset"><option value="fade">Fade in</option><option value="rise">Rise in</option><option value="pop">Pop in</option></select><button id="motion-add">+ Animated text</button></div>
 <ul id="layers" aria-label="Composition layers"></ul>
 <div class="layer-actions"><button id="raise" aria-label="Move selected layer up">↑</button><button id="lower" aria-label="Move selected layer down">↓</button><button id="remove">Delete layer</button></div>
 <div class="smallnote">Top layer is visible in front. Media stays on this device. Keep this tab open while working.</div>

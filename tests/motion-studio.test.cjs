@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const {pose,setKey,active,codec}=require('../public/motion-studio.js');
+const {pose,setKey,active,codec,textMotion}=require('../public/motion-studio.js');
 const fresh=()=>({base:{x:50,y:50,scale:100,rotation:0,opacity:100},keys:[],start:1,end:5});
 test('keyframes interpolate transforms and clamp to endpoints',()=>{
   const l=fresh();
@@ -29,4 +29,24 @@ test('prefer real MP4 and explicitly fall back to WebM',()=>{
   assert.equal(codec(()=>true)[1],'mp4');
   assert.equal(codec(s=>s==='video/webm')[1],'webm');
   assert.equal(codec(()=>false),null);
+});
+
+test('text preset creates independent editable keyframes and settles before project ends',()=>{
+  for(const kind of ['fade','rise','pop']){
+    const l={...fresh(),type:'text'};
+    assert.equal(textMotion(l,kind,1),true);
+    assert.equal(l.keys.length,2);assert.equal(l.keys[1].t,.5);
+    assert.equal(pose(l,0).opacity,0);assert.deepEqual(pose(l,.5),l.base);
+    assert.equal(pose(l,.25).opacity,50);
+    if(kind==='rise')assert.equal(pose(l,0).y,64);
+    if(kind==='pop')assert.equal(pose(l,0).scale,55);
+    const previous=JSON.stringify(l.keys);assert.equal(textMotion(l,'fade',5),false);
+    assert.equal(JSON.stringify(l.keys),previous);
+  }
+});
+test('text motion rejects invalid inputs and does not add keys to other layers',()=>{
+  const l={...fresh(),type:'text'};assert.equal(textMotion(l,'unknown',5),false);
+  assert.equal(textMotion(l,'fade',NaN),false);assert.equal(textMotion(l,'fade',.5),false);
+  l.type='shape';assert.equal(textMotion(l,'fade',5),false);assert.deepEqual(l.keys,[]);
+  l.type='text';assert.equal(textMotion(l,'rise',30),true);assert.equal(l.keys[1].t,1.2);
 });

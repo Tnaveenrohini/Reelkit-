@@ -10,6 +10,7 @@ def test_editor_and_assets():
     assert "Motion Studio" in editor.text
     assert 'id="motion-preset"' in editor.text
     assert 'id="motion-add"' in editor.text
+    assert 'id="duplicate"' in editor.text
     assert 'media-src blob:' in editor.headers["content-security-policy"]
     assert 'img-src blob:' in editor.headers["content-security-policy"]
     assert client.head("/motion-studio").status_code == 200

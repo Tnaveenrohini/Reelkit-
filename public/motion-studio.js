@@ -32,10 +32,16 @@
     setKey(layer,Math.min(1.2,duration/2),'smooth',base);
     return true;
   }
+  function copyGraphic(layer,id){
+    if(!layer||!['text','shape'].includes(layer.type))return null;
+    const {type,name,text,color,base,start,end,source,keys}=layer;
+    return {id,type,name:name.slice(0,65)+' copy',text,color,base:{...base},start,end,source,
+      keys:keys.map(k=>({t:k.t,ease:k.ease,pose:{...k.pose}}))};
+  }
   function active(l,t){return t>=l.start && t<l.end;}
   const formats=[['video/mp4;codecs=avc1.42001f,mp4a.40.2','mp4'],['video/mp4','mp4'],['video/webm;codecs=vp9,opus','webm'],['video/webm;codecs=vp8,opus','webm'],['video/webm','webm']];
   function codec(support) { return formats.find(([s])=>support(s)) || null; }
-  if(typeof module!=='undefined'&&module.exports) { module.exports={pose,setKey,active,codec,textMotion}; return; }
+  if(typeof module!=='undefined'&&module.exports) { module.exports={pose,setKey,active,codec,textMotion,copyGraphic}; return; }
   const $=id=>document.getElementById(id);
   const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   const state={time:0,duration:5,list:[],selected:null,next:1,playing:false,recording:false,frame:0,run:0,theme:true};
@@ -66,6 +72,7 @@
     $('raise').disabled=!l||state.list.at(-1)===l||state.recording;
     $('lower').disabled=!l||state.list[0]===l||state.recording;
     $('remove').disabled=!l||state.recording;
+    $('duplicate').disabled=!l||!['text','shape'].includes(l.type)||state.recording||state.list.length>=10;
     if(!l) return;
     for(const e of document.querySelectorAll('[data-transform]')) if(e!==document.activeElement)e.value=+pose(l,state.time)[e.dataset.transform].toFixed(2);
     for(const e of document.querySelectorAll('[data-static]')) if(e!==document.activeElement)e.value=l[e.dataset.static];
@@ -90,6 +97,16 @@
   }
   function select(id){if(state.recording)return;state.selected=id;layerList();render();}
   function add(l){if(state.list.length>=10){revoke(l);status('This project already has 10 layers.');return false;}state.list.push(l);select(l.id);return true;}
+  function duplicate(){
+    const l=all();
+    if(!l||state.recording||state.list.length>=10)return;
+    const copy=copyGraphic(l,state.next);
+    if(!copy)return;
+    stop();state.next++;
+    // Keep the original relative stacking position and select the new layer.
+    state.list.splice(state.list.indexOf(l)+1,0,copy);
+    select(copy.id);status('Layer duplicated. Edit the copy independently.');
+  }
   function order(offset){const i=state.list.indexOf(all()); const j=i+offset;if(i<0||j<0||j>=state.list.length)return;[state.list[i],state.list[j]]=[state.list[j],state.list[i]];layerList();render();}
   function demo(){
     stop();state.list.forEach(revoke);state.list=[];state.time=0;state.duration=5;$('duration').value=5;$('scrub').max=5;$('ratio').value='9:16';state.theme=true;
@@ -241,7 +258,7 @@
   $('clear').onclick=()=>{if(imports||state.recording||!replaceProject())return;stop();state.list.forEach(revoke);state.list=[];state.selected=null;state.theme=false;jump(0);layerList();status('New project. Add a video, photo, text or shape.');};
   $('motion-add').onclick=addMotionText;$('text').onclick=()=>addBasic('text');$('shape').onclick=()=>addBasic('shape');$('media').onclick=()=>$('files').click();
   $('files').onchange=()=>{const f=Array.from($('files').files);$('files').value='';if(f.length)pickFiles(f);};
-  $('raise').onclick=()=>order(1);$('lower').onclick=()=>order(-1);$('remove').onclick=()=>{const l=all();if(!l)return;revoke(l);state.list=state.list.filter(x=>x!==l);select(state.list.at(-1)?.id);};
+  $('duplicate').onclick=duplicate;$('raise').onclick=()=>order(1);$('lower').onclick=()=>order(-1);$('remove').onclick=()=>{const l=all();if(!l)return;revoke(l);state.list=state.list.filter(x=>x!==l);select(state.list.at(-1)?.id);};
   $('key').onclick=()=>{const l=all();if(!l)return;setKey(l,state.time,$('ease').value);controls();};
   $('ease').onchange=()=>{const l=all(),k=l?.keys.find(x=>same(x.t,state.time));if(k)k.ease=$('ease').value;};
   $('remove-key').onclick=()=>{const l=all();if(!l)return;const p={...pose(l,state.time)};l.keys=l.keys.filter(k=>!same(k.t,state.time));if(!l.keys.length)l.base=p;controls();render();};

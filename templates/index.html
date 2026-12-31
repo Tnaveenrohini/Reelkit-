@@ -1929,6 +1929,24 @@ document.querySelectorAll('.h2ic svg').forEach(v=>v.querySelectorAll('path,circl
   catch{loaded=false;const b=$('.h2band');if(b)b.hidden=true}};
 })();
 
+/* Photo result copy and preview describe the exact file offered for download. */
+for(const [code,copy] of Object.entries({
+ en:['Resized JPG preview','Check the crop and clarity before downloading.','Target: {range} KB','{bytes} bytes','Size meets the target','Size is outside the target'],
+ te:['రిసైజ్ చేసిన JPG ప్రివ్యూ','డౌన్‌లోడ్ చేసే ముందు క్రాప్, స్పష్టత చూడండి.','కావాల్సిన పరిమాణం: {range} KB','{bytes} బైట్లు','పరిమాణం సరిపోతుంది','పరిమాణం నిర్దేశిత పరిధిలో లేదు'],
+ hi:['रिसाइज़ की गई JPG का प्रीव्यू','डाउनलोड करने से पहले क्रॉप और स्पष्टता देखें।','लक्ष्य: {range} KB','{bytes} बाइट','साइज़ लक्ष्य के भीतर है','साइज़ लक्ष्य के बाहर है'],
+ ta:['அளவு மாற்றிய JPG முன்னோட்டம்','பதிவிறக்குவதற்கு முன் வெட்டு மற்றும் தெளிவைச் சரிபாருங்கள்.','இலக்கு: {range} KB','{bytes} பைட்டுகள்','அளவு இலக்கிற்குள் உள்ளது','அளவு இலக்கிற்கு வெளியே உள்ளது']
+})){['kb_preview','kb_review','kb_target','kb_bytes','kb_size_ok','kb_size_outside'].forEach((k,i)=>I18N[code][k]=copy[i])}
+function resizedPhotoPreview(r,o,url){
+ const bytes=r.blob.size,ok=bytes<=Math.floor(o.maxKB*1024)&&bytes>=Math.ceil((o.minKB||0)*1024);
+ const range=o.minKB?o.minKB+'–'+o.maxKB:'≤ '+o.maxKB;
+ return h('div',{class:'kbpreview',style:'min-width:0;display:grid;gap:6px'},
+  h('figure',{style:'margin:0;min-width:0;display:grid;gap:6px'},
+   h('img',{src:url,alt:L('kb_preview'),style:'display:block;width:100%;height:auto;max-height:220px;object-fit:contain;border-radius:10px;background:#dce1ea'}),
+   h('figcaption',{class:'note',style:'text-align:left'},L('kb_review'))),
+  h('p',{style:'margin:0;overflow-wrap:anywhere'},r.w+' × '+r.h+' px · JPG · '+L('kb_bytes').replace('{bytes}',String(bytes))),
+  h('span',{class:ok?'kbok':'kbno',role:'status'},(ok?'✓ ':'')+L(ok?'kb_size_ok':'kb_size_outside')),
+  h('p',{style:'margin:0'},L('kb_target').replace('{range}',range)))
+}
 function showReduce(){if($('#out').children.length)return;let im=null,file=null,url=null;
  $('#p').textContent=L('kb_g');const box=$('#out');
  const bot=t=>h('p',{class:'msg bot'},t),me=t=>h('p',{class:'msg me'},t);
@@ -1960,7 +1978,7 @@ function showReduce(){if($('#out').children.length)return;let im=null,file=null,
    wait.replaceWith(h('div',{class:'card kbdone'},h('span',{},L(okSize?'kb_done':'kb_close')),
     h('div',{class:'kbn'},h('s',{},fmtSize(file.size)),h('span',{class:'arr','aria-hidden':'true'},'→'),h('b',{class:okSize?'':'bad'},kb.toFixed(kb<100?1:0)+' KB')),
     h('div',{class:'kbbar'},h('i',{style:`width:${Math.min(100,Math.max(4,b.size/(o.maxKB*1024)*100)).toFixed(0)}%`,class:okSize?'':'bad'})),
-    h('span',{class:okSize?'kbok':'kbno'},(okSize?'✓ ':'')+L('kb_under').replace('{n}',o.maxKB)+` · ${r.w} × ${r.h} px`),
+    resizedPhotoPreview(r,o,u2),
     msgs.length?h('p',{class:'err',style:'margin:0'},msgs.join(' ')):null,
     r.padded?h('p',{class:'note',style:'text-align:left;margin:0'},`This photo is naturally smaller than ${o.minKB} KB, so the file was filled up to the minimum. The picture itself is unchanged.`):null,
     h('div',{class:'kbbtn'},h('a',{class:'btn',href:u2,download:name},L('b_dl')),shareBlob(b,name))),
@@ -1969,7 +1987,7 @@ function showReduce(){if($('#out').children.length)return;let im=null,file=null,
   catch(e){wait.replaceWith(h('p',{class:'err'},'Couldn’t reduce that photo. Try another one.'))}};
  inp.onchange=async()=>{const f=inp.files[0];inp.value='';if(!f)return;let img;try{img=await loadImg(f)}catch{box.append(bot('Couldn’t open that photo. Try another one.'));return}
   im=img;file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
-  box.replaceChildren(h('div',{class:'kbme'},h('img',{src:url,alt:L('kb_yours')}),h('span',{},`${short(f.name)} · ${fmtSize(f.size)}`)),bot(L('kb_ask')),...sizes())};
+  box.replaceChildren(h('div',{class:'kbme'},h('img',{src:url,alt:L('kb_yours'),style:'object-fit:contain'}),h('span',{},`${short(f.name)} · ${fmtSize(f.size)}`)),bot(L('kb_ask')),...sizes())};
  out(h('div',{class:'qr kbq'},pickBtn()));
  {const ex=examParam(),pk=pagePreset().kb;if(ex)box.prepend(bot(`🎓 ${ex.n}: choose your photo or signature and I’ll make it exactly the size the form asks for.`));else if(pk)box.prepend(bot(`Choose your photo and I’ll make it under ${pk} KB straight away.`))}}
 

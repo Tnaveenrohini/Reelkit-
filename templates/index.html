@@ -1144,7 +1144,7 @@ function examPanel(run,pre){const box=h('div',{class:'card kbexam'}),list=h('div
    h('div',{class:'qr'},...ex.items.map(([t,o])=>h('button',{type:'button',class:'kbexb',onclick:()=>{box.remove();run(o,`${ex.n.split(' (')[0]} · ${t}: ${o.minKB?o.minKB+'–':'under '}${o.maxKB} KB`+(o.W&&o.H?` · ${o.W} × ${o.H} px`:o.W?` · ${o.W} px wide`:''))}},
      h('b',{},t),h('small',{},`${o.minKB?o.minKB+'–':'≤ '}${o.maxKB} KB`+(o.W&&o.H?` · ${o.W}×${o.H}`:''))))),
    h('p',{class:'note',style:'text-align:left;margin:8px 0 0'},ex.live?ex.note.split('. ').slice(1).join('. '):ex.note),
-   h('p',{class:'note',style:'text-align:left;margin:6px 0 0;opacity:.8'},'Rules checked Nov 2026. Always match the notification of your exam. Need the face centred? Use ',h('a',{href:'/passport-photo-maker'},'Passport Photo'),'. Name and date under the photo: ',h('a',{href:'/photo-with-name-and-date'},'Photo + Name & Date'),'.')].filter(Boolean))};
+   h('p',{class:'note',style:'text-align:left;margin:6px 0 0;opacity:.8'},L('kb_preset_notice')+' Need the face centred? Use ',h('a',{href:'/passport-photo-maker'},'Passport Photo'),'. Name and date under the photo: ',h('a',{href:'/photo-with-name-and-date'},'Photo + Name & Date'),'.')].filter(Boolean))};
  list.append(...EXAMS.map(ex=>h('button',{type:'button','data-x':ex.id,onclick:()=>open(ex)},ex.n.split(' (')[0])));
  box.append(h('p',{class:'kbexh'},L('kb_exam')),list,body);if(pre)open(pre);return box}
 /* ---------- Passport Photo Maker: face-centred, white background, print sheet. All on the phone. ---------- */
@@ -1936,6 +1936,19 @@ for(const [code,copy] of Object.entries({
  hi:['रिसाइज़ की गई JPG का प्रीव्यू','डाउनलोड करने से पहले क्रॉप और स्पष्टता देखें।','लक्ष्य: {range} KB','{bytes} बाइट','साइज़ लक्ष्य के भीतर है','साइज़ लक्ष्य के बाहर है'],
  ta:['அளவு மாற்றிய JPG முன்னோட்டம்','பதிவிறக்குவதற்கு முன் வெட்டு மற்றும் தெளிவைச் சரிபாருங்கள்.','இலக்கு: {range} KB','{bytes} பைட்டுகள்','அளவு இலக்கிற்குள் உள்ளது','அளவு இலக்கிற்கு வெளியே உள்ளது']
 })){['kb_preview','kb_review','kb_target','kb_bytes','kb_size_ok','kb_size_outside'].forEach((k,i)=>I18N[code][k]=copy[i])}
+/* A selected size is not acceptance by an exam or application portal. */
+for(const [code,copy] of Object.entries({
+ en:['JPG meets your selected file-size limits','File size needs another try','At {w} × {h} px this JPG exceeds {max} KB. Keep the dimensions required by your form and try another clear original. Change or leave dimensions empty only if the current official notice permits it.','This JPG still exceeds {max} KB. Try another clear original and check the file-size limit in your current notice.','This JPG is below your selected minimum of {min} KB. Try another clear original.','{exam}: choose a photo or signature, then use a preset only if it matches the current official notice.','Presets checked Nov 2026. Always verify the current official notice. Matching the selected size does not guarantee portal acceptance.'],
+ te:['ఎంచుకున్న ఫైల్ సైజు పరిమితులకు JPG సరిపోతుంది','ఫైల్ సైజు కోసం మళ్లీ ప్రయత్నించండి','{w} × {h} px వద్ద ఈ JPG {max} KB కంటే ఎక్కువగా ఉంది. మీ ఫారమ్ కోరిన పిక్సెల్ కొలతలను అలాగే ఉంచి, మరో స్పష్టమైన అసలు ఫోటోతో ప్రయత్నించండి. ప్రస్తుత అధికారిక నోటిఫికేషన్ అనుమతిస్తే మాత్రమే కొలతలను మార్చండి లేదా ఖాళీగా ఉంచండి.','ఈ JPG ఇంకా {max} KB కంటే ఎక్కువగా ఉంది. మరో స్పష్టమైన అసలు ఫోటోతో ప్రయత్నించండి; ప్రస్తుత నోటిఫికేషన్‌లో ఫైల్ సైజు పరిమితిని చూడండి.','ఈ JPG మీరు ఎంచుకున్న కనిష్ఠ {min} KB కంటే తక్కువగా ఉంది. మరో స్పష్టమైన అసలు ఫోటోతో ప్రయత్నించండి.','{exam}: ఫోటో లేదా సంతకం ఎంచుకోండి. ప్రస్తుత అధికారిక నోటిఫికేషన్‌కు సరిపోతేనే ప్రీసెట్ వాడండి.','ప్రీసెట్లు నవంబర్ 2026లో తనిఖీ చేయబడ్డాయి. ప్రస్తుత అధికారిక నోటిఫికేషన్‌ను తప్పక చూడండి. ఎంచుకున్న సైజుకు సరిపోవడం వల్ల పోర్టల్ అంగీకరిస్తుందని హామీ లేదు.'],
+ hi:['JPG आपके चुने हुए फ़ाइल साइज़ की सीमा में है','फ़ाइल साइज़ के लिए फिर कोशिश करें','{w} × {h} px पर यह JPG {max} KB से बड़ा है। फ़ॉर्म में माँगे गए पिक्सेल माप बनाए रखें और कोई दूसरी साफ़ मूल फ़ोटो आज़माएँ। माप तभी बदलें या खाली छोड़ें जब वर्तमान आधिकारिक अधिसूचना इसकी अनुमति देती हो।','यह JPG अभी भी {max} KB से बड़ा है। दूसरी साफ़ मूल फ़ोटो आज़माएँ और वर्तमान अधिसूचना में फ़ाइल साइज़ की सीमा जाँचें।','यह JPG आपके चुने हुए न्यूनतम {min} KB से छोटा है। दूसरी साफ़ मूल फ़ोटो आज़माएँ।','{exam}: फ़ोटो या हस्ताक्षर चुनें। प्रीसेट तभी उपयोग करें जब वह वर्तमान आधिकारिक अधिसूचना से मेल खाता हो।','प्रीसेट नवंबर 2026 में जाँचे गए। वर्तमान आधिकारिक अधिसूचना ज़रूर देखें। चुने हुए साइज़ से मेल खाना पोर्टल की स्वीकृति की गारंटी नहीं है।'],
+ ta:['நீங்கள் தேர்ந்தெடுத்த கோப்பு அளவு வரம்புக்குள் JPG உள்ளது','கோப்பு அளவுக்கு மீண்டும் முயலுங்கள்','{w} × {h} px அளவில் இந்த JPG {max} KB-ஐ விடப் பெரியது. படிவம் கோரும் பிக்சல் அளவுகளை மாற்றாமல், வேறொரு தெளிவான அசல் புகைப்படத்தை முயலுங்கள். தற்போதைய அதிகாரப்பூர்வ அறிவிப்பு அனுமதித்தால் மட்டுமே அளவுகளை மாற்றுங்கள் அல்லது காலியாக விடுங்கள்.','இந்த JPG இன்னும் {max} KB-ஐ விடப் பெரியது. வேறொரு தெளிவான அசல் புகைப்படத்தை முயன்று, தற்போதைய அறிவிப்பின் கோப்பு அளவு வரம்பைச் சரிபாருங்கள்.','இந்த JPG நீங்கள் தேர்ந்தெடுத்த குறைந்தபட்ச {min} KB-ஐ விடச் சிறியது. வேறொரு தெளிவான அசல் புகைப்படத்தை முயலுங்கள்.','{exam}: புகைப்படம் அல்லது கையொப்பத்தைத் தேர்ந்தெடுக்கவும். தற்போதைய அதிகாரப்பூர்வ அறிவிப்புடன் பொருந்தினால் மட்டுமே முன்னமைவைப் பயன்படுத்துங்கள்.','முன்னமைவுகள் நவம்பர் 2026-இல் சரிபார்க்கப்பட்டன. தற்போதைய அதிகாரப்பூர்வ அறிவிப்பை அவசியம் சரிபாருங்கள். தேர்ந்தெடுத்த அளவு பொருந்துவது இணையதளத்தின் ஏற்பை உறுதிசெய்யாது.']
+})){['kb_done','kb_close','kb_over_fixed','kb_over_auto','kb_under_min','kb_preset_intro','kb_preset_notice'].forEach((k,i)=>I18N[code][k]=copy[i])}
+function photoSizeWarnings(r,o){
+ const bytes=r.blob.size,msgs=[];
+ if(bytes>Math.floor(o.maxKB*1024))msgs.push(L(o.W||o.H?'kb_over_fixed':'kb_over_auto').replace('{w}',String(r.w)).replace('{h}',String(r.h)).replace('{max}',String(o.maxKB)));
+ if(o.minKB&&bytes<Math.ceil(o.minKB*1024))msgs.push(L('kb_under_min').replace('{min}',String(o.minKB)));
+ return msgs
+}
 function resizedPhotoPreview(r,o,url){
  const bytes=r.blob.size,ok=bytes<=Math.floor(o.maxKB*1024)&&bytes>=Math.ceil((o.minKB||0)*1024);
  const range=o.minKB?o.minKB+'–'+o.maxKB:'≤ '+o.maxKB;
@@ -1973,8 +1986,7 @@ function showReduce(){if($('#out').children.length)return;let im=null,file=null,
  const run=async(o,label)=>{box.append(me(label));const wait=h('div',{class:'card anz',role:'status'},h('p',{class:'al'},h('span',{class:'spin'}),L('kb_making')));box.append(wait);
   try{const r=await shrinkTo(im,o),b=r.blob,base=slug(file.name.replace(/\.[^.]+$/,''))||'photo',name=`${base}-${Math.round(b.size/1024)}kb.jpg`,kb=b.size/1024;
    const okSize=b.size<=o.maxKB*1024&&(!o.minKB||b.size>=o.minKB*1024),u2=URL.createObjectURL(b);
-   const msgs=[];if(r.over)msgs.push(`At ${r.w} × ${r.h} px the photo can’t get below ${o.maxKB} KB. Leave width and height empty, or use smaller ones.`);
-   if(o.minKB&&b.size<o.minKB*1024)msgs.push(`This is under your smallest size of ${o.minKB} KB.`);
+   const msgs=photoSizeWarnings(r,o);
    wait.replaceWith(h('div',{class:'card kbdone'},h('span',{},L(okSize?'kb_done':'kb_close')),
     h('div',{class:'kbn'},h('s',{},fmtSize(file.size)),h('span',{class:'arr','aria-hidden':'true'},'→'),h('b',{class:okSize?'':'bad'},kb.toFixed(kb<100?1:0)+' KB')),
     h('div',{class:'kbbar'},h('i',{style:`width:${Math.min(100,Math.max(4,b.size/(o.maxKB*1024)*100)).toFixed(0)}%`,class:okSize?'':'bad'})),
@@ -1989,7 +2001,7 @@ function showReduce(){if($('#out').children.length)return;let im=null,file=null,
   im=img;file=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
   box.replaceChildren(h('div',{class:'kbme'},h('img',{src:url,alt:L('kb_yours'),style:'object-fit:contain'}),h('span',{},`${short(f.name)} · ${fmtSize(f.size)}`)),bot(L('kb_ask')),...sizes())};
  out(h('div',{class:'qr kbq'},pickBtn()));
- {const ex=examParam(),pk=pagePreset().kb;if(ex)box.prepend(bot(`🎓 ${ex.n}: choose your photo or signature and I’ll make it exactly the size the form asks for.`));else if(pk)box.prepend(bot(`Choose your photo and I’ll make it under ${pk} KB straight away.`))}}
+ {const ex=examParam(),pk=pagePreset().kb;if(ex)box.prepend(bot('🎓 '+L('kb_preset_intro').replace('{exam}',ex.n)));else if(pk)box.prepend(bot(`Choose your photo and I’ll make it under ${pk} KB straight away.`))}}
 
 /* ---------- PDF tools: shrink a PDF to the KB a form allows, merge PDFs. All on the phone. ---------- */
 let _pdfjs=null,_pdflib=null;

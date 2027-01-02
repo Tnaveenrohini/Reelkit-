@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const test=require('node:test');
-const {pose,setKey,active,codec,textMotion,copyGraphic}=require('../public/motion-studio.js');
+const {pose,setKey,active,codec,textMotion,copyGraphic,preciseTime}=require('../public/motion-studio.js');
 const fresh=()=>({base:{x:50,y:50,scale:100,rotation:0,opacity:100},keys:[],start:1,end:5});
 test('keyframes interpolate transforms and clamp to endpoints',()=>{
   const l=fresh();
@@ -65,4 +65,16 @@ test('duplicate graphics preserve timing, style and keyframes without sharing mu
 });
 test('duplicate graphic rejects missing and media layers',()=>{
   for(const l of [null,{type:'image'},{type:'video'}])assert.equal(copyGraphic(l,9),null);
+});
+
+test('precise playhead accepts hundredths, clamps bounds and avoids nudge drift',()=>{
+  assert.equal(preciseTime(1.236,5),1.24);
+  assert.equal(preciseTime(-.1,5),0);
+  assert.equal(preciseTime(5.1,5),5);
+  assert.equal(preciseTime(0,5),0);
+  let t=0;for(let i=0;i<17;i++)t=preciseTime(t+.1,5);
+  assert.equal(t,1.7);
+  assert.equal(preciseTime(t-.1,5),1.6);
+  for(const v of [NaN,Infinity,undefined,'1'])assert.equal(preciseTime(v,5),null);
+  assert.equal(preciseTime(1,-5),null);
 });

@@ -39,9 +39,13 @@
       keys:keys.map(k=>({t:k.t,ease:k.ease,pose:{...k.pose}}))};
   }
   function active(l,t){return t>=l.start && t<l.end;}
+  function preciseTime(value,duration){
+    if(!Number.isFinite(value)||!Number.isFinite(duration)||duration<0)return null;
+    return clamp(Math.round(value*100)/100,0,duration);
+  }
   const formats=[['video/mp4;codecs=avc1.42001f,mp4a.40.2','mp4'],['video/mp4','mp4'],['video/webm;codecs=vp9,opus','webm'],['video/webm;codecs=vp8,opus','webm'],['video/webm','webm']];
   function codec(support) { return formats.find(([s])=>support(s)) || null; }
-  if(typeof module!=='undefined'&&module.exports) { module.exports={pose,setKey,active,codec,textMotion,copyGraphic}; return; }
+  if(typeof module!=='undefined'&&module.exports) { module.exports={pose,setKey,active,codec,textMotion,copyGraphic,preciseTime}; return; }
   const $=id=>document.getElementById(id);
   const canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   const state={time:0,duration:5,list:[],selected:null,next:1,playing:false,recording:false,frame:0,run:0,theme:true};
@@ -63,7 +67,15 @@
   }
   function setRatio(){const [w,h]=sizes[$('ratio').value];canvas.width=w;canvas.height=h;fit();render();}
   function fit(){const vp=canvas.parentElement;const s=Math.min((vp.clientWidth-24)/canvas.width,(vp.clientHeight-24)/canvas.height); if(s>0){canvas.style.width=Math.floor(canvas.width*s)+'px';canvas.style.height=Math.floor(canvas.height*s)+'px';}}
-  function timeUI(){ $('scrub').value=state.time; $('clock').textContent=state.time.toFixed(2)+' / '+state.duration.toFixed(2)+' s'; }
+  function timeUI(){
+    $('scrub').value=state.time; $('clock').textContent=state.time.toFixed(2)+' / '+state.duration.toFixed(2)+' s';
+    if(state.recording)return;
+    const input=$('playhead-time');if(+input.max!==state.duration)input.max=state.duration;
+    const t=preciseTime(state.time,state.duration),value=t.toFixed(2);
+    if(document.activeElement!==input&&input.value!==value)input.value=value;
+    $('nudge-back').disabled=t<=0;
+    $('nudge-forward').disabled=t>=state.duration;
+  }
   function controls() {
     const l=all(); $('editor').disabled=!l||state.recording; $('editor').hidden=!l;
     $('active').textContent=l?l.name:'No layer';
@@ -201,7 +213,7 @@
     state.frame=requestAnimationFrame(tick);
   }
   function lock(on){
-    state.recording=on;for(const id of ['ratio','demo','clear','text','shape','media','motion-preset','play','restart','scrub','duration'])$(id).disabled=on;$('export').disabled=on||!preferred();$('cancel-export').hidden=!on;layerList();
+    state.recording=on;for(const id of ['ratio','demo','clear','text','shape','media','motion-preset','play','restart','scrub','duration','playhead-time','nudge-back','nudge-forward'])$(id).disabled=on;$('export').disabled=on||!preferred();$('cancel-export').hidden=!on;timeUI();layerList();
     for(const b of $('markers').querySelectorAll('button'))b.disabled=on;
   }
   async function exportVideo(){
@@ -251,6 +263,16 @@
     e.blur();controls();
   });
   $('ratio').onchange=setRatio;$('play').onclick=play;$('restart').onclick=()=>jump(0);$('scrub').oninput=()=>jump(+$('scrub').value);
+  const playhead=$('playhead-time');
+  playhead.onfocus=()=>{if(state.playing){stop();controls();}};
+  playhead.onchange=()=>{
+    if(state.recording)return;
+    const t=preciseTime(playhead.valueAsNumber,state.duration);
+    if(t!==null)jump(t);
+    playhead.value=preciseTime(state.time,state.duration).toFixed(2);
+  };
+  $('nudge-back').onclick=()=>jump(preciseTime(state.time-.1,state.duration));
+  $('nudge-forward').onclick=()=>jump(preciseTime(state.time+.1,state.duration));
   $('duration').onchange=()=>{const old=state.duration,d=$('duration');state.duration=clamp(d.valueAsNumber||5,1,30);d.value=state.duration;$('scrub').max=state.duration;
     for(const l of state.list){l.start=Math.min(l.start,state.duration-.01);l.end=clamp(same(l.end,old)?state.duration:l.end,l.start+.01,state.duration);}jump(state.time);};
   function replaceProject(){return !state.list.length||window.confirm('Replace the current project? It is not saved.');}
